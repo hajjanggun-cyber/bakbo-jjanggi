@@ -49,6 +49,22 @@ let editMove, editTap;
     b.dataset.tool = t;
     b.onclick = () => choose(t);
   }
+  let pendingLink = null;
+  function updateAddress() {
+    const valid = !validation(draft) && !row?.archived;
+    const current = code();
+    if (!valid || (row && current === original)) pendingLink = null;
+    else if (!pendingLink || pendingLink.code !== current) {
+      pendingLink = { token: crypto.randomUUID(), code: current };
+    }
+    const link = pendingLink || row?.link;
+    const url = !valid ? "" : location.origin + "/play?" +
+      (link ? "p=" + link.code + "&ref=" + link.token : "id=" + num(row.id));
+    $("commentAddress").hidden = !url;
+    $("outLink").value = url;
+    if (url) $("openLink").href = url;
+    else $("openLink").removeAttribute("href");
+  }
   function refresh(test = false) {
     editing = !test;
     document.body.classList.toggle("editing", editing);
@@ -71,16 +87,14 @@ let editMove, editTap;
       : "저장하고 공개";
     $("archive").hidden = !row;
     $("archive").textContent = row?.archived ? "다시 공개" : "비공개로 전환";
-    $("outLink").hidden = $("copyLink").hidden = !row || !!row.archived;
-    $("outLink").value =
-      row && !row.archived ? location.origin + "/play?id=" + num(row.id) : "";
+    updateAddress();
     hanTop = topHan(draft);
     states = [{ a: { ...draft } }];
     showTitle();
     go(0);
     notify(
-      row && code() !== original
-        ? "링크에는 마지막으로 저장한 배치가 표시됩니다."
+      pendingLink
+        ? "지금 이 주소로 놓아볼 수 있습니다. 저장하면 문제와 주소가 함께 저장됩니다."
         : "",
     );
   }
@@ -134,16 +148,18 @@ let editMove, editTap;
       notify(e.message);
     }
   };
-  function openRecord(r, sample) {
-    if (!r && !sample) {
+  function openRecord(r, sample, initial = false) {
+    if (!r && !sample && !initial) {
       const current = row ? "제" + num(row.id) + "문" : "현재 배치";
       if (!confirm(current + (row ? "을" : "를") + " 닫고 새 문제를 시작할까요?\n저장하지 않은 변경 사항은 사라집니다. 이미 저장한 문제는 그대로 남습니다.")) return;
     } else if (!discard()) return;
     const x = r
       ? decodeBoard(r.code)
-      : { a: { ...(example(sample) || {}) }, h: true, w: true };
+      : { a: { ...(sample ? example(sample) || {} : {}) }, h: true, w: true };
     $("inCode").value = "";
+    $("numberField").value = "";
     $("catalog").open = false;
+    pendingLink = null;
     row = r;
     undo = [];
     draft = x.a;
@@ -231,7 +247,7 @@ let editMove, editTap;
       form.hidden = true;
       main.hidden = false;
       renderList(list);
-      openRecord(null, "002");
+      openRecord(null, null, true);
     } catch (err) {
       key = "";
       $("errorMsg").textContent = err.message;
@@ -275,6 +291,7 @@ let editMove, editTap;
         expectedId,
         id: copyAsNew ? null : row?.id ?? null,
         revision: copyAsNew ? undefined : row?.revision,
+        link: pendingLink || (copyAsNew ? { token: crypto.randomUUID(), code: code() } : null),
         code: code(),
         archived,
       });

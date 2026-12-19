@@ -89,11 +89,17 @@
           ><span>연습 수순은 저장되지 않습니다.</span>
         </div>
         <div id="share" hidden>
+          <section id="commentAddress" style="width:100%" hidden>
+            <label for="outLink"><strong>댓글용 놓아보기 주소</strong></label>
+            <input id="outLink" readonly style="margin-top:7px" />
+            <div class="line">
+              <button id="copyLink">주소 복사</button>
+              <a id="openLink" target="_blank" rel="noopener" style="white-space:nowrap;color:#19513b">놓아보기 ↗</a>
+            </div>
+          </section>
           <button id="save" class="primary">저장하고 공개</button>
           <button id="saveAs">새 이름으로 저장</button>
-          <button id="openSaved">불러오기</button><button id="archive" hidden></button
-          ><button id="copyLink" hidden>시청자용 링크 복사</button
-          ><input id="outLink" aria-label="시청자용 링크" readonly hidden />
+          <button id="openSaved">불러오기</button><button id="archive" hidden></button>
           <div id="result" role="status"></div>
         </div>
       </aside>
@@ -102,6 +108,6 @@
     <script src="puzzles.js"></script>
     <script src="position.js"></script>
     <script src="setup.js"></script>
-    <script src="boot.js"></script>
+    <script src="boot.js?v=comment1"></script>
   </body>
 </html>
