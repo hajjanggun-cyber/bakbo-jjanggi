@@ -6,7 +6,7 @@
 
 1. Cloudflare의 Workers & Pages에서 새 Worker를 만들고 같은 GitHub 저장소를 연결합니다. 운영 브랜치로 `feature/bakbo-d1-admin`을 선택합니다. 기본 브랜치가 main으로 남아 있으면 배포하지 마세요.
 2. 이름은 `bakbo-manager`, 루트 디렉터리는 `managed`, 빌드 명령은 빈칸, 배포 명령은 `npx wrangler deploy`로 설정합니다. 미리보기 빌드는 끄고 이 Worker의 공개 주소를 확인합니다. CLI를 사용하면 해당 브랜치 루트에서 `npx wrangler deploy --config managed/wrangler.jsonc`로 같은 구성을 배포할 수 있습니다.
-3. 새 Worker의 Settings → Variables and Secrets에서 Secret 유형으로 `ADMIN_KEY`를 등록하고 배포합니다. 비밀번호 관리기로 무작위 영문과 숫자 32자 이상을 생성하세요. 키를 채팅이나 저장소에 올리지 마세요. 키가 없거나 24자보다 짧으면 로그인이 차단됩니다. D1은 설정 파일에 연결된 janggi-bakbo-db를 사용합니다.
+3. 새 Worker의 Settings → Variables and Secrets에서 Secret 유형으로 `ADMIN_KEY`를 등록하고 배포합니다. 비밀번호는 영문과 숫자 조합 8자 이상으로 설정하세요. 키를 채팅이나 저장소에 올리지 마세요. 키가 없거나 8자보다 짧으면 로그인이 차단됩니다. D1은 설정 파일에 연결된 janggi-bakbo-db를 사용합니다.
 4. 새 주소 뒤에 `/admin`을 붙여 로그인합니다. D1에 bakbo_positions 표가 자동으로 만들어집니다. 별도 SQL 작업은 없습니다. 브라우저를 새로 열면 다시 로그인해야 합니다. 키를 교체하면 이전 키로 저장할 수 없습니다.
 
 ## 영상 한 편당 한 문제

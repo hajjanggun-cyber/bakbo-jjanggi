@@ -9,7 +9,7 @@ function json(value, status = 200) {
   });
 }
 async function authorized(req, key) {
-  if (!key || key.length < 24) return false;
+  if (!key || key.length < 8) return false;
   const digest = (s) =>
     crypto.subtle.digest("SHA-256", new TextEncoder().encode(s));
   const [a, b] = await Promise.all([
