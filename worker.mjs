@@ -9,13 +9,15 @@ function json(value, status = 200) {
   });
 }
 async function authorized(req, key) {
-  if (!key || key.length < 8) return false;
+  if (!key || [...key].length < 8) return false;
   const digest = (s) =>
     crypto.subtle.digest("SHA-256", new TextEncoder().encode(s));
-  const [a, b] = await Promise.all([
-    digest(req.headers.get("Authorization") || ""),
-    digest("Bearer " + key),
-  ]);
+  const header = req.headers.get("Authorization") || "";
+  // Keep older browser sessions working, and encode Unicode keys safely in headers.
+  const expected = header.startsWith("BakboKey ")
+    ? "BakboKey " + encodeURIComponent(key)
+    : "Bearer " + key;
+  const [a, b] = await Promise.all([digest(header), digest(expected)]);
   const x = new Uint8Array(a),
     y = new Uint8Array(b);
   let delta = 0;

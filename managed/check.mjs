@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { readFileSync as read } from "node:fs";
 import worker from "../worker.mjs";
 const sql = new DatabaseSync(":memory:");
-const key = crypto.randomUUID();
+const key = "한글암호!aA1";
 const env = {
   ADMIN_KEY: key,
   DB: {
@@ -33,12 +33,22 @@ const post = (data) =>
   call("/api/manage", {
     method: "POST",
     headers: {
-      Authorization: "Bearer " + key,
+      Authorization: "BakboKey " + encodeURIComponent(key),
       "Content-Type": "application/json",
     },
     body: JSON.stringify(data),
   });
 assert.equal((await call("/api/manage")).status, 401);
+for (const candidate of ["abcdefgh", "ABCDEFGH", "12345678", "!@#$%^&*", "한글비밀번호가나"]) {
+  env.ADMIN_KEY = candidate;
+  const response = await call("/api/manage", {headers: {Authorization: "BakboKey " + encodeURIComponent(candidate)}});
+  assert.equal(response.status, 200, candidate);
+}
+env.ADMIN_KEY = "1234567";
+assert.equal((await call("/api/manage", {headers: {Authorization: "BakboKey 1234567"}})).status, 401);
+env.ADMIN_KEY = key;
+assert.equal((await call("/api/manage", {headers: {Authorization: "BakboKey " + encodeURIComponent(key.toLowerCase())}})).status, 401);
+
 const wait = () => new Promise((r) => setTimeout(r, 30));
 async function screen(page) {
   const w = new JSDOM(read("public/" + page.split("?")[0] + ".html", "utf8"), {

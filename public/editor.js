@@ -21,7 +21,7 @@ let editMove, editTap;
     const res = await fetch("/api/manage" + query, {
       method: data ? "POST" : "GET",
       headers: {
-        Authorization: "Bearer " + key,
+        Authorization: "BakboKey " + encodeURIComponent(key),
         "Content-Type": "application/json",
       },
       body: JSON.stringify(data),
@@ -222,8 +222,14 @@ let editMove, editTap;
   $("loginPane").onsubmit = async (e) => {
     e.preventDefault();
     const form = e.currentTarget;
+    $("errorMsg").textContent = "";
+    key = $("keyField").value;
+    if ([...key].length < 8) {
+      key = "";
+      $("errorMsg").textContent = "비밀번호를 8자 이상 입력하세요.";
+      return;
+    }
     form.inert = true;
-    key = $("keyField").value.trim();
     try {
       const list = await api();
       $("keyField").value = "";
