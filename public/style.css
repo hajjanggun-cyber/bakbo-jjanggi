@@ -13,7 +13,7 @@ body {
   place-items: center;
 }
 main {
-  width: min(98vw, 665px, max(345px, calc((100svh - 278px) * 0.904)));
+  width: min(98vw, 665px, max(345px, calc((100svh - 234px) * 0.904)));
   padding: 14px 0 max(14px, env(safe-area-inset-bottom));
 }
 header,
@@ -117,6 +117,8 @@ button:focus-visible {
 footer {
   min-height: 36px;
   font-weight: 700;
+  gap: 6px;
+  flex-wrap: wrap;
 }
 #turn {
   gap: 9px;
@@ -124,6 +126,7 @@ footer {
   color: #39291f;
   letter-spacing: -0.5px;
   line-height: 1.2;
+  white-space: nowrap;
 }
 #turn b {
   display: grid;
@@ -152,7 +155,7 @@ footer {
   padding-left: 10px;
 }
 #turn.mate {
-  font-size: clamp(18px, 5.4vw, 24px);
+  font-size: clamp(16px, 4.4vw, 22px);
   color: var(--side);
 }
 #count {
@@ -169,25 +172,26 @@ footer {
 #voicePicker {
   display: flex;
   justify-content: center;
-  width: fit-content;
-  margin: 10px auto 0;
-  padding: 3px;
-  gap: 4px;
+  flex-shrink: 0;
+  margin: 0;
+  padding: 2px;
+  gap: 3px;
   background: #ede3d1;
   border: 1px solid #c8af90;
-  border-radius: 10px;
+  border-radius: 9px;
 }
 #voicePicker button {
   border: 0;
-  border-radius: 7px;
+  border-radius: 6px;
   background: transparent;
   color: #5b3f2b;
-  padding: 6px 14px;
-  font-size: 15px;
+  padding: 5px 10px;
+  font-size: 14px;
   font-weight: 650;
   letter-spacing: -0.3px;
   line-height: 1.2;
-  min-height: 34px;
+  min-height: 30px;
+  white-space: nowrap;
   transition: background 0.15s, color 0.15s;
 }
 #voicePicker button[aria-pressed="true"] {
@@ -195,8 +199,17 @@ footer {
   color: #fff5df;
   box-shadow: 0 1px 2px #321d1035;
 }
+@media (max-width: 520px) {
+  #voicePicker button span {
+    display: none;
+  }
+  #voicePicker button {
+    padding: 5px 9px;
+    font-size: 13px;
+  }
+}
 nav {
-  margin: 10px 1% 0;
+  margin: 14px 1% 0;
   gap: 7px;
 }
 nav button {

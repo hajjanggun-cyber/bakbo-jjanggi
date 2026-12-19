@@ -24,16 +24,27 @@
       </header>
       <div id="board" role="group" aria-label="장기판"></div>
       <footer>
-        <strong id="turn" aria-live="polite"></strong><span id="count"></span>
+        <strong id="turn" aria-live="polite"></strong>
+        <div id="voicePicker" role="group" aria-label="음성 선택">
+          <button
+            type="button"
+            data-voice="male"
+            aria-pressed="true"
+            aria-label="남자 목소리"
+          >
+            남자<span> 목소리</span>
+          </button>
+          <button
+            type="button"
+            data-voice="female"
+            aria-pressed="false"
+            aria-label="여자 목소리"
+          >
+            여자<span> 목소리</span>
+          </button>
+        </div>
+        <span id="count"></span>
       </footer>
-      <div id="voicePicker" role="group" aria-label="음성 선택">
-        <button type="button" data-voice="male" aria-pressed="true">
-          남자 목소리
-        </button>
-        <button type="button" data-voice="female" aria-pressed="false">
-          여자 목소리
-        </button>
-      </div>
       <nav aria-label="수순 복기">
         <button id="first">
           <svg viewBox="0 0 24 24"><path d="M4 5v14M20 5l-10 7 10 7z" /></svg
