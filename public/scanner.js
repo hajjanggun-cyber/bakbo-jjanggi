@@ -26,7 +26,20 @@ function gulbiFen(position,hanFirst){
   }
   return rows.join("/")+(hanFirst?" b":" w")+" 0 1";
 }
+let copyTimer, copyVersion=0;
+function resetCopy(){
+  copyVersion++;
+  clearTimeout(copyTimer);
+  for(const id of ["copy","copyFen"]){
+    const button=el(id);
+    if(button.classList.contains("copied")){
+      button.classList.remove("copied");
+      button.textContent=button.dataset.label;
+    }
+  }
+}
 function render(){
+  resetCopy();
   cells.forEach((b,i)=>{
     const c=board[i];b.replaceChildren();b.className=flags.includes(i)?"review":"";
     b.setAttribute("aria-label",where(i)+" "+label(c));
@@ -58,13 +71,27 @@ el("erase").onclick=()=>setPiece(null);el("cancel").onclick=()=>el("dlg").close(
 el("undo").onclick=()=>{if(historyList.length){[board,flags]=historyList.pop();render()}};
 el("clear").onclick=()=>{remember();board={};flags=[];render()};
 el("first").onchange=el("win").onchange=render;
-async function copyField(field,message){
+async function copyField(button,field,message){
   if(!field.value)return;
-  try{await navigator.clipboard.writeText(field.value);el("status").textContent=message}
-  catch{field.focus();field.select();el("status").textContent="선택된 코드를 직접 복사하세요."}
+  resetCopy();
+  const version=copyVersion;
+  try{
+    await navigator.clipboard.writeText(field.value);
+  }catch{
+    if(version!==copyVersion)return;
+    field.focus();field.select();
+    el("status").textContent="선택된 코드를 직접 복사하세요.";
+    return;
+  }
+  if(version!==copyVersion)return;
+  button.dataset.label=button.textContent;
+  button.classList.add("copied");
+  button.textContent="복사 완료";
+  el("status").textContent=message;
+  copyTimer=setTimeout(resetCopy,1600);
 }
-el("copy").onclick=()=>copyField(el("code"),"복사했습니다. 관리자 화면에 붙여넣고 적용을 누르세요.");
-el("copyFen").onclick=()=>copyField(el("fen"),"FEN을 복사했습니다. 분석기의 FEN 입력란에 붙여넣으세요.");
+el("copy").onclick=e=>copyField(e.currentTarget,el("code"),"복사했습니다. 관리자 화면에 붙여넣고 적용을 누르세요.");
+el("copyFen").onclick=e=>copyField(e.currentTarget,el("fen"),"FEN을 복사했습니다. 분석기의 FEN 입력란에 붙여넣으세요.");
 function info(msg){el("info").textContent=msg}
 function scan(rect){
   if(!im)return;
