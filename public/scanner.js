@@ -13,7 +13,7 @@ function render(){
   cells.forEach((b,i)=>{
     const c=board[i];b.replaceChildren();b.className=flags.includes(i)?"review":"";
     b.setAttribute("aria-label",where(i)+" "+label(c));
-    if(c){let piece=document.createElement("i");piece.className=sideOf(c);piece.textContent=glyphs[c];b.append(piece)}
+    if(c){let piece=document.createElement("i");piece.className=sideOf(c);piece.dataset.kind=names[c];piece.textContent=glyphs[c];b.append(piece)}
   });
   el("count").textContent="기물 "+Object.keys(board).length+"개";
   const err=validation(board);
