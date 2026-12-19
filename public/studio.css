@@ -1,0 +1,198 @@
+[hidden],
+.editing #stage :is(footer, nav, #voicePicker, #help, #testSound, #soundInfo) {
+  display: none !important;
+}
+body {
+  display: block;
+  padding: 12px;
+  font-size: 16px;
+}
+main {
+  margin: auto;
+  width: min(1080px, 100%);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(380px, 42%);
+  gap: 20px;
+}
+#library,
+aside,
+#loginPane {
+  padding: 18px;
+  background: #fffdf7;
+  border: 1px solid #dcc8ad;
+  border-radius: 16px;
+  box-shadow: 0 5px 18px #45210009;
+}
+#library {
+  grid-column: 1/-1;
+}
+#loginPane {
+  margin: 14vh auto;
+  width: min(390px, 100%);
+  padding: 28px;
+}
+#loginPane label {
+  display: block;
+  margin: 24px 0 12px;
+}
+#loginPane input {
+  margin-top: 8px;
+}
+#status {
+  margin-right: auto;
+  font-size: 19px;
+}
+aside {
+  align-self: start;
+  min-width: 0;
+}
+:is(aside, #library, #loginPane) button,
+input {
+  font: inherit;
+  min-width: 0;
+  padding: 9px;
+  border-radius: 9px;
+  color: #44281e;
+  background: #fbf4e8;
+  border: 1px solid #ceb696;
+  min-height: 44px;
+  font-weight: 600;
+}
+input {
+  width: 100%;
+  background: white;
+  font-weight: 400;
+}
+button {
+  white-space: nowrap;
+}
+button:disabled {
+  opacity: 0.5;
+}
+:is(aside, #loginPane) .primary,
+#copyLink {
+  width: 100%;
+  color: white;
+  background: #8d291b;
+  border: 0;
+}
+#copyLink {
+  background: #19513b;
+}
+.line,
+.tools,
+.sides,
+.topline,
+#share,
+#backPanel {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  justify-content: space-between;
+}
+.tools,
+.sides,
+.line {
+  margin: 8px 0;
+}
+.tools button,
+.line button:not(#logout, #create) {
+  flex: auto;
+}
+#share,
+#backPanel {
+  flex-direction: column;
+  margin-top: 12px;
+}
+#palette {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 5px;
+  margin: 14px 0;
+}
+#palette button {
+  font: bold 25px serif;
+  padding: 0;
+}
+.han,
+#errorMsg {
+  color: #9b1c10 !important;
+}
+#palette .cho {
+  color: #15583e;
+}
+aside button[aria-pressed="true"] {
+  box-shadow: inset 0 0 0 2px #8d5828;
+  background: #ffdda4;
+}
+#result,
+#note,
+small {
+  font-size: 14px;
+  display: block;
+  color: #674732;
+  margin: 9px 0;
+}
+#result {
+  font-weight: bold;
+}
+details {
+  border-top: 1px solid #e5d7c4;
+  margin-top: 12px;
+}
+summary {
+  padding: 12px 0 3px;
+  font-weight: bold;
+  cursor: pointer;
+}
+#rows {
+  max-height: 230px;
+  overflow: auto;
+}
+#rows button {
+  display: block;
+  margin: 4px 0;
+  width: 100%;
+}
+figure {
+  margin: 0;
+}
+figure img {
+  width: 100%;
+}
+.editing #board button[aria-pressed="true"] {
+  outline: 3px solid #865301;
+  outline-offset: -2px;
+}
+@media (max-width: 820px) {
+  main {
+    display: block;
+    max-width: 600px;
+  }
+  aside,
+  #library {
+    padding: 10px;
+  }
+  #library {
+    margin-bottom: 12px;
+  }
+  body {
+    padding: 5px;
+  }
+  #status {
+    font-size: 15px;
+  }
+  #library button {
+    font-size: 14px;
+    padding: 6px;
+  }
+  #palette {
+    gap: 2px;
+  }
+  #stage header {
+    margin: 0;
+  }
+  h1 {
+    gap: 4px;
+  }
+}
