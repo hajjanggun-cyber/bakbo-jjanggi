@@ -38,7 +38,145 @@ function resetCopy(){
     }
   }
 }
+// Use the viewer's original wood and octagonal piece artwork (game.js).
+const drawPreview = (() => {
+  const source = new Image(), preview = el("preview");
+  const X = i => i % 9, Y = i => Math.floor(i / 9);
+  const step = 135,
+    margin = 97,
+    W = 2 * margin + 8 * step,
+    H = 2 * margin + 9 * step;
+  const gridPoint = (_, i) => margin + i * step;
+  const xs = Array.from({ length: 9 }, gridPoint),
+    ys = Array.from({ length: 10 }, gridPoint);
+  const pieces = {
+    m: [369, 1080, 79],
+    k: [630, 968, 109],
+    r: [99, 102, 79],
+    p: [908, 437, 68],
+    h: [233, 103, 80],
+    s: [637, 747, 68],
+    g: [634, 217, 110],
+    E: [372, 103, 80],
+    e: [236, 1082, 80],
+    R: [100, 1083, 80],
+    A: [508, 106, 65],
+    a: [506, 1083, 65],
+    C: [234, 328, 80],
+    c: [236, 859, 80],
+  };
+  function paint(a, canvas) {
+    if (!source.naturalWidth) return;
+    canvas.width = W;
+    canvas.height = H;
+    const ctx = canvas.getContext("2d");
+    ctx.drawImage(source, 0, 0, W, 46, 0, 0, W, 46);
+    ctx.drawImage(source, 0, 46, W, 1101, 0, 46, W, H - 92);
+    ctx.drawImage(source, 0, 1147, W, 46, 0, H - 46, W, 46);
+    function oct(x, y, w) {
+      ctx.beginPath();
+      for (let j = 0; j < 8; j++) {
+        let t = ((j + 0.5) * Math.PI) / 4;
+        ctx.lineTo(x + w * 0.54 * Math.cos(t), y + w * 0.54 * Math.sin(t));
+      }
+      ctx.closePath();
+    }
+    {
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(44, 46, 1185, H - 92);
+      ctx.clip();
+      for (let y = 46; y < H - 46; y += 84)
+        for (let x = 44; x < 1230; x += 119)
+          ctx.drawImage(
+            source,
+            110 + 135 * ((x + y) % 8),
+            557,
+            110,
+            79,
+            x,
+            y,
+            119,
+            84,
+          );
+      ctx.beginPath();
+      for (let x of xs) {
+        ctx.moveTo(x, ys[0]);
+        ctx.lineTo(x, ys[9]);
+      }
+      for (let y of ys) {
+        ctx.moveTo(xs[0], y);
+        ctx.lineTo(xs[8], y);
+      }
+      for (let t of [0, 7])
+        for (let f of [3, 5]) {
+          ctx.moveTo(xs[f], ys[t]);
+          ctx.lineTo(xs[8 - f], ys[t + 2]);
+        }
+      ctx.strokeStyle = "#261300";
+      ctx.lineWidth = 2.6;
+      ctx.stroke();
+      // Initial cannon and soldier intersections, clipped at the outer files.
+      ctx.beginPath();
+      for (const row of [2, 3, 6, 7]) {
+        const files = row === 2 || row === 7 ? [1, 7] : [0, 2, 4, 6, 8];
+        for (const file of files) {
+          for (const dx of [-10, 10]) {
+            if ((file === 0 && dx < 0) || (file === 8 && dx > 0)) continue;
+            for (const dy of [-11, 11]) {
+              ctx.moveTo(xs[file], ys[row]);
+              ctx.lineTo(xs[file] + dx, ys[row] + dy);
+            }
+          }
+        }
+      }
+      ctx.lineCap = "round";
+      ctx.lineWidth = 2.8;
+      ctx.stroke();
+      ctx.restore();
+    }
+    for (let key in a) {
+      let c = a[key],
+        x = xs[X(key)],
+        y = ys[Y(key)],
+        [u, v, w] = pieces[c];
+      let size = w;
+      {
+        ctx.save();
+        oct(x, y, size);
+        ctx.clip();
+        ctx.drawImage(
+          source,
+          u - w / 2,
+          v - w / 2,
+          w,
+          w,
+          x - size / 2,
+          y - size / 2,
+          size,
+          size,
+        );
+        ctx.restore();
+      }
+      if (flags.includes(+key)) {
+        oct(x, y, size + 10);
+        ctx.strokeStyle = "#ed8918";
+        ctx.lineWidth = 6;
+        ctx.stroke();
+      }
+    }
+  }
+  const redraw = () => {
+    if (!source.naturalWidth) return;
+    paint(board, preview);
+    el("grid").classList.add("wood");
+  };
+  source.onload = redraw;
+  source.src = "/assets/p.png";
+  return redraw;
+})();
 function render(){
+  drawPreview();
   resetCopy();
   cells.forEach((b,i)=>{
     const c=board[i];b.replaceChildren();b.className=flags.includes(i)?"review":"";
@@ -56,6 +194,7 @@ function render(){
 for(let i=0;i<90;i++){
   let b=document.createElement("button");
   b.onclick=()=>{chosen=i;el("pos").textContent=where(i)+" · "+label(board[i]);el("dlg").showModal()};
+  b.style.setProperty("--col",i%9);b.style.setProperty("--row",Math.floor(i/9));
   el("grid").append(b);cells.push(b);
 }
 function setPiece(c){

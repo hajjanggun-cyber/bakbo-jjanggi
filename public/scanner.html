@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>배치 코드 만들기 · 박보장기</title>
-<link rel="stylesheet" href="/scanner.css"></head>
+<link rel="stylesheet" href="/scanner.css?v=wood1"></head>
 <body><main>
 <header><span>將</span><h1>배치 코드 만들기</h1></header>
 <div class="columns">
@@ -14,7 +14,7 @@
 <div class="bar"><button id="align" disabled>판 모서리 지정</button><button id="scan" disabled>다시 인식</button></div>
 </section>
 <section><div class="bar"><h2>기물 배치</h2><button id="undo" disabled>되돌리기</button><button id="clear">판 비우기</button></div>
-<div id="grid" aria-label="장기판"><span class="palace"></span>
+<div id="grid" aria-label="장기판"><canvas id="preview" aria-hidden="true"></canvas><span class="palace"></span>
 <svg aria-hidden="true" viewBox="0 0 1215 1350" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:-1" fill="none" stroke="#76512d" stroke-width="2.8" stroke-linecap="round">
   <defs>
     <path id="cross" d="M-10 -11L10 11M-10 11L10 -11"/>
@@ -39,4 +39,4 @@
 <div class="bar"><input id="fen" readonly aria-label="FEN 코드" placeholder="기물 배치를 확인하세요"><button id="copyFen" disabled>FEN 복사</button></div>
 <p id="status" role="status"></p></section>
 <dialog id="dlg"><div class="bar"><h2 id="pos"></h2><button id="cancel">닫기</button></div><div id="palette"></div><button id="erase">이 칸 비우기</button></dialog>
-</main><script src="/position.js"></script><script src="/patterns.js"></script><script src="/recognize.js"></script><script src="/scanner.js"></script></body></html>
+</main><script src="/position.js"></script><script src="/patterns.js"></script><script src="/recognize.js"></script><script src="/scanner.js?v=wood1"></script></body></html>

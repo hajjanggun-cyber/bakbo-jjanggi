@@ -27,3 +27,11 @@ header,.bar,.opts{display:flex;align-items:center;gap:10px}header{margin:0 0 20p
   background:white;color:#174f41;
   --copy-icon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M3 12l6 6L21 5' fill='none' stroke='black' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
 }
+
+/* The 9 × 10 clickable cells span 1215 × 1350 inside the viewer's frame. */
+#preview{display:none}
+#grid.wood{aspect-ratio:1274/1409;background:transparent;border-radius:4px}
+#grid.wood #preview{display:block;inset:0;width:100%;height:100%;pointer-events:none;border-radius:4px;box-shadow:0 3px 8px #45210030}
+#grid.wood::before,#grid.wood::after,#grid.wood .palace,#grid.wood svg,#grid.wood i{display:none}
+#grid.wood button{position:absolute;width:calc(13500% / 1274);height:calc(13500% / 1409);left:calc((29.5 + var(--col) * 135) * 100% / 1274);top:calc((29.5 + var(--row) * 135) * 100% / 1409)}
+#grid.wood button:hover{background:#ffffff25}
