@@ -333,8 +333,32 @@ let ended = false,
   testing = false;
 const stone=$('placeSound'),clip=$('mateSound'),info=$('soundInfo')
 const capture=$('captureSound'),callCheck=$('checkSound'),reply=$('replySound')
-const sounds=[stone,clip,capture,callCheck,reply]
+const callCheckMale=$('checkSoundMale'),replyMale=$('replySoundMale'),clipMale=$('mateSoundMale')
+const sounds=[stone,clip,capture,callCheck,reply,callCheckMale,replyMale,clipMale]
 const buffers=new Map()
+let voice='female'
+try{
+ if(localStorage.getItem('janggiVoice')==='male')voice='male'
+}catch{}
+function voiceTracks(){
+ return voice==='male'
+  ? {check:callCheckMale,reply:replyMale,mate:clipMale}
+  : {check:callCheck,reply:reply,mate:clip}
+}
+function updateVoiceButtons(){
+ for(const btn of $('voicePicker').querySelectorAll('button')){
+  btn.setAttribute('aria-pressed',String(btn.dataset.voice===voice))
+ }
+}
+updateVoiceButtons()
+for(const btn of $('voicePicker').querySelectorAll('button')){
+ btn.onclick=()=>{
+  voice=btn.dataset.voice==='male'?'male':'female'
+  try{localStorage.setItem('janggiVoice',voice)}catch{}
+  updateVoiceButtons()
+  sound([voiceTracks().check])
+ }
+}
 function soundLabel(on){
  testing=on
  $('testSound').classList.toggle('playing',on)
@@ -404,7 +428,10 @@ async function sound(tracks,test=false){
  }
  run(0)
 }
-$('testSound').onclick=()=>sound([stone,capture,callCheck,reply,clip],true)
+$('testSound').onclick=()=>{
+ const v=voiceTracks()
+ sound([stone,capture,v.check,v.reply,v.mate],true)
+}
 function go(t,announce=false){
  gesture=null
  const previous=n
@@ -413,10 +440,10 @@ function go(t,announce=false){
   const {a,j}=states[n],before=states[n-1].a
   const tracks=[before[j]?capture:stone]
   if(announce&&!free){
-   const redTurn=n%2===0
-   if(ended)tracks.push(clip)
-   else if(check(a,redTurn))tracks.push(callCheck)
-   else if(check(before,!redTurn))tracks.push(reply)
+   const redTurn=n%2===0,v=voiceTracks()
+   if(ended)tracks.push(v.mate)
+   else if(check(a,redTurn))tracks.push(v.check)
+   else if(check(before,!redTurn))tracks.push(v.reply)
   }
   sound(tracks)
  }
