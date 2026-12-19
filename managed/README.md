@@ -2,9 +2,9 @@
 
 ## 기존 서비스 통합
 
-1. Cloudflare에서 기존 bakbo-manager를 유지합니다. 빌드 설정의 운영 브랜치만 main으로 바꾸고 루트 managed와 배포 명령 npx wrangler deploy를 확인합니다. 통합 커밋이 main에 들어간 뒤 전환합니다.
+1. Cloudflare에서 기존 bakbo-manager를 유지합니다. 빌드 설정의 운영 브랜치 main과 루트 managed와 배포 명령 npx wrangler deploy를 확인합니다.
 2. DB 바인딩은 기존 janggi-bakbo-db, 관리자 Secret은 기존 ADMIN_KEY를 유지합니다. 키를 코드에 넣지 않습니다. 새 데이터베이스 생성이나 초기화가 필요 없습니다.
-3. janggi-bakbo는 루트 폴더와 main을 사용합니다. 공개 조회만 처리하며 관리자 페이지는 기존 관리 주소로 연결합니다. 두 빌드가 같은 main 커밋인지 확인합니다.
+3. bakbo-jjanggi는 루트 폴더와 main을 사용합니다. 공개 조회만 처리하며 관리자 페이지는 기존 관리 주소로 연결합니다. 두 빌드가 같은 main 커밋인지 확인합니다.
 4. /admin에서 기존 문제 목록을 열어 보고, 기존 댓글 주소와 /play 링크도 확인합니다. 운영 데이터에 테스트용 문제를 저장하지 않습니다.
 
 ## 영상 한 편당 한 문제
