@@ -49,17 +49,10 @@ let editMove, editTap;
     b.dataset.tool = t;
     b.onclick = () => choose(t);
   }
-  let pendingLink = null;
   function updateAddress() {
-    const valid = !validation(draft) && !row?.archived;
-    const current = code();
-    if (!valid || (row && current === original)) pendingLink = null;
-    else if (!pendingLink || pendingLink.code !== current) {
-      pendingLink = { token: crypto.randomUUID(), code: current };
-    }
-    const link = pendingLink || row?.link;
-    const url = !valid ? "" : location.origin + "/play?" +
-      (link ? "p=" + link.code + "&ref=" + link.token : "id=" + num(row.id));
+    const url = row && !row.archived && code() === original
+      ? location.origin + "/play?id=" + num(row.id)
+      : "";
     $("commentAddress").hidden = !url;
     $("outLink").value = url;
     if (url) $("openLink").href = url;
@@ -93,8 +86,8 @@ let editMove, editTap;
     showTitle();
     go(0);
     notify(
-      pendingLink
-        ? "지금 이 주소로 놓아볼 수 있습니다. 저장하면 문제와 주소가 함께 저장됩니다."
+      !row?.archived && !validation(draft) && (!row || code() !== original)
+        ? "저장하고 공개하면 댓글용 놓아보기 주소가 표시됩니다."
         : "",
     );
   }
@@ -159,7 +152,6 @@ let editMove, editTap;
     $("inCode").value = "";
     $("numberField").value = "";
     $("catalog").open = false;
-    pendingLink = null;
     row = r;
     undo = [];
     draft = x.a;
@@ -291,7 +283,6 @@ let editMove, editTap;
         expectedId,
         id: copyAsNew ? null : row?.id ?? null,
         revision: copyAsNew ? undefined : row?.revision,
-        link: pendingLink || (copyAsNew ? { token: crypto.randomUUID(), code: code() } : null),
         code: code(),
         archived,
       });
