@@ -9,6 +9,23 @@ function remember(){
   historyList.push([{...board},[...flags]]);
   if(historyList.length>100)historyList.shift();
 }
+// Gulbi FEN always reads from Han's back rank, even on a rotated board.
+const fenPieces={g:"k",r:"r",h:"h",E:"e",C:"c",A:"a",p:"p",
+                 k:"K",R:"R",m:"H",e:"E",c:"C",a:"A",s:"P"};
+function gulbiFen(position,hanFirst){
+  const upright=topHan(position), rows=[];
+  for(let row=0;row<10;row++){
+    let line="", empty=0;
+    for(let col=0;col<9;col++){
+      const i=row*9+col, piece=position[upright?i:89-i];
+      if(!piece){empty++;continue}
+      if(empty){line+=empty;empty=0}
+      line+=fenPieces[piece];
+    }
+    rows.push(line+(empty||""));
+  }
+  return rows.join("/")+(hanFirst?" b":" w")+" 0 1";
+}
 function render(){
   cells.forEach((b,i)=>{
     const c=board[i];b.replaceChildren();b.className=flags.includes(i)?"review":"";
@@ -19,6 +36,8 @@ function render(){
   const err=validation(board);
   el("status").textContent=err||"원본과 기물, 선수, 승리를 확인한 후 코드를 복사하세요.";
   el("code").value=err?"":encodeBoard(board,el("first").value==="H",el("win").value==="H");
+  el("fen").value=err?"":gulbiFen(board,el("first").value==="H");
+  el("copyFen").disabled=!!err;
   el("copy").disabled=!!err;el("undo").disabled=!historyList.length;
 }
 for(let i=0;i<90;i++){
@@ -39,11 +58,13 @@ el("erase").onclick=()=>setPiece(null);el("cancel").onclick=()=>el("dlg").close(
 el("undo").onclick=()=>{if(historyList.length){[board,flags]=historyList.pop();render()}};
 el("clear").onclick=()=>{remember();board={};flags=[];render()};
 el("first").onchange=el("win").onchange=render;
-el("copy").onclick=async()=>{
-  if(!el("code").value)return;
-  try{await navigator.clipboard.writeText(el("code").value);el("status").textContent="복사했습니다. 관리자 화면에 붙여넣고 적용을 누르세요."}
-  catch{el("code").select();el("status").textContent="선택된 코드를 직접 복사하세요."}
-};
+async function copyField(field,message){
+  if(!field.value)return;
+  try{await navigator.clipboard.writeText(field.value);el("status").textContent=message}
+  catch{field.focus();field.select();el("status").textContent="선택된 코드를 직접 복사하세요."}
+}
+el("copy").onclick=()=>copyField(el("code"),"복사했습니다. 관리자 화면에 붙여넣고 적용을 누르세요.");
+el("copyFen").onclick=()=>copyField(el("fen"),"FEN을 복사했습니다. 분석기의 FEN 입력란에 붙여넣으세요.");
 function info(msg){el("info").textContent=msg}
 function scan(rect){
   if(!im)return;
