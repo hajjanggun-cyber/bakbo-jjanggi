@@ -76,27 +76,13 @@
           </div>
           <div id="note" role="status"></div>
           <button id="try" class="primary">이 배치로 놓아보기 →</button>
-          <details open id="loadBox">
-            <summary>배치 코드 · 사진 불러오기</summary>
+          <section id="loadBox">
+            <a href="/scanner" target="_blank" rel="noopener">배치 코드 만들기 ↗</a>
             <div class="line">
-              <input
-                id="inCode"
-                placeholder="사진에서 읽은 배치 코드"
-                aria-label="배치 코드"
-                autocomplete="off"
-                spellcheck="false"
-              /><button id="apply">적용</button>
+              <input id="inCode" placeholder="배치 코드 붙여넣기" aria-label="배치 코드" autocomplete="off" spellcheck="false" />
+              <button id="apply">적용</button>
             </div>
-            <div class="line">
-              <button id="ex1">예시 001</button
-              ><button id="ex2">예시 002</button
-              ><button id="copyCode">코드 복사</button>
-            </div>
-            <label class="file"
-              >대조할 책 사진 선택<input type="file" accept="image/*" id="ref"
-            /></label>
-            <small>사진은 비교용으로만 사용하며 전송하지 않습니다.</small>
-          </details>
+          </section>
         </div>
         <div id="backPanel" hidden>
           <button id="backEdit">← 시작 배치 수정</button
@@ -110,12 +96,6 @@
           ><input id="outLink" aria-label="시청자용 링크" readonly hidden />
           <div id="result" role="status"></div>
         </div>
-        <figure id="photo" hidden>
-          <figcaption>
-            원본 사진 <button id="hidePhoto">닫기</button>
-          </figcaption>
-          <img id="reference" alt="비교용 원본 사진" />
-        </figure>
       </aside>
     </main>
     <script src="controls.js"></script>

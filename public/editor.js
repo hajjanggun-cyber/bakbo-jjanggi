@@ -5,7 +5,6 @@ let editMove, editTap;
   let key = "",
     row = null,
     original = "",
-    photoURL = "",
     cursor;
   const code = () => encodeBoard(draft, firstHan, winHan);
   const notify = (m) => ($("result").textContent = m);
@@ -135,21 +134,6 @@ let editMove, editTap;
       notify(e.message);
     }
   };
-  function closePhoto() {
-    URL.revokeObjectURL(photoURL);
-    $("photo").hidden = true;
-    $("reference").removeAttribute("src");
-    $("ref").value = "";
-  }
-  $("hidePhoto").onclick = closePhoto;
-  $("ref").onchange = () => {
-    const f = $("ref").files[0];
-    if (!f) return;
-    closePhoto();
-    photoURL = URL.createObjectURL(f);
-    $("reference").src = photoURL;
-    $("photo").hidden = false;
-  };
   function openRecord(r, sample) {
     if (!r && !sample) {
       const current = row ? "제" + num(row.id) + "문" : "현재 배치";
@@ -158,7 +142,6 @@ let editMove, editTap;
     const x = r
       ? decodeBoard(r.code)
       : { a: { ...(example(sample) || {}) }, h: true, w: true };
-    closePhoto();
     $("inCode").value = "";
     $("catalog").open = false;
     row = r;
@@ -172,8 +155,6 @@ let editMove, editTap;
     if (sample && example(sample)) notify("예시를 새 문제로 복사했습니다.");
   }
   $("create").onclick = () => openRecord(null);
-  for (const i of ["001", "002"])
-    $("ex" + Number(i)).onclick = () => openRecord(null, i);
   async function copy(v) {
     try {
       await navigator.clipboard.writeText(v);
@@ -183,8 +164,6 @@ let editMove, editTap;
     }
   }
   $("copyLink").onclick = () => copy($("outLink").value);
-  $("copyCode").onclick = () =>
-    validation(draft) ? notify(validation(draft)) : copy(code());
   function renderList(list, append = false, query = "") {
     if (!append) $("rows").replaceChildren();
     const filterId = new URLSearchParams(query).get("id");

@@ -154,12 +154,12 @@ summary {
   margin: 4px 0;
   width: 100%;
 }
-figure {
-  margin: 0;
-}
-figure img {
-  width: 100%;
-}
+#loadBox {margin-top:16px}
+#loadBox a {display:block;color:#19513b;font-weight:700;padding:6px 0;text-underline-offset:4px}
+#catalog summary {display:flex;align-items:center;gap:10px;list-style:none}
+#catalog summary::-webkit-details-marker {display:none}
+#catalog summary::before {content:"+";color:#19513b;font-size:22px}
+#catalog[open] summary::before {content:"−"}
 .editing #board button[aria-pressed="true"] {
   outline: 3px solid #865301;
   outline-offset: -2px;
