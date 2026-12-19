@@ -336,9 +336,9 @@ const capture=$('captureSound'),callCheck=$('checkSound'),reply=$('replySound')
 const callCheckMale=$('checkSoundMale'),replyMale=$('replySoundMale'),clipMale=$('mateSoundMale')
 const sounds=[stone,clip,capture,callCheck,reply,callCheckMale,replyMale,clipMale]
 const buffers=new Map()
-let voice='female'
+let voice='male'
 try{
- if(localStorage.getItem('janggiVoice')==='male')voice='male'
+ if(localStorage.getItem('janggiVoice2')==='female')voice='female'
 }catch{}
 function voiceTracks(){
  return voice==='male'
@@ -354,7 +354,7 @@ updateVoiceButtons()
 for(const btn of $('voicePicker').querySelectorAll('button')){
  btn.onclick=()=>{
   voice=btn.dataset.voice==='male'?'male':'female'
-  try{localStorage.setItem('janggiVoice',voice)}catch{}
+  try{localStorage.setItem('janggiVoice2',voice)}catch{}
   updateVoiceButtons()
   sound([voiceTracks().check])
  }
