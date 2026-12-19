@@ -93,6 +93,23 @@ function paint(a, canvas) {
     ctx.strokeStyle = "#261300";
     ctx.lineWidth = 2.6;
     ctx.stroke();
+    // Initial cannon and soldier intersections, clipped at the outer files.
+    ctx.beginPath();
+    for (const row of [2, 3, 6, 7]) {
+      const files = row === 2 || row === 7 ? [1, 7] : [0, 2, 4, 6, 8];
+      for (const file of files) {
+        for (const dx of [-10, 10]) {
+          if ((file === 0 && dx < 0) || (file === 8 && dx > 0)) continue;
+          for (const dy of [-11, 11]) {
+            ctx.moveTo(xs[file], ys[row]);
+            ctx.lineTo(xs[file] + dx, ys[row] + dy);
+          }
+        }
+      }
+    }
+    ctx.lineCap = "round";
+    ctx.lineWidth = 2.8;
+    ctx.stroke();
     ctx.restore();
   }
   for (let key in a) {
