@@ -25,3 +25,9 @@
 ## 개발 검증
 
 Node 24 환경에서 저장소 루트에 jsdom을 임시 설치하고 `node managed/check.mjs`를 실행합니다. 메모리 SQLite와 모의 브라우저를 사용하며 운영 D1에는 연결하지 않습니다.
+
+## 연결 후 첫 배포 확인
+
+- bakbo-manager의 Deployments에서 관리자 브랜치의 최신 커밋과 배포 성공 여부를 확인합니다. 기존 Hello World 배포와 구분하세요.
+- Settings에서 D1 바인딩 DB와 관리자용 Secret ADMIN_KEY를 확인합니다. 키 값은 화면 캡처에 포함하지 마세요.
+- 새 Worker 주소의 /admin에서 로그인 후 문제 목록이 열리는지 확인합니다. 첫 실제 문제가 준비될 때까지 테스트용 문제를 공개하지 않으면 003번을 첫 영상에 쓸 수 있습니다.
