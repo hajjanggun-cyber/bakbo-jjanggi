@@ -31,7 +31,7 @@
           ><button id="logout">로그아웃</button>
         </div>
         <details id="catalog">
-          <summary>저장된 문제 검색 · 수정</summary>
+          <summary>불러오기 · 저장된 문제 검색</summary>
           <form class="line" id="search">
             <input
               id="numberField"
@@ -103,8 +103,9 @@
           ><span>연습 수순은 저장되지 않습니다.</span>
         </div>
         <div id="share" hidden>
-          <button id="save" class="primary">저장하고 공개</button
-          ><button id="archive" hidden></button
+          <button id="save" class="primary">저장하고 공개</button>
+          <button id="saveAs">새 이름으로 저장</button>
+          <button id="openSaved">불러오기</button><button id="archive" hidden></button
           ><button id="copyLink" hidden>시청자용 링크 복사</button
           ><input id="outLink" aria-label="시청자용 링크" readonly hidden />
           <div id="result" role="status"></div>

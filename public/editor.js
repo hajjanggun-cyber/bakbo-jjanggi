@@ -67,8 +67,8 @@ let editMove, editTap;
       : "새 문제";
     $("save").textContent = row
       ? row.archived
-        ? "비공개 수정 저장"
-        : "수정 저장"
+        ? "저장 (비공개 유지)"
+        : "저장"
       : "저장하고 공개";
     $("archive").hidden = !row;
     $("archive").textContent = row?.archived ? "다시 공개" : "비공개로 전환";
@@ -250,13 +250,13 @@ let editMove, editTap;
       location.reload();
     }
   };
-  async function save(toggle) {
+  async function save(toggle, copyAsNew = false) {
     if (validation(draft)) return notify(validation(draft));
     if (toggle && code() !== original)
       return notify("배치 변경을 먼저 저장하세요.");
-    const archived = toggle ? !row.archived : !!row?.archived;
+    const archived = copyAsNew ? false : toggle ? !row.archived : !!row?.archived;
     if (
-      row &&
+      row && !copyAsNew &&
       !confirm(
         "제" +
           num(row.id) +
@@ -269,8 +269,8 @@ let editMove, editTap;
     main.inert = true;
     try {
       row = await api("", {
-        id: row?.id ?? null,
-        revision: row?.revision,
+        id: copyAsNew ? null : row?.id ?? null,
+        revision: copyAsNew ? undefined : row?.revision,
         code: code(),
         archived,
       });
@@ -292,5 +292,13 @@ let editMove, editTap;
     }
   }
   $("save").onclick = () => save(false);
+  $("saveAs").onclick = () => {
+    if (confirm("현재 배치를 다음 문제 번호로 새로 저장하고 공개할까요?")) save(false, true);
+  };
+  $("openSaved").onclick = () => {
+    $("catalog").open = true;
+    $("numberField").focus();
+    load();
+  };
   $("archive").onclick = () => save(true);
 })();
