@@ -151,7 +151,10 @@ let editMove, editTap;
     $("photo").hidden = false;
   };
   function openRecord(r, sample) {
-    if (!discard()) return;
+    if (!r && !sample) {
+      const current = row ? "제" + num(row.id) + "문" : "현재 배치";
+      if (!confirm(current + (row ? "을" : "를") + " 닫고 새 문제를 시작할까요?\n저장하지 않은 변경 사항은 사라집니다. 이미 저장한 문제는 그대로 남습니다.")) return;
+    } else if (!discard()) return;
     const x = r
       ? decodeBoard(r.code)
       : { a: { ...(example(sample) || {}) }, h: true, w: true };
