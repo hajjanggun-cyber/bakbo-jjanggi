@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+    <title>박보장기</title>
+    <link rel="stylesheet" href="style.css" />
+    <link rel="stylesheet" href="studio.css" />
+  </head>
+  <body data-studio class="editing">
+    <form id="loginPane" hidden>
+      <h1><i>將</i> 박보장기 관리</h1>
+      <label
+        >관리자 비밀번호<input
+          type="password"
+          id="keyField"
+          placeholder="8자 이상 입력"
+          required
+          autocomplete="current-password" /></label
+      ><button class="primary">로그인</button>
+      <div id="errorMsg" role="alert"></div>
+    </form>
+    <div id="loading" role="status">장기판을 불러오는 중입니다…</div>
+    <main hidden>
+      <section id="library">
+        <div class="line">
+          <strong id="status"></strong><button id="create">＋ 새 문제</button
+          ><button id="logout">로그아웃</button>
+        </div>
+        <details id="catalog">
+          <summary>저장된 문제 검색 · 수정</summary>
+          <form class="line" id="search">
+            <input
+              id="numberField"
+              inputmode="numeric"
+              pattern="[0-9]{1,9}"
+              placeholder="문제 번호"
+              aria-label="문제 번호"
+            /><button>검색</button
+            ><button type="button" id="allRows">전체</button>
+          </form>
+          <div id="rows"></div>
+          <button id="more" hidden>더 보기</button>
+        </details>
+      </section>
+      <div id="stage"></div>
+      <aside>
+        <div id="work" hidden>
+          <div class="topline">
+            <span id="amount"></span><button id="undo">수정 취소</button>
+          </div>
+          <div class="tools">
+            <button id="move">↔ 옮기기</button
+            ><button id="erase">지우기</button
+            ><button id="clear">판 비우기</button>
+          </div>
+          <div id="palette"></div>
+          <div class="sides">
+            <label
+              >선수
+              <select id="who">
+                <option value="H">漢 한</option>
+                <option value="C">楚 초</option>
+              </select></label
+            >
+            <label
+              >승리
+              <select id="win">
+                <option value="H">漢 한</option>
+                <option value="C">楚 초</option>
+              </select></label
+            >
+          </div>
+          <div id="note" role="status"></div>
+          <button id="try" class="primary">이 배치로 놓아보기 →</button>
+          <details open id="loadBox">
+            <summary>배치 코드 · 사진 불러오기</summary>
+            <div class="line">
+              <input
+                id="inCode"
+                placeholder="사진에서 읽은 배치 코드"
+                aria-label="배치 코드"
+                autocomplete="off"
+                spellcheck="false"
+              /><button id="apply">적용</button>
+            </div>
+            <div class="line">
+              <button id="ex1">예시 001</button
+              ><button id="ex2">예시 002</button
+              ><button id="copyCode">코드 복사</button>
+            </div>
+            <label class="file"
+              >대조할 책 사진 선택<input type="file" accept="image/*" id="ref"
+            /></label>
+            <small>사진은 비교용으로만 사용하며 전송하지 않습니다.</small>
+          </details>
+        </div>
+        <div id="backPanel" hidden>
+          <button id="backEdit">← 시작 배치 수정</button
+          ><span>연습 수순은 저장되지 않습니다.</span>
+        </div>
+        <div id="share" hidden>
+          <button id="save" class="primary">저장하고 공개</button
+          ><button id="archive" hidden></button
+          ><button id="copyLink" hidden>시청자용 링크 복사</button
+          ><input id="outLink" aria-label="시청자용 링크" readonly hidden />
+          <div id="result" role="status"></div>
+        </div>
+        <figure id="photo" hidden>
+          <figcaption>
+            원본 사진 <button id="hidePhoto">닫기</button>
+          </figcaption>
+          <img id="reference" alt="비교용 원본 사진" />
+        </figure>
+      </aside>
+    </main>
+    <script src="controls.js"></script>
+    <script src="puzzles.js"></script>
+    <script src="position.js"></script>
+    <script src="setup.js"></script>
+    <script src="boot.js"></script>
+  </body>
+</html>

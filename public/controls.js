@@ -1,0 +1,71 @@
+// All boards share one toolbar, voice selector and audio source list.
+document.getElementById("stage").innerHTML = `<header>
+        <h1>
+          <i>將</i>박보장기
+          <span id="condition">(<b>漢</b> 선수 / <b>漢</b> 승리)</span>
+        </h1>
+
+      </header>
+      <div id="notice" role="status" hidden></div>
+      <div id="board" role="group" aria-label="장기판"></div>
+      <footer>
+        <strong id="turn" aria-live="polite"></strong>
+        <button id="pass" type="button" disabled>한 수 쉬기</button>
+        <div id="voicePicker" role="group" aria-label="음성 선택">
+          <button
+            type="button"
+            data-voice="male"
+            aria-pressed="true"
+            aria-label="남자 목소리"
+          >
+            남자<span> 목소리</span>
+          </button>
+          <button
+            type="button"
+            data-voice="female"
+            aria-pressed="false"
+            aria-label="여자 목소리"
+          >
+            여자<span> 목소리</span>
+          </button>
+        </div>
+        <span id="count"></span>
+      </footer>
+      <nav aria-label="수순 복기">
+        <button id="first">
+          <svg viewBox="0 0 24 24"><path d="M4 5v14M20 5l-10 7 10 7z" /></svg
+          >처음으로
+        </button>
+        <button id="prev">
+          <svg viewBox="0 0 24 24"><path d="M20 12H4m7-7-7 7 7 7" /></svg>한 수
+          뒤로
+        </button>
+        <button id="next">
+          한 수 앞<svg viewBox="0 0 24 24">
+            <path d="M4 12h16m-7-7 7 7-7 7" />
+          </svg>
+        </button>
+      </nav>
+      <p id="help" aria-live="polite"></p>
+      <audio id="captureSound" src="assets/capture.wav" preload="auto"></audio>
+      <audio id="checkSound" src="assets/check.wav" preload="auto"></audio>
+      <audio id="replySound" src="assets/reply.wav" preload="auto"></audio>
+      <audio id="placeSound" src="assets/place.wav" preload="auto"></audio>
+      <audio id="mateSound" src="assets/mate.wav" preload="auto"></audio>
+      <audio id="checkSoundMale" src="assets/check-male.wav" preload="auto"></audio>
+      <audio id="replySoundMale" src="assets/reply-male.wav" preload="auto"></audio>
+      <audio id="mateSoundMale" src="assets/mate-male.wav" preload="auto"></audio>
+      <button id="testSound" type="button">
+        <svg
+          viewBox="0 0 24 24"
+          aria-hidden="true"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        >
+          <path d="M3 9h4l5-4v14l-5-4H3zM16 8q4 4 0 8M19 4q8 8 0 16" /></svg
+        ><span id="soundLabel">소리 확인</span>
+      </button>
+      <span id="soundInfo" role="status"></span>`;

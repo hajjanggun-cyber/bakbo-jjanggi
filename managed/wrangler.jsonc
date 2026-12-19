@@ -1,0 +1,13 @@
+{
+  "name": "bakbo-manager",
+  "main": "../worker.mjs",
+  "compatibility_date": "2026-01-01",
+  "assets": { "directory": "../public", "run_worker_first": ["/api/*"] },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "janggi-bakbo-db",
+      "database_id": "8cf9fa0d-2b6c-442e-95df-79cf543433aa",
+    },
+  ],
+}

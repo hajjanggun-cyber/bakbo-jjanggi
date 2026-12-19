@@ -26,58 +26,22 @@ const pieces = {
   C: [234, 328, 80],
   c: [236, 859, 80],
 };
-const start = {};
-const requested = new URLSearchParams(location.search).get("id") || "002";
-const id = Object.hasOwn(puzzles, requested) ? requested : "001",
-  quiz = puzzles[id];
-if (requested !== id) {
-  const message = document.createElement("p");
-  message.textContent = "해당 문제가 없어 제001문을 표시합니다.";
-  board.before(message);
-}
-[
-  "rhEA.AhEr",
-  "....g....",
-  ".C.....C.",
-  "p.p.p.p.p",
-  ".........",
-  ".........",
-  "s.s.s.s.s",
-  ".c.....c.",
-  "....k....",
-  "Rema.aemR",
-]
-  .join("")
-  .split("")
-  .forEach((v, i) => {
-    if (v !== ".") start[i] = v;
-  });
-let free = location.hash === "#free",
-  states = [{ a: free ? start : quiz }],
+draft = { ...given.a };
+let states = [{ a: draft }],
   n = 0,
   sel = null;
-let active = free ? "free" : id;
-const games = {};
 function showTitle() {
+  $("condition").innerHTML =
+    "(" +
+    (firstHan ? "<b>漢</b>" : "<b style='color:#15583e'>楚</b>") +
+    " 선수 / " +
+    (winHan ? "<b>漢</b>" : "<b style='color:#15583e'>楚</b>") +
+    " 승리)";
+
   $("condition").hidden = free;
-  $("mode").value = active;
-  document.title = "박보장기 · " + (free ? "자유 놓기" : "제" + active + "문");
+  document.title = "박보장기 · " + (studio ? "문제 관리" : free ? "자유 놓기" : "제" + activeId + "문");
 }
 showTitle();
-$("mode").onchange = () => {
-  games[active] = { states, n };
-  active = $("mode").value;
-  free = active === "free";
-  states = games[active]?.states || [{ a: free ? start : puzzles[active] }];
-  showTitle();
-  if (typeof history !== "undefined")
-    history.replaceState(
-      null,
-      "",
-      free ? "?id=" + id + "#free" : "?id=" + active,
-    );
-  go(games[active]?.n || 0);
-};
 function paint(a, canvas) {
   if (!source.naturalWidth) return;
   canvas.width = W;
@@ -169,7 +133,7 @@ function paint(a, canvas) {
       ctx.restore();
     }
   }
-  if (sel !== null)
+  if (!editing && sel !== null)
     for (let j = 0; j < 90; j++)
       if (legal(a, sel, j)) {
         ctx.beginPath();
@@ -187,6 +151,7 @@ const red = (c) => "rphgEAC".includes(c),
   pal = (x, y) => x >= 3 && x <= 5 && (y <= 2 || y >= 7),
   center = (x, y) => x === 4 && (y === 1 || y === 8);
 function can(a, i, j) {
+  if (!Number.isInteger(j) || j < 0 || j > 89) return false;
   let c = a[i],
     x = X(i),
     y = Y(i),
@@ -208,7 +173,7 @@ function can(a, i, j) {
   if (c === "k" || c === "g")
     return (
       pal(u, v) &&
-      ((c === "k") === free ? v > 6 : v < 3) &&
+      ((c === "k") === hanTop ? v > 6 : v < 3) &&
       (d + e === 1 || (diag && d === 1))
     );
   if (c === "e" || c === "E")
@@ -221,7 +186,7 @@ function can(a, i, j) {
   if (c === "a" || c === "A")
     return (
       pal(u, v) &&
-      ((c === "a") === free ? v > 6 : v < 3) &&
+      ((c === "a") === hanTop ? v > 6 : v < 3) &&
       (d + e === 1 || (diag && d === 1))
     );
   if (c === "m" || c === "h")
@@ -229,8 +194,8 @@ function can(a, i, j) {
   if (c === "s" || c === "p")
     return (
       (!dy && d === 1) ||
-      (dy === ((c === "p") === free ? 1 : -1) &&
-        (!d || (diag && ((c === "p") === free ? y >= 7 : y <= 2))))
+      (dy === ((c === "p") === hanTop ? 1 : -1) &&
+        (!d || (diag && ((c === "p") === hanTop ? y >= 7 : y <= 2))))
     );
   if (dx && dy && !diag) return false;
   if (c === "C" || c === "c") {
@@ -256,8 +221,18 @@ function moved(a, i, j) {
 }
 function check(a, r) {
   let j = +Object.keys(a).find((i) => a[i] === (r ? "g" : "k"));
+  if (!Number.isInteger(j)) throw Error("궁이 없는 배치입니다.");
   return Object.keys(a).some((i) => red(a[i]) !== r && can(a, +i, j));
 }
+function hasMove(a, side) {
+  for (const i of Object.keys(a)) {
+    if (red(a[i]) !== side) continue;
+    for (let j = 0; j < 90; j++) if (legal(a, +i, j)) return true;
+  }
+  return false;
+}
+if (!studio && !free && (check(draft,true) || check(draft,false)))
+  console.warn("제" + activeId + "문은 장군 상태로 시작합니다.");
 function legal(a, i, j) {
   return (
     !["k", "g"].includes(a[j]) &&
@@ -288,7 +263,7 @@ board.onpointermove = (e) => {
   const g = gesture;
   if (!g || g.id !== e.pointerId || g.drag || cell(e) === g.from) return;
   const c = states[n].a[g.from];
-  if (c && (free || red(c) === (n % 2 === 0))) {
+  if (c && (editing || free || red(c) === hanTurn())) {
     g.drag = true;
     sel = g.from;
     draw();
@@ -306,9 +281,13 @@ board.onpointerup = (e) => {
     draw();
     return;
   }
+  if (editing && to !== g.from) {
+    if (c) editMove(g.from, to);
+    return;
+  }
   if (to !== g.from) {
     if (!c) return;
-    if (!free && red(c) !== (n % 2 === 0)) {
+    if (!free && red(c) !== hanTurn()) {
       wrongTurn(c);
       return;
     }
@@ -331,123 +310,176 @@ let ended = false,
   serial = 0,
   playing = [],
   testing = false;
-const stone=$('placeSound'),clip=$('mateSound'),info=$('soundInfo')
-const capture=$('captureSound'),callCheck=$('checkSound'),reply=$('replySound')
-const callCheckMale=$('checkSoundMale'),replyMale=$('replySoundMale'),clipMale=$('mateSoundMale')
-const sounds=[stone,clip,capture,callCheck,reply,callCheckMale,replyMale,clipMale]
-const buffers=new Map()
-let voice='male'
-try{
- if(localStorage.getItem('janggiVoice2')==='female')voice='female'
-}catch{}
-function voiceTracks(){
- return voice==='male'
-  ? {check:callCheckMale,reply:replyMale,mate:clipMale}
-  : {check:callCheck,reply:reply,mate:clip}
+const stone = $("placeSound"),
+  clip = $("mateSound"),
+  info = $("soundInfo");
+const capture = $("captureSound"),
+  callCheck = $("checkSound"),
+  reply = $("replySound");
+const callCheckMale = $("checkSoundMale"),
+  replyMale = $("replySoundMale"),
+  clipMale = $("mateSoundMale");
+const sounds = [
+  stone,
+  clip,
+  capture,
+  callCheck,
+  reply,
+  callCheckMale,
+  replyMale,
+  clipMale,
+];
+const buffers = new Map();
+let voice = "male";
+try {
+  if (localStorage.getItem("janggiVoice2") === "female") voice = "female";
+} catch {}
+function voiceTracks() {
+  return voice === "male"
+    ? { check: callCheckMale, reply: replyMale, mate: clipMale }
+    : { check: callCheck, reply: reply, mate: clip };
 }
-function updateVoiceButtons(){
- for(const btn of $('voicePicker').querySelectorAll('button')){
-  btn.setAttribute('aria-pressed',String(btn.dataset.voice===voice))
- }
-}
-updateVoiceButtons()
-for(const btn of $('voicePicker').querySelectorAll('button')){
- btn.onclick=()=>{
-  voice=btn.dataset.voice==='male'?'male':'female'
-  try{localStorage.setItem('janggiVoice2',voice)}catch{}
-  updateVoiceButtons()
-  sound([voiceTracks().check])
- }
-}
-function soundLabel(on){
- testing=on
- $('testSound').classList.toggle('playing',on)
- $('soundLabel').textContent=on?'재생 중…':'소리 확인'
-}
-function unlock(){
- try{
-  const Audio=window.AudioContext||window.webkitAudioContext
-  if(!Audio)return
-  if(!ctx||ctx.state==='closed'){ctx=new Audio();buffers.clear()}
-  if(ctx.state!=='running')ctx.resume().catch(()=>{})
-  for(const track of sounds){
-   if(buffers.has(track)||track.src.startsWith('file:'))continue
-   const data=track.src.startsWith('data:')?Promise.resolve(Uint8Array.from(atob(track.src.split(',')[1]),c=>c.charCodeAt(0)).buffer):fetch(track.src).then(r=>r.arrayBuffer())
-   buffers.set(track,data.then(bytes=>ctx.decodeAudioData(bytes)).catch(()=>null))
+function updateVoiceButtons() {
+  for (const btn of $("voicePicker").querySelectorAll("button")) {
+    btn.setAttribute("aria-pressed", String(btn.dataset.voice === voice));
   }
- }catch{}
 }
-for(const type of ['pointerdown','touchend','keydown'])document.addEventListener(type,unlock,{passive:true,capture:true})
-function stopSound(){
- serial++
- for(const node of playing){node.onended=null;try{node.stop()}catch{}}
- playing=[]
- for(const track of sounds){track.onended=null;track.pause()}
- info.textContent=''
- soundLabel(false)
+updateVoiceButtons();
+for (const btn of $("voicePicker").querySelectorAll("button")) {
+  btn.onclick = () => {
+    voice = btn.dataset.voice === "male" ? "male" : "female";
+    try {
+      localStorage.setItem("janggiVoice2", voice);
+    } catch {}
+    updateVoiceButtons();
+    sound([voiceTracks().check]);
+  };
 }
-async function sound(tracks,test=false){
- stopSound()
- unlock()
- const id=serial
- if(test)soundLabel(true)
- const done=()=>{
-  if(id!==serial)return
-  playing=[]
-  soundLabel(false)
-  if(test)info.textContent='재생 완료 · 안 들리면 기기의 미디어 음량과 탭 음소거를 확인하세요.'
- }
- const fail=()=>{if(id===serial){soundLabel(false);info.textContent='소리를 재생할 수 없습니다. 브라우저의 소리 권한을 확인하세요.'}}
+function soundLabel(on) {
+  testing = on;
+  $("testSound").classList.toggle("playing", on);
+  $("soundLabel").textContent = on ? "재생 중…" : "소리 확인";
+}
+function unlock() {
+  try {
+    const Audio = window.AudioContext || window.webkitAudioContext;
+    if (!Audio) return;
+    if (!ctx || ctx.state === "closed") {
+      ctx = new Audio();
+      buffers.clear();
+    }
+    if (ctx.state !== "running") ctx.resume().catch(() => {});
+    for (const track of sounds) {
+      if (buffers.has(track) || track.src.startsWith("file:")) continue;
+      const data = track.src.startsWith("data:")
+        ? Promise.resolve(
+            Uint8Array.from(atob(track.src.split(",")[1]), (c) =>
+              c.charCodeAt(0),
+            ).buffer,
+          )
+        : fetch(track.src).then((r) => r.arrayBuffer());
+      buffers.set(
+        track,
+        data.then((bytes) => ctx.decodeAudioData(bytes)).catch(() => null),
+      );
+    }
+  } catch {}
+}
+for (const type of ["pointerdown", "touchend", "keydown"])
+  document.addEventListener(type, unlock, { passive: true, capture: true });
+function stopSound() {
+  serial++;
+  for (const node of playing) {
+    node.onended = null;
+    try {
+      node.stop();
+    } catch {}
+  }
+  playing = [];
+  for (const track of sounds) {
+    track.onended = null;
+    track.pause();
+  }
+  info.textContent = "";
+  soundLabel(false);
+}
+async function sound(tracks, test = false) {
+  stopSound();
+  unlock();
+  const id = serial;
+  if (test) soundLabel(true);
+  const done = () => {
+    if (id !== serial) return;
+    playing = [];
+    soundLabel(false);
+    if (test)
+      info.textContent =
+        "재생 완료 · 안 들리면 기기의 미디어 음량과 탭 음소거를 확인하세요.";
+  };
+  const fail = () => {
+    if (id === serial) {
+      soundLabel(false);
+      info.textContent =
+        "소리를 재생할 수 없습니다. 브라우저의 소리 권한을 확인하세요.";
+    }
+  };
 
- if(ctx&&buffers.has(stone)){
-  try{
-   const decoded=await Promise.all(tracks.map(t=>buffers.get(t)))
-   if(id!==serial)return
-   if(ctx.state==='running'&&decoded.every(Boolean)){
-    let start=ctx.currentTime+.015
-    decoded.forEach((buffer,i)=>{
-     const node=ctx.createBufferSource()
-     node.buffer=buffer
-     node.connect(ctx.destination)
-     if(i===decoded.length-1)node.onended=done
-     playing.push(node)
-     node.start(start);start+=buffer.duration+(test ? .18 : .025)
-    })
-    return
-   }
-  }catch{}
- }
- function run(i){
-  if(id!==serial)return
-  const track=tracks[i]
-  try{
-   track.currentTime=0
-   track.onended=i+1<tracks.length?()=>run(i+1):done
-   track.play().catch(fail)
-  }catch{fail()}
- }
- run(0)
-}
-$('testSound').onclick=()=>{
- const v=voiceTracks()
- sound([stone,capture,v.check,v.reply,v.mate],true)
-}
-function go(t,announce=false){
- gesture=null
- const previous=n
- n=Math.min(states.length-1,Math.max(0,t));sel=null;draw()
- if(announce||n===previous+1){
-  const {a,j}=states[n],before=states[n-1].a
-  const tracks=[before[j]?capture:stone]
-  if(announce&&!free){
-   const redTurn=n%2===0,v=voiceTracks()
-   if(ended)tracks.push(v.mate)
-   else if(check(a,redTurn))tracks.push(v.check)
-   else if(check(before,!redTurn))tracks.push(v.reply)
+  if (ctx && buffers.has(stone)) {
+    try {
+      const decoded = await Promise.all(tracks.map((t) => buffers.get(t)));
+      if (id !== serial) return;
+      if (ctx.state === "running" && decoded.every(Boolean)) {
+        let start = ctx.currentTime + 0.015;
+        decoded.forEach((buffer, i) => {
+          const node = ctx.createBufferSource();
+          node.buffer = buffer;
+          node.connect(ctx.destination);
+          if (i === decoded.length - 1) node.onended = done;
+          playing.push(node);
+          node.start(start);
+          start += buffer.duration + (test ? 0.18 : 0.025);
+        });
+        return;
+      }
+    } catch {}
   }
-  sound(tracks)
- }
- else stopSound()
+  function run(i) {
+    if (id !== serial) return;
+    const track = tracks[i];
+    try {
+      track.currentTime = 0;
+      track.onended = i + 1 < tracks.length ? () => run(i + 1) : done;
+      track.play().catch(fail);
+    } catch {
+      fail();
+    }
+  }
+  run(0);
+}
+$("testSound").onclick = () => {
+  const v = voiceTracks();
+  sound([stone, capture, v.check, v.reply, v.mate], true);
+};
+function go(t, announce = false) {
+  gesture = null;
+  const previous = n;
+  n = Math.min(states.length - 1, Math.max(0, t));
+  sel = null;
+  draw();
+  if (states[n].pass) return stopSound();
+  if (announce || n === previous + 1) {
+    const { a, j } = states[n],
+      before = states[n - 1].a;
+    const tracks = [before[j] ? capture : stone];
+    if (announce && !free) {
+      const redTurn = hanTurn(),
+        v = voiceTracks();
+      if (ended) tracks.push(v.mate);
+      else if (check(a, redTurn)) tracks.push(v.check);
+      else if (check(before, !redTurn)) tracks.push(v.reply);
+    }
+    sound(tracks);
+  } else stopSound();
 }
 const nameOf = (c) =>
   ({
@@ -467,7 +499,7 @@ const nameOf = (c) =>
     k: "궁",
   })[c];
 function wrongTurn(c) {
-  const han = n % 2 === 0;
+  const han = hanTurn();
   $("help").textContent =
     (han
       ? "지금은 한(빨강) 차례입니다. 초"
@@ -503,6 +535,7 @@ function reason(a, i, j) {
     : "표시된 자리로 이동하세요.";
 }
 function play(j) {
+  if (editing) return editTap(j);
   if (ended) return;
   let { a } = states[n];
   if (sel !== null && legal(a, sel, j)) {
@@ -510,7 +543,7 @@ function play(j) {
     go(n + 1, true);
     return;
   }
-  if (a[j] && (free || red(a[j]) === (n % 2 === 0))) {
+  if (a[j] && (free || red(a[j]) === hanTurn())) {
     sel = sel === j ? null : j;
     draw();
   } else if (sel === null && a[j]) wrongTurn(a[j]);
@@ -519,10 +552,10 @@ function play(j) {
       sel === null ? "움직일 말을 먼저 선택하세요." : reason(a, sel, j);
 }
 function draw() {
-  board.classList.toggle("cho", n % 2 === 1);
+  board.classList.toggle("cho", !hanTurn());
   let { a, j } = states[n],
-    r = n % 2 === 0,
-    ck = check(a, r);
+    r = hanTurn(),
+    ck = !editing && check(a, r);
   if (!board.firstChild) board.innerHTML = "<canvas></canvas>";
   paint(a, board.firstChild);
   for (let i = 0; i < 90; i++) {
@@ -566,14 +599,15 @@ function draw() {
     };
     if (!board.children[i + 1]) board.append(b);
   }
-  let mate =
-    !free &&
-    ck &&
-    !Object.keys(a).some(
-      (i) =>
-        red(a[i]) === r &&
-        Array.from({ length: 90 }, (_, j) => legal(a, +i, j)).some(Boolean),
-    );
+  if (editing) {
+    ended = false;
+    return;
+  }
+  const blocked = !free && !hasMove(a, r);
+  const mate = ck && blocked;
+  $("pass").hidden = free;
+  $("pass").disabled = free || ck;
+  $("pass").title = ck ? "장군을 받으면 쉴 수 없습니다." : "말을 움직이지 않고 차례를 넘깁니다.";
   ended = mate;
 
   const han = free && sel !== null ? red(a[sel]) : mate ? !r : r;
@@ -609,7 +643,13 @@ function draw() {
     if (!mate && sel === null && n === states.length - 1)
       $("help").textContent = n
         ? "한과 초를 번갈아 직접 두세요."
-        : "빨간 말을 누른 뒤 표시된 곳을 누르거나, 말을 끌어서 놓으세요.";
+        : (firstHan ? "빨간" : "초록") +
+          " 말을 누른 뒤 표시된 곳을 누르거나, 말을 끌어서 놓으세요.";
+  }
+  if (!free && !mate && sel === null) {
+    if (ck) $("help").textContent = "장군을 막아야 합니다. 지금은 쉴 수 없습니다.";
+    else if (states[n].pass) $("help").textContent =
+      (r ? "초가" : "한이") + " 한 수 쉬었습니다. " + (r ? "한" : "초") + " 차례입니다.";
   }
   if (free) {
     $("help").textContent =
@@ -622,7 +662,14 @@ function draw() {
     !Array.from({ length: 90 }, (_, i) => legal(a, sel, i)).some(Boolean)
   )
     $("help").textContent = reason(a, sel, null);
+  if (blocked && !ck) $("help").textContent = "움직일 수 있는 말이 없습니다. ‘한 수 쉬기’를 누르세요.";
 }
+$("pass").onclick = () => {
+  const a = states[n].a;
+  if (editing || free || ended || check(a, hanTurn())) return;
+  states.splice(n + 1, Infinity, { a, pass: true });
+  go(n + 1);
+};
 $("first").onclick = () => go(0);
 $("prev").onclick = () => go(n - 1);
 $("next").onclick = () => go(n + 1);
@@ -632,7 +679,7 @@ source.onerror = () => {
 };
 source.src = "assets/p.png";
 onkeydown = (e) => {
-  if (e.target === $("mode")) return;
+  if (editing || /INPUT|SELECT|TEXTAREA/.test(e.target.tagName)) return;
   if (e.key === "ArrowLeft") go(n - 1);
   if (e.key === "ArrowRight") go(n + 1);
   if (e.key === "Home") go(0);
