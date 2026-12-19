@@ -83,10 +83,11 @@ export default {
       if (data.id === null) {
         const record = await db
           .prepare(
-            "INSERT INTO bakbo_positions(id,code) SELECT COALESCE(MAX(id),2)+1,? FROM bakbo_positions RETURNING *",
+            "INSERT INTO bakbo_positions(id,code) SELECT next_id,? FROM (SELECT MAX(2,COALESCE(MAX(id),2))+1 AS next_id FROM bakbo_positions) WHERE next_id=COALESCE(?,next_id) AND next_id<=999999999 RETURNING *",
           )
-          .bind(data.code)
+          .bind(data.code, data.expectedId ?? null)
           .first();
+        if (!record) return json({ error: "다음 번호가 변경되었습니다. 다시 저장해 번호를 확인하세요." }, 409);
         return json(record, 201);
       }
       if (
