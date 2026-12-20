@@ -17,7 +17,7 @@ let editMove, editTap;
     }
   });
   async function api(query = "", data) {
-    const res = await fetch("/api/manage" + query, {
+    const res = await fetch("/api/manage?series=2026" + (query ? "&" + query.slice(1) : ""), {
       method: data ? "POST" : "GET",
       headers: {
         Authorization: "BakboKey " + encodeURIComponent(key),
@@ -141,14 +141,14 @@ let editMove, editTap;
       notify(e.message);
     }
   };
-  function openRecord(r, sample, initial = false) {
-    if (!r && !sample && !initial) {
+  function openRecord(r, initial = false) {
+    if (!r && !initial) {
       const current = row ? "제" + num(row.id) + "문" : "현재 배치";
       if (!confirm(current + (row ? "을" : "를") + " 닫고 새 문제를 시작할까요?\n저장하지 않은 변경 사항은 사라집니다. 이미 저장한 문제는 그대로 남습니다.")) return;
     } else if (!discard()) return;
     const x = r
       ? decodeBoard(r.code)
-      : { a: { ...(sample ? example(sample) || {} : {}) }, h: true, w: true };
+      : { a: {}, h: true, w: true };
     $("inCode").value = "";
     $("numberField").value = "";
     $("catalog").open = false;
@@ -160,7 +160,6 @@ let editMove, editTap;
     original = code();
     refresh();
     choose("move");
-    if (sample && example(sample)) notify("예시를 새 문제로 복사했습니다.");
   }
   $("create").onclick = () => openRecord(null);
   async function copy(v) {
@@ -172,17 +171,9 @@ let editMove, editTap;
     }
   }
   $("copyLink").onclick = () => copy($("outLink").value);
-  function renderList(list, append = false, query = "") {
+  function renderList(list, append = false) {
     if (!append) $("rows").replaceChildren();
-    const filterId = new URLSearchParams(query).get("id");
     if (!append) {
-      for (const id of ["001", "002"]) {
-        if ((filterId && Number(filterId) !== Number(id)) || !example(id)) continue;
-        const button = document.createElement("button");
-        button.textContent = "제" + id + "문 · 기본 예시 · 열기";
-        button.onclick = () => openRecord(null, id);
-        $("rows").append(button);
-      }
       if (!list.length && !$("rows").children.length)
         $("rows").textContent = "검색 결과가 없습니다.";
       $("rows").scrollTop = 0;
@@ -208,7 +199,7 @@ let editMove, editTap;
     const request = ++listRequest;
     try {
       const list = await api(query);
-      if (request === listRequest) renderList(list, append, query);
+      if (request === listRequest) renderList(list, append);
     } catch (e) {
       notify(e.message);
     }
@@ -239,7 +230,7 @@ let editMove, editTap;
       form.hidden = true;
       main.hidden = false;
       renderList(list);
-      openRecord(null, null, true);
+      openRecord(null, true);
     } catch (err) {
       key = "";
       $("errorMsg").textContent = err.message;
@@ -274,7 +265,7 @@ let editMove, editTap;
       let expectedId;
       if (copyAsNew || !row) {
         const latest = await api();
-        expectedId = (latest[0]?.id ?? 2) + 1;
+        expectedId = (latest[0]?.id ?? 0) + 1;
         if (expectedId > 999999999) return notify("저장 가능한 번호를 초과했습니다.");
         const prefix = row ? "제" + num(row.id) + "문은 그대로 두고, " : "";
         if (!confirm(prefix + "제" + num(expectedId) + "문으로 새로 저장하고 공개할까요?")) return;
