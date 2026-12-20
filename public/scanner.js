@@ -185,6 +185,9 @@ function render(){
   });
   el("count").textContent="기물 "+Object.keys(board).length+"개";
   const err=validation(board);
+  el("codeStatus").hidden=true;
+  el("codeStatus").textContent="";
+  el("status").hidden=false;
   el("status").textContent=err||"원본과 기물, 선수, 승리를 확인한 후 코드를 복사하세요.";
   el("code").value=err?"":encodeBoard(board,el("first").value==="H",el("win").value==="H");
   el("fen").value=err?"":gulbiFen(board,el("first").value==="H");
@@ -210,6 +213,13 @@ el("erase").onclick=()=>setPiece(null);el("cancel").onclick=()=>el("dlg").close(
 el("undo").onclick=()=>{if(historyList.length){[board,flags]=historyList.pop();render()}};
 el("clear").onclick=()=>{remember();board={};flags=[];render()};
 el("first").onchange=el("win").onchange=render;
+function showCopyMessage(field,message){
+  const code=field.id==="code";
+  el("codeStatus").hidden=!code;
+  el("status").hidden=code;
+  el("codeStatus").textContent=code?message:"";
+  el("status").textContent=code?"":message;
+}
 async function copyField(button,field,message){
   if(!field.value)return;
   resetCopy();
@@ -219,18 +229,18 @@ async function copyField(button,field,message){
   }catch{
     if(version!==copyVersion)return;
     field.focus();field.select();
-    el("status").textContent="선택된 코드를 직접 복사하세요.";
+    showCopyMessage(field,"선택된 코드를 직접 복사하세요.");
     return;
   }
   if(version!==copyVersion)return;
   button.dataset.label=button.textContent;
   button.classList.add("copied");
   button.textContent="복사 완료";
-  el("status").textContent=message;
+  showCopyMessage(field,message);
   copyTimer=setTimeout(resetCopy,1600);
 }
-el("copy").onclick=e=>copyField(e.currentTarget,el("code"),"복사했습니다. 관리자 화면에 붙여넣고 적용을 누르세요.");
-el("copyFen").onclick=e=>copyField(e.currentTarget,el("fen"),"FEN을 복사했습니다. 분석기의 FEN 입력란에 붙여넣으세요.");
+el("copy").onclick=e=>copyField(e.currentTarget,el("code"),"관리자(Admin) 페이지에 배치 코드를 붙여넣고 ‘적용’을 누르세요.");
+el("copyFen").onclick=e=>copyField(e.currentTarget,el("fen"),"스톡피시 분석기의 FEN 입력란에 코드를 붙여넣으세요.");
 function info(msg){el("info").textContent=msg}
 function scan(rect){
   if(!im)return;
