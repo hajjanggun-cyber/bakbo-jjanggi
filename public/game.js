@@ -367,9 +367,6 @@ const sounds = [
 ];
 const buffers = new Map();
 let voice = "male";
-try {
-  if (localStorage.getItem("janggiVoice2") === "female") voice = "female";
-} catch {}
 function voiceTracks() {
   return voice === "male"
     ? { check: callCheckMale, reply: replyMale, mate: clipMale, bikjang: bikjangMale }
@@ -384,9 +381,6 @@ updateVoiceButtons();
 for (const btn of $("voicePicker").querySelectorAll("button")) {
   btn.onclick = () => {
     voice = btn.dataset.voice === "male" ? "male" : "female";
-    try {
-      localStorage.setItem("janggiVoice2", voice);
-    } catch {}
     updateVoiceButtons();
     sound([voiceTracks().check]);
   };
