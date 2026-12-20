@@ -107,7 +107,7 @@ button:focus-visible{outline:3px solid #ffe593;outline-offset:-3px}
     form.elements.namedItem("id").value=activeId;
     get("badge").textContent=firstHan?"漢":"楚";
     if(!firstHan)get("badge").style.background="#15583e";
-    get("caption").textContent=(firstHan?"한":"초")+" 선수 · "+(winHan?"한":"초")+" 승리";
+    get("caption").textContent=(firstHan?"漢":"楚")+" 선수 / "+(winHan?"漢":"楚")+" 승리";
     document.title="박보장기 방송 스튜디오 · "+activeId;
   });
   loaded.observe(get("stage"),{attributes:true,attributeFilter:["hidden"]});
