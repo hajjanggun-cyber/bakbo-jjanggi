@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>박보장기 롱폼</title>
+<link rel="icon" type="image/svg+xml" sizes="any" href="/favicon-studio.svg" />
+<style>
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:#182523;color:#fff;font:16px system-ui,"Malgun Gothic",sans-serif;display:grid;min-height:100svh;place-items:center}
+main{width:100%;min-width:0}
+#frame{width:min(100%,calc((100svh - 70px)*16/9));aspect-ratio:16/9;position:relative;margin:auto;background:#829E96;container-type:inline-size;isolation:isolate}
+#board{position:absolute;top:2.5%;height:95%;left:50%;transform:translateX(-50%);aspect-ratio:1274/1409;overflow:hidden;border-radius:.45cqw;box-shadow:0 .35cqw .8cqw #22352f65}
+#board,#board button{touch-action:none;user-select:none;-webkit-user-select:none}
+canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+button{font:inherit;cursor:pointer}
+#board button,#stars button{border:0;background:none;padding:0}
+#board button{position:absolute}
+button:focus-visible{outline:3px solid #ffe593;outline-offset:-3px}
+#identity,#objective{position:absolute;top:4.7%;color:#fffdf2;font-size:2.35cqw;font-weight:750;text-shadow:0 .15cqw .32cqw #132e28;letter-spacing:-.06em}
+#identity{left:2.5%}
+#objective{right:2.5%}
+#headline,#objective,#stars{display:flex;align-items:center;gap:.85cqw}
+#headline b{color:#ffe58e;font-variant-numeric:tabular-nums;font-size:2.1cqw}
+.seal{display:grid;place-items:center;width:4cqw;aspect-ratio:1;font:900 2.7cqw/1 serif;background:#304f46;color:#ffe294;clip-path:polygon(28% 0,72% 0,100% 28%,100% 72%,72% 100%,28% 100%,0 72%,0 28%);text-shadow:none}
+#objective{gap:.6cqw;white-space:nowrap}
+#objective .seal{color:#fff4d9;background:#a52c1e}
+#stars{gap:.24cqw;margin-top:1.05cqw}
+#stars button{color:#ffda62;display:grid;place-items:center;width:3.18cqw;height:3.18cqw;filter:drop-shadow(0 .14cqw .14cqw #173c3570)}
+#stars svg{width:88%;height:88%;stroke:currentColor;stroke-width:1.4;fill:currentColor;stroke-linejoin:round}
+#stars [aria-pressed=false]{color:#f3f6ed}
+#stars [aria-pressed=false] svg{fill:#526f67}
+#dock{height:70px;display:flex;align-items:center;gap:8px;overflow-x:auto;padding:0 12px;white-space:nowrap;color:#eef5ef;scrollbar-width:thin}
+#dock>*{flex:none}
+#dock>:first-child{margin-left:auto}
+#dock>:last-child{margin-right:auto}
+#dock button,#dock input{background:#29433d;color:inherit;border:1px solid #54726a;border-radius:8px;padding:0 12px;min-height:40px;font:600 15px system-ui;display:inline-flex;align-items:center;gap:6px}
+#dock button:disabled{opacity:.42;cursor:default}
+#dock button:not(:disabled):hover,#dock button[aria-pressed=true]{background:#42665c}
+#dock svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#dock input{width:68px;padding:0 5px;text-align:center;background:#13201e}
+#dock form,#voicePicker{display:flex;align-items:center;gap:5px}
+#turn{color:#ffe59a}#count{font-variant-numeric:tabular-nums}
+#voicePicker span{display:none}
+#notice{position:absolute;bottom:72px;left:10px;background:#182523}
+.clean{background:#829E96}
+.clean #frame{width:min(100%,calc(100svh * 16/9))}
+.clean #dock,.clean #notice{display:none}
+@media(max-width:740px){#dock{gap:5px;justify-content:start}#dock button{padding:0 8px}#dock form{order:1}}
+</style>
+</head>
+<body data-play>
+<div id="loading" role="status">장기판을 불러오는 중입니다…</div>
+<main id="stage" hidden></main>
+<script src="/controls.js"></script>
+<script src="/position.js"></script>
+<script src="/setup.js"></script>
+<script>
+(()=>{
+  const get=id=>document.getElementById(id);
+  const frame=document.createElement("section");
+  frame.id="frame";
+  frame.innerHTML=`<div id="identity"><div id="headline"><span class="seal">將</span>박보장기 <b id="episode"></b></div>
+    <div id="stars" role="group" aria-label="난이도"></div></div>
+    <div id="objective"><span id="firstBadge" class="seal"></span>선수<span>/</span><span id="winBadge" class="seal"></span>승리</div>`;
+  const dock=document.createElement("div");
+  dock.id="dock";
+  dock.innerHTML=`<form action="/longform"><input name="id" aria-label="문제 번호" inputmode="numeric" pattern="[0-9]{1,9}" required><button>열기</button></form>`;
+  get("stage").append(frame,dock);
+  frame.append(get("board"));
+  for(const id of ["first","prev","next","pass","count","turn","voicePicker","testSound"])dock.append(get(id));
+  for(const tag of ["header","footer","nav","#help","#soundInfo"])document.querySelector(tag).hidden=true;
+  const rating=get("stars"),form=dock.querySelector("form");
+  function setRating(n){
+
+    [...rating.children].forEach((b,i)=>b.setAttribute("aria-pressed",String(i<n)));
+  }
+  for(let i=1;i<=5;i++){
+    const star=document.createElement("button");
+    star.setAttribute("aria-label","난이도 "+i+"점");
+    star.innerHTML='<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 1.7 15 8.3 22.4 9.1 17 14.2 18.5 21.6 12 18 5.5 21.6 7 14.2 1.6 9.1 9 8.3 Z"/></svg>';
+    star.onclick=()=>{
+      setRating(i);
+      try { localStorage.setItem(ratingKey,String(i)); } catch {}
+      const u=new URL(location.href);
+      u.searchParams.set("stars",i);
+      history.replaceState(null,"",u);
+      star.blur();
+    };
+    rating.append(star);
+  }
+  const ratingKey="bakbo:studio:2026:"+puzzleId;
+  let stars=params.get("stars");
+  try { stars=stars || localStorage.getItem(ratingKey); } catch {}
+  setRating(/^[1-5]$/.test(stars)?Number(stars):3);
+  const toggle=document.createElement("button");
+  toggle.textContent="조작부 숨기기 (H)";
+  toggle.onclick=()=>document.body.classList.toggle("clean");
+  dock.append(toggle);
+  document.addEventListener("keydown",e=>{
+    if(e.repeat||e.ctrlKey||e.altKey||e.metaKey||e.target.tagName==="INPUT")return;
+    if(e.code==="KeyH")toggle.click();
+  });
+  const loaded=new MutationObserver(()=>{
+    if(get("stage").hidden)return;
+    loaded.disconnect();
+    get("episode").textContent=activeId?"제"+activeId+"회":"";
+    form.elements.namedItem("id").value=activeId;
+    for(const [id,han] of [["firstBadge",firstHan],["winBadge",winHan]]){
+      get(id).textContent=han?"漢":"楚";
+      if(!han)get(id).style.background="#15583e";
+    }
+  });
+  loaded.observe(get("stage"),{attributes:true,attributeFilter:["hidden"]});
+  new MutationObserver((_,observer)=>{
+    observer.disconnect();
+    get("loading").append(dock.querySelector("form"));
+    form.elements.namedItem("id").value=puzzleId;
+  }).observe(get("loading"),{childList:true});
+  if(!puzzleId||Number(puzzleId)<1||free){
+    get("loading").textContent="문제 번호를 확인해 주세요.";
+    return;
+  }
+  const bootScript=document.createElement("script");
+  bootScript.src="/boot.js?v=tabs2";
+  document.body.append(bootScript);
+})();
+</script>
+</body>
+</html>
