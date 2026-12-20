@@ -660,8 +660,10 @@ function draw() {
     if (!mate && sel === null && n === states.length - 1)
       $("help").textContent = n
         ? "한과 초를 번갈아 직접 두세요."
-        : (firstHan ? "빨간" : "초록") +
-          " 말을 누른 뒤 표시된 곳을 누르거나, 말을 끌어서 놓으세요.";
+        : document.body.hasAttribute("data-viewer")
+          ? ""
+          : (firstHan ? "빨간" : "초록") +
+            " 말을 누른 뒤 표시된 곳을 누르거나, 말을 끌어서 놓으세요.";
   }
   if (!free && !mate && sel === null) {
     if (ck) $("help").textContent = "장군을 막아야 합니다. 지금은 쉴 수 없습니다.";

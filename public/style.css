@@ -357,3 +357,9 @@ nav button { padding: 0 2px; white-space: nowrap; min-width: 0; }
   #voicePicker button span { display: inline; }
   #voicePicker button { font-size: 15px; }
 }
+
+body[data-viewer] #testSound,
+body[data-viewer] #help:empty,
+body[data-viewer] #soundInfo:empty {
+  display: none;
+}
