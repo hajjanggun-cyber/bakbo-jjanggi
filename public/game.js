@@ -365,6 +365,11 @@ const sounds = [
   replyMale,
   clipMale,
 ];
+// Keep move and capture effects at their original level during narration.
+const callGain = Number(document.body.dataset.callGain ?? 1);
+function trackGain(track) {
+  return track === stone || track === capture ? 1 : callGain;
+}
 const buffers = new Map();
 let voice = "male";
 function voiceTracks() {
@@ -463,7 +468,14 @@ async function sound(tracks, test = false) {
         decoded.forEach((buffer, i) => {
           const node = ctx.createBufferSource();
           node.buffer = buffer;
-          node.connect(ctx.destination);
+          const level = trackGain(tracks[i]);
+          if (level === 1) node.connect(ctx.destination);
+          else {
+            const gain = ctx.createGain();
+            gain.gain.value = level;
+            node.connect(gain);
+            gain.connect(ctx.destination);
+          }
           if (i === decoded.length - 1) node.onended = done;
           playing.push(node);
           node.start(start);
@@ -477,6 +489,7 @@ async function sound(tracks, test = false) {
     if (id !== serial) return;
     const track = tracks[i];
     try {
+      track.volume = trackGain(track);
       track.currentTime = 0;
       track.onended = i + 1 < tracks.length ? () => run(i + 1) : done;
       track.play().catch(fail);
