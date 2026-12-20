@@ -136,17 +136,21 @@ small {
 #result {
   font-weight: bold;
 }
-details {
-  border-top: 1px solid #e5d7c4;
-  margin-top: 12px;
+#openCatalog { margin-top: 8px; }
+#catalog {
+  width: min(480px, 94vw);
+  max-height: 86dvh;
+  padding: 16px;
+  border: 1px solid #dcc8ad;
+  border-radius: 16px;
+  background: #fffdf7;
+  color: #44281e;
+  margin: auto;
 }
-summary {
-  padding: 12px 0 3px;
-  font-weight: bold;
-  cursor: pointer;
-}
+#catalog::backdrop { background: #20180f80; }
+#listStatus:not(:empty) { padding: 12px 0; }
 #rows {
-  max-height: 230px;
+  max-height: min(50dvh, 440px);
   overflow: auto;
 }
 #rows button {
@@ -156,10 +160,6 @@ summary {
 }
 #loadBox {margin-top:16px}
 #loadBox a {display:block;color:#19513b;font-weight:700;padding:6px 0;text-underline-offset:4px}
-#catalog summary {display:flex;align-items:center;gap:10px;list-style:none}
-#catalog summary::-webkit-details-marker {display:none}
-#catalog summary::before {content:"+";color:#19513b;font-size:22px}
-#catalog[open] summary::before {content:"−"}
 .editing #board button[aria-pressed="true"] {
   outline: 3px solid #865301;
   outline-offset: -2px;

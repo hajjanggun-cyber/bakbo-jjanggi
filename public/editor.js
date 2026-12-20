@@ -151,7 +151,7 @@ let editMove, editTap;
       : { a: {}, h: true, w: true };
     $("inCode").value = "";
     $("numberField").value = "";
-    $("catalog").open = false;
+    if ($("catalog").open) $("catalog").close();
     row = r;
     undo = [];
     draft = x.a;
@@ -172,12 +172,7 @@ let editMove, editTap;
   }
   $("copyLink").onclick = () => copy($("outLink").value);
   function renderList(list, append = false) {
-    if (!append) $("rows").replaceChildren();
-    if (!append) {
-      if (!list.length && !$("rows").children.length)
-        $("rows").textContent = "검색 결과가 없습니다.";
-      $("rows").scrollTop = 0;
-    }
+    if (!append) $("rows").scrollTop = 0;
     for (const item of list) {
       const b = document.createElement("button");
       b.textContent =
@@ -197,11 +192,19 @@ let editMove, editTap;
   let listRequest = 0;
   async function load(query = "", append = false) {
     const request = ++listRequest;
+    if (!append) $("rows").replaceChildren();
+    $("more").hidden = true;
+    $("listStatus").textContent = "불러오는 중입니다…";
     try {
       const list = await api(query);
-      if (request === listRequest) renderList(list, append);
+      if (request !== listRequest || !$("catalog").open) return;
+      $("listStatus").textContent = !append && !list.length
+        ? (query ? "검색 결과가 없습니다." : "저장된 문제가 없습니다.") : "";
+      renderList(list, append);
     } catch (e) {
-      notify(e.message);
+      if (request !== listRequest) return;
+      $("listStatus").textContent = e.message;
+      $("more").hidden = !append;
     }
   }
   $("search").onsubmit = (e) => {
@@ -225,11 +228,10 @@ let editMove, editTap;
     }
     form.inert = true;
     try {
-      const list = await api();
+      await api();
       $("keyField").value = "";
       form.hidden = true;
       main.hidden = false;
-      renderList(list);
       openRecord(null, true);
     } catch (err) {
       key = "";
@@ -264,12 +266,14 @@ let editMove, editTap;
     try {
       let expectedId;
       if (copyAsNew || !row) {
+        notify("새 문제 번호를 확인하고 있습니다…");
         const latest = await api();
         expectedId = (latest[0]?.id ?? 0) + 1;
         if (expectedId > 999999999) return notify("저장 가능한 번호를 초과했습니다.");
         const prefix = row ? "제" + num(row.id) + "문은 그대로 두고, " : "";
-        if (!confirm(prefix + "제" + num(expectedId) + "문으로 새로 저장하고 공개할까요?")) return;
+        if (!confirm(prefix + "제" + num(expectedId) + "문으로 새로 저장하고 공개할까요?")) return notify("저장을 취소했습니다.");
       }
+      notify("저장 중입니다…");
       row = await api("", {
         expectedId,
         id: copyAsNew ? null : row?.id ?? null,
@@ -287,19 +291,19 @@ let editMove, editTap;
           (row.archived ? "비공개" : "공개"),
       );
       $("numberField").value = "";
-      await load();
     } catch (e) {
       notify(e.message);
+      alert(e.message);
     } finally {
       main.inert = false;
     }
   }
   $("save").onclick = () => save(false);
   $("saveAs").onclick = () => save(false, true);
-  $("openSaved").onclick = () => {
+  $("closeCatalog").onclick = () => $("catalog").close();
+  $("openCatalog").onclick = $("openSaved").onclick = () => {
     $("numberField").value = "";
-    $("catalog").open = true;
-    $("catalog").scrollIntoView({ block: "start" });
+    $("catalog").showModal();
     load();
   };
   $("archive").onclick = () => save(true);

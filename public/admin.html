@@ -8,7 +8,7 @@
     />
     <title>박보장기</title>
     <link rel="stylesheet" href="style.css" />
-    <link rel="stylesheet" href="studio.css" />
+    <link rel="stylesheet" href="studio.css?v=picker2" />
   </head>
   <body data-studio class="editing">
     <form id="loginPane" hidden>
@@ -30,8 +30,9 @@
           <strong id="status"></strong><button id="create">＋ 새 문제</button
           ><button id="logout">로그아웃</button>
         </div>
-        <details id="catalog">
-          <summary>불러오기 · 저장된 문제 검색</summary>
+        <button id="openCatalog" aria-haspopup="dialog">불러오기 · 저장된 문제 검색</button>
+        <dialog id="catalog" aria-labelledby="catalogTitle">
+          <div class="topline"><strong id="catalogTitle">불러오기</strong><button id="closeCatalog" autofocus>닫기</button></div>
           <form class="line" id="search">
             <input
               id="numberField"
@@ -42,9 +43,10 @@
             /><button>검색</button
             ><button type="button" id="allRows">전체</button>
           </form>
+          <div id="listStatus" role="status"></div>
           <div id="rows"></div>
           <button id="more" hidden>더 보기</button>
-        </details>
+        </dialog>
       </section>
       <div id="stage"></div>
       <aside>
@@ -99,7 +101,7 @@
           </section>
           <button id="save" class="primary">저장하고 공개</button>
           <button id="saveAs">새 이름으로 저장</button>
-          <button id="openSaved">불러오기</button><button id="archive" hidden></button>
+          <button id="openSaved" aria-haspopup="dialog">불러오기</button><button id="archive" hidden></button>
           <div id="result" role="status"></div>
         </div>
       </aside>
@@ -107,6 +109,6 @@
     <script src="controls.js"></script>
     <script src="position.js"></script>
     <script src="setup.js"></script>
-    <script src="boot.js?v=series1"></script>
+    <script src="boot.js?v=picker2"></script>
   </body>
 </html>
