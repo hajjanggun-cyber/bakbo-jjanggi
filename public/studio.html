@@ -23,7 +23,8 @@ button:focus-visible{outline:3px solid #ffe593;outline-offset:-3px}
 #headline,#objective,#stars{display:flex;align-items:center;gap:.85cqw}
 #headline b{color:#ffe58e;font-variant-numeric:tabular-nums;font-size:2.1cqw}
 .seal{display:grid;place-items:center;width:4cqw;aspect-ratio:1;font:900 2.7cqw/1 serif;background:#304f46;color:#ffe294;clip-path:polygon(28% 0,72% 0,100% 28%,100% 72%,72% 100%,28% 100%,0 72%,0 28%);text-shadow:none}
-#badge{color:#fff4d9;background:#a52c1e}
+#objective{gap:.6cqw;white-space:nowrap}
+#objective .seal{color:#fff4d9;background:#a52c1e}
 #stars{gap:.24cqw;margin-top:1.05cqw}
 #stars button{color:#ffda62;display:grid;place-items:center;width:3.18cqw;height:3.18cqw;filter:drop-shadow(0 .14cqw .14cqw #173c3570)}
 #stars svg{width:88%;height:88%;stroke:currentColor;stroke-width:1.4;fill:currentColor;stroke-linejoin:round}
@@ -61,7 +62,7 @@ button:focus-visible{outline:3px solid #ffe593;outline-offset:-3px}
   frame.id="frame";
   frame.innerHTML=`<div id="identity"><div id="headline"><span class="seal">將</span>박보장기 <b id="episode"></b></div>
     <div id="stars" role="group" aria-label="난이도"></div></div>
-    <div id="objective"><span id="badge" class="seal"></span><span id="caption"></span></div>`;
+    <div id="objective"><span id="firstBadge" class="seal"></span>선수<span>/</span><span id="winBadge" class="seal"></span>승리</div>`;
   const dock=document.createElement("div");
   dock.id="dock";
   dock.innerHTML=`<form action="/studio"><input name="id" aria-label="문제 번호" inputmode="numeric" pattern="[0-9]{1,9}" required><button>열기</button></form>`;
@@ -105,9 +106,10 @@ button:focus-visible{outline:3px solid #ffe593;outline-offset:-3px}
     loaded.disconnect();
     get("episode").textContent=activeId?"제"+activeId+"회":"";
     form.elements.namedItem("id").value=activeId;
-    get("badge").textContent=firstHan?"漢":"楚";
-    if(!firstHan)get("badge").style.background="#15583e";
-    get("caption").textContent=(firstHan?"漢":"楚")+" 선수 / "+(winHan?"漢":"楚")+" 승리";
+    for(const [id,han] of [["firstBadge",firstHan],["winBadge",winHan]]){
+      get(id).textContent=han?"漢":"楚";
+      if(!han)get(id).style.background="#15583e";
+    }
     document.title="박보장기 방송 스튜디오 · "+activeId;
   });
   loaded.observe(get("stage"),{attributes:true,attributeFilter:["hidden"]});
