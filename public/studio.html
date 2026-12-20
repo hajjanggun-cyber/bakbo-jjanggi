@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>박보장기 방송 스튜디오</title>
+<title>촬영 · 박보장기</title>
 <link rel="icon" type="image/svg+xml" sizes="any" href="/favicon-studio.svg" />
 <style>
 *{box-sizing:border-box}
@@ -111,7 +111,6 @@ button:focus-visible{outline:3px solid #ffe593;outline-offset:-3px}
       get(id).textContent=han?"漢":"楚";
       if(!han)get(id).style.background="#15583e";
     }
-    document.title="박보장기 방송 스튜디오 · "+activeId;
   });
   loaded.observe(get("stage"),{attributes:true,attributeFilter:["hidden"]});
   new MutationObserver((_,observer)=>{
@@ -124,7 +123,7 @@ button:focus-visible{outline:3px solid #ffe593;outline-offset:-3px}
     return;
   }
   const bootScript=document.createElement("script");
-  bootScript.src="/boot.js?v=bikjang1";
+  bootScript.src="/boot.js?v=tabs2";
   document.body.append(bootScript);
 })();
 </script>

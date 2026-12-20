@@ -39,7 +39,9 @@ function showTitle() {
     " 승리)";
 
   $("condition").hidden = free;
-  document.title = "박보장기 · " + (studio ? "문제 관리" : free ? "자유 놓기" : "제" + activeId + "문");
+  if (!studio && !document.body.hasAttribute("data-play")) {
+    document.title = "박보장기 · " + (free ? "자유 놓기" : "제" + activeId + "문");
+  }
 }
 showTitle();
 function paint(a, canvas) {
