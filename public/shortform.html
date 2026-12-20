@@ -1,0 +1,425 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>박보장기 숏폼</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#101f1d;color:#fffdf2;font:16px/1.5 "Malgun Gothic",sans-serif}
+main{min-height:100vh;display:flex;align-items:center;justify-content:center;gap:clamp(20px,4vw,80px)}
+canvas{display:block;width:min(100vw,calc(56.25vh - 18px),49vw);height:auto;box-shadow:0 12px 45px #0004}
+aside{width:min(430px,45vw);padding:24px 14px}header,.row{display:flex;gap:10px;align-items:center}header{justify-content:space-between}
+h1{font-size:23px;margin:0}small,p,label{color:#b9cdc6;font-size:14px}p{margin:8px 0 16px}
+fieldset{border:0;margin:0;padding:0;min-width:0}label{display:block;flex:1}input,button,select{font:inherit;font-weight:600;padding:10px;border:1px solid #47635d;border-radius:9px;background:#233d38;color:inherit;min-width:0}
+input,select{width:100%;margin:5px 0 12px;color:white;font-size:16px;background:#172e2a}
+button{cursor:pointer}button:hover,button.active{background:#385b52;border-color:#f6db87}button:disabled{opacity:.5;cursor:default}
+#run{background:#ffe58e;color:#142c26;flex:1;font-weight:800}
+hr{border:none;border-top:1px solid #34514c;margin:17px 0}
+output{color:#ffe58e;font-size:24px;font-weight:700;font-variant-numeric:tabular-nums}
+#seek{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:12px 0}#seek button{padding:9px 0;font-size:14px}#seek small{display:block;color:#ffe58e}
+#info{color:#ffdf8a;min-height:22px}#fetch{white-space:nowrap}
+.clean main{height:100vh;min-height:0;background:#101f1d;overflow:hidden;cursor:none}.clean aside,[hidden]{display:none!important}.clean canvas{width:min(100vw,56.25vh);box-shadow:none}
+@media(max-width:730px){main{flex-direction:column;gap:0;padding:0}canvas{width:min(100vw,36vh)}aside{width:min(100%,460px);padding:14px}h1{font-size:20px}}
+</style></head><body>
+<main><canvas width="1080" height="1920" id="frame" aria-label="박보장기 숏폼 촬영 화면"></canvas>
+<aside>
+<header><h1>박보장기 숏폼</h1><output id="clock">00:00</output></header>
+<p>1080 × 1920　·　45초　·　힌트 2개</p>
+<fieldset id="settings">
+<div class="row"><label>문제 번호<input id="num" type="text" inputmode="numeric" maxlength="9"></label><button id="fetch" hidden>문제 열기</button><label>난이도<select id="rating"><option value="1">★☆☆☆☆</option><option value="2">★★☆☆☆</option><option value="3">★★★☆☆</option><option value="4">★★★★☆</option><option value="5">★★★★★</option></select></label></div>
+<label>배치코드 · 스캐너에서 복사<input id="code" autocomplete="off" spellcheck="false"></label>
+<div class="row"><label>승리하는 쪽의 착수 횟수<input id="moves" type="number" min="1" max="999"></label><label>첫 기물<select id="unit"></select></label></div>
+<div class="row"><label>HINT1 (초)<input id="t1" type="number" min="1" max="42"></label><label>HINT2 (초)<input id="t2" type="number" min="2" max="43"></label><label>마무리 (초)<input id="t3" type="number" min="3" max="44"></label></div>
+</fieldset>
+<div id="info" role="status"></div>
+<div id="seek"></div>
+<div class="row"><button id="run">시작 (Space)</button><button id="reset">처음 (R)</button><button id="hide">촬영 화면 (H)</button></div>
+<hr>
+<div class="row"><button id="save">문제 저장</button><button id="json">편집 설정 저장</button><button id="export">OBS용 저장</button></div>
+<p>편집 설정 저장은 OBS 원본에 적용할 JSON을 만듭니다. H로 조작부를 숨기고 스페이스바로 시작·일시정지하세요. OBS 녹화는 별도로 시작하세요.</p>
+<small>OBS용 파일은 브라우저 소스에 1080 × 1920으로 추가하세요. 파일을 불러오거나 새로고침하면 자동으로 시작합니다.</small>
+</aside></main>
+<script id="initial" type="application/json">{"num":"002","code":"HH03k04c09p10p11p12c67g76C85C","moves":7,"unit":"p","rating":3,"t1":25,"t2":30,"t3":35}</script>
+<script>
+const glyphs = {
+  g: "漢",
+  r: "車",
+  h: "馬",
+  E: "象",
+  C: "包",
+  A: "士",
+  p: "兵",
+  k: "楚",
+  R: "車",
+  m: "馬",
+  e: "象",
+  c: "包",
+  a: "士",
+  s: "卒",
+};
+function validation(a) {
+  if (!a || typeof a !== "object" || Array.isArray(a)) return "잘못된 배치입니다.";
+  for (const [i, c] of Object.entries(a)) {
+    if (!/^(?:[0-9]|[1-8][0-9])$/.test(i)) return "칸 번호는 0부터 89까지입니다.";
+    if (typeof c !== "string" || !Object.prototype.hasOwnProperty.call(glyphs, c))
+      return "잘못된 기물 기호입니다.";
+  }
+  const values = Object.values(a);
+  for (const c of ["g", "k"])
+    if (values.filter((v) => v === c).length !== 1)
+      return "漢과 楚 궁을 하나씩 놓아 주세요.";
+  const g = Number(Object.keys(a).find((i) => a[i] === "g")),
+    k = Number(Object.keys(a).find((i) => a[i] === "k"));
+  const palace = (i) => i % 9 >= 3 && i % 9 <= 5 && (i < 27 || i >= 63);
+  if (!palace(g) || !palace(k) || g < 27 === k < 27)
+    return "두 궁을 위아래 궁성 안에 하나씩 놓아 주세요.";
+  for (const c of Object.keys(glyphs))
+    if (values.filter((v) => v === c).length > ("ps".includes(c) ? 5 : 2))
+      return glyphs[c] + "의 개수가 너무 많습니다.";
+  for (const i of Object.keys(a))
+    if (
+      "aA".includes(a[i]) &&
+      (!palace(+i) || +i < 27 !== (a[i] === "A" ? g : k) < 27)
+    )
+      return "사는 자기 궁성 안에 놓아 주세요.";
+  return "";
+}
+function encodeBoard(a, h, w) {
+  return (
+    (h ? "H" : "C") +
+    (w ? "H" : "C") +
+    Object.entries(a)
+      .map(([i, c]) => i.padStart(2, "0") + c)
+      .join("")
+  );
+}
+function decodeBoard(raw) {
+  let code = raw.trim();
+  if (/^https?:/i.test(code)) code = new URL(code).searchParams.get("p") || "";
+  if (!/^[HC]{2}(?:[0-8][0-9][grhECApkRmecas]){2,32}$/.test(code))
+    throw Error("배치 코드를 다시 확인해 주세요.");
+  const a = {};
+  for (let t = 2; t < code.length; t += 3) {
+    const i = +code.slice(t, t + 2),
+      c = code[t + 2];
+    if (a[i] || !glyphs[c])
+      throw Error("기물 위치가 겹치거나 기호가 잘못됐습니다.");
+    a[i] = c;
+  }
+  return { a, h: code[0] === "H", w: code[1] === "H" };
+}
+function topHan(a) {
+  return Object.keys(a).some((i) => a[i] === "g" && +i < 27);
+}
+globalThis.BakboPosition = { decodeBoard, validation };
+
+
+const step = 135,
+  margin = 97,
+  W = 2 * margin + 8 * step,
+  H = 2 * margin + 9 * step;
+const gridPoint = (_, i) => margin + i * step;
+const xs = Array.from({ length: 9 }, gridPoint),
+  ys = Array.from({ length: 10 }, gridPoint);
+const pieces = {
+  m: [369, 1080, 79],
+  k: [630, 968, 109],
+  r: [99, 102, 79],
+  p: [908, 437, 68],
+  h: [233, 103, 80],
+  s: [637, 747, 68],
+  g: [634, 217, 110],
+  E: [372, 103, 80],
+  e: [236, 1082, 80],
+  R: [100, 1083, 80],
+  A: [508, 106, 65],
+  a: [506, 1083, 65],
+  C: [234, 328, 80],
+  c: [236, 859, 80],
+};
+function paint(a, canvas) {
+  if (!source.naturalWidth) return;
+  canvas.width = W;
+  canvas.height = H;
+  const ctx = canvas.getContext("2d");
+  ctx.drawImage(source, 0, 0, W, 46, 0, 0, W, 46);
+  ctx.drawImage(source, 0, 46, W, 1101, 0, 46, W, H - 92);
+  ctx.drawImage(source, 0, 1147, W, 46, 0, H - 46, W, 46);
+  function oct(x, y, w) {
+    ctx.beginPath();
+    for (let j = 0; j < 8; j++) {
+      let t = ((j + 0.5) * Math.PI) / 4;
+      ctx.lineTo(x + w * 0.54 * Math.cos(t), y + w * 0.54 * Math.sin(t));
+    }
+    ctx.closePath();
+  }
+  {
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(44, 46, 1185, H - 92);
+    ctx.clip();
+    for (let y = 46; y < H - 46; y += 84)
+      for (let x = 44; x < 1230; x += 119)
+        ctx.drawImage(
+          source,
+          110 + 135 * ((x + y) % 8),
+          557,
+          110,
+          79,
+          x,
+          y,
+          119,
+          84,
+        );
+    ctx.beginPath();
+    for (let x of xs) {
+      ctx.moveTo(x, ys[0]);
+      ctx.lineTo(x, ys[9]);
+    }
+    for (let y of ys) {
+      ctx.moveTo(xs[0], y);
+      ctx.lineTo(xs[8], y);
+    }
+    for (let t of [0, 7])
+      for (let f of [3, 5]) {
+        ctx.moveTo(xs[f], ys[t]);
+        ctx.lineTo(xs[8 - f], ys[t + 2]);
+      }
+    ctx.strokeStyle = "#261300";
+    ctx.lineWidth = 2.6;
+    ctx.stroke();
+    // Initial cannon and soldier intersections, clipped at the outer files.
+    ctx.beginPath();
+    for (const row of [2, 3, 6, 7]) {
+      const files = row === 2 || row === 7 ? [1, 7] : [0, 2, 4, 6, 8];
+      for (const file of files) {
+        for (const dx of [-10, 10]) {
+          if ((file === 0 && dx < 0) || (file === 8 && dx > 0)) continue;
+          for (const dy of [-11, 11]) {
+            ctx.moveTo(xs[file], ys[row]);
+            ctx.lineTo(xs[file] + dx, ys[row] + dy);
+          }
+        }
+      }
+    }
+    ctx.lineCap = "round";
+    ctx.lineWidth = 2.8;
+    ctx.stroke();
+    ctx.restore();
+  }
+  for (let key in a) {
+    let c = a[key],
+      x = xs[X(key)],
+      y = ys[Y(key)],
+      [u, v, w] = pieces[c];
+    let size = w;
+    {
+      ctx.save();
+      oct(x, y, size);
+      ctx.clip();
+      ctx.drawImage(
+        source,
+        u - w / 2,
+        v - w / 2,
+        w,
+        w,
+        x - size / 2,
+        y - size / 2,
+        size,
+        size,
+      );
+      ctx.restore();
+    }
+
+  }
+}
+
+const $=id=>document.getElementById(id), screenCanvas=$('frame'),ctx=screenCanvas.getContext('2d');
+const source=new Image(), board=document.createElement('canvas');
+const X=i=>i%9,Y=i=>Math.floor(i/9);
+const gold='#ffe58e',cream='#fffdf2',pine='#233f38',han='#a52c1e',cho='#15583e';
+const units={p:'병',C:'포',r:'차',h:'마',E:'상',A:'사',g:'궁',s:'졸',c:'포',R:'차',m:'마',e:'상',a:'사',k:'궁'};
+const initial=JSON.parse($('initial').textContent);
+const hosted=location.protocol.startsWith('http')&&!initial.obs&&!document.getElementById('art');
+const keys=['num','code','moves','unit','rating','t1','t2','t3'];
+let config,position,lastCode='',elapsed=0,origin=0,running=false,handle,lastStage=-1;
+function text(x,y,size,value,fill=cream,serif=false){
+ ctx.fillStyle=fill;ctx.font='bold '+size+'px '+(serif?'"Noto Serif CJK KR",Batang,serif':'"Noto Sans CJK KR","Malgun Gothic",sans-serif');
+ ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(value,x,y);
+}
+function polygon(x,y,r,n,fill,edge,width=2){
+ ctx.beginPath();for(let i=0;i<n;i++){let a=Math.PI*(2*i/n+(n===8?.125:-.5)),d=n===10&&i%2?r*.48:r;ctx.lineTo(x+d*Math.cos(a),y+d*Math.sin(a))}
+ ctx.closePath();ctx.fillStyle=fill;ctx.fill();ctx.strokeStyle=edge;ctx.lineWidth=width;ctx.stroke()
+}
+function seal(x,y,r,g,color){
+ polygon(x,y,r,8,color,color);ctx.save();ctx.shadowColor='transparent';polygon(x,y,r-5,8,color,'#ffe58e88',1.6);text(x,y+1,r*1.17,g,color===pine?gold:cream,true);ctx.restore()
+}
+function caption(parts,y,size){
+ ctx.font='bold '+size+'px "Noto Sans CJK KR","Malgun Gothic",sans-serif';
+ const widths=parts.map(p=>p[2]?104:ctx.measureText(p[0]).width);
+ let x=(1080-widths.reduce((a,b)=>a+b,0))/2;
+ parts.forEach(([v,c,badge],i)=>{const center=x+widths[i]/2;if(badge)seal(center,y,43,v,c);else text(center,y,size,v,c);x+=widths[i]})
+}
+function stageAt(s,c){return s<c.t1?0:s<c.t2?1:s<c.t3?2:3}
+function render(stage){
+ const c=config, a=position;
+ ctx.save();ctx.fillStyle='#829E96';ctx.fillRect(0,0,1080,1920);
+ ctx.shadowColor='#132e2877';ctx.shadowBlur=7;ctx.shadowOffsetY=5;ctx.lineJoin='round';
+ ctx.drawImage(board,16,309,1048,1159);
+ let num='제'+c.num+'회',shift=(c.num.length-3)*13;
+ seal(331-shift,130,46,'將',pine);text(496-shift,130,57,'박보장기');text(711+shift,131,46,num,gold);
+ for(let i=0;i<5;i++)polygon(121+i*67,236,29,10,i<c.rating?'#ffda62':'#526f67',i<c.rating?'#ffda62':'#f3f6ed',4);
+ seal(590,236,40,a.h?'漢':'楚',a.h?han:cho);text(690,236,48,'선수');text(765,236,47,'/');seal(833,236,40,a.w?'漢':'楚',a.w?han:cho);text(933,236,48,'승리');
+ if(stage===1||stage===2){
+  ctx.beginPath();ctx.arc(465,1561,41,Math.PI/2,Math.PI*1.5);ctx.arc(615,1561,41,-Math.PI/2,Math.PI/2);ctx.closePath();
+  ctx.fillStyle=pine;ctx.fill();ctx.strokeStyle=gold;ctx.lineWidth=2;ctx.stroke();
+  text(540,1562,47,'HINT'+stage,gold);
+  if(stage===1)caption([[a.w?'한의 ':'초의 '],[c.moves+'번째 수',gold],['에 외통']],1656,62);
+  else caption([['첫 기물은 '],[glyphs[c.unit],a.h?han:cho,true],[units[c.unit],gold],['입니다']],1656,62)
+ }else if(stage===3){
+  caption([['직접 놓아보기',gold],['는 댓글에서']],1551,56);
+  caption([['정답과 해설은 '],['관련 영상',gold],['에서']],1638,54)
+ }
+ ctx.restore()
+}
+function getConfig(){
+ const c=Object.fromEntries(keys.map(k=>[k,$(k).value.trim()]));
+ if(!/^\d{1,9}$/.test(c.num)||+c.num<1)throw Error('문제 번호를 확인하세요.');
+ c.num=String(+c.num).padStart(3,'0');
+ const p=decodeBoard(c.code), err=validation(p.a);if(err)throw Error(err);
+ c.code=encodeBoard(p.a,p.h,p.w);
+ for(const k of ['moves','rating','t1','t2','t3'])c[k]=Number(c[k]);
+ if(!Number.isInteger(c.moves)||c.moves<1||c.moves>999)throw Error('외통까지 승리하는 쪽이 두는 횟수를 입력하세요.');
+ if(!Object.values(p.a).includes(c.unit)||!(p.h?'prhEACg':'sRmeack').includes(c.unit)||!c.unit)throw Error('선수 진영의 첫 기물을 선택하세요.');
+ if(![c.t1,c.t2,c.t3].every(Number.isInteger)||!(0<c.t1&&c.t1<c.t2&&c.t2<c.t3&&c.t3<45))throw Error('힌트와 마무리 시각을 1~44초 사이에 순서대로 입력하세요.');
+ return [c,p]
+}
+function unitsForBoard(unit){
+ $('unit').replaceChildren(new Option('선택',''));
+ try{
+ const p=decodeBoard($('code').value);
+ for(const k of (p.h?'pCrhEAg':'scRmeak'))if(Object.values(p.a).includes(k))$('unit').add(new Option(units[k]+' ('+glyphs[k]+')',k))
+ }catch{}
+ $('unit').value=unit||''
+}
+function showTime(){
+ const seconds=Math.floor(elapsed),stage=stageAt(elapsed,config);
+ $('clock').textContent='00:'+String(seconds).padStart(2,'0');
+ if(stage!==lastStage){render(stage);lastStage=stage;
+ Array.from($('seek').children).forEach((b,i)=>b.classList.toggle('active',i===stage))}
+}
+function pause(){
+ running=false;clearInterval(handle);$('settings').disabled=false;
+ $('run').textContent=elapsed===0?'시작 (Space)':elapsed>=45?'다시 시작':'이어서 재생'
+}
+function jump(t){elapsed=t;pause();showTime()}
+function refresh(){
+ pause();$('info').textContent='';
+ try{
+ [config,position]=getConfig();
+ if(!source.naturalWidth)throw Error('장기판을 불러오는 중입니다.');
+ if(lastCode!==config.code){paint(position.a,board);lastCode=config.code}
+ $('seek').replaceChildren();
+ [0,config.t1,config.t2,config.t3].forEach((s,i)=>{
+ const b=document.createElement('button');b.textContent=['처음','HINT1','HINT2','마무리'][i];
+ const sm=document.createElement('small');sm.textContent=s+'초';b.append(sm);b.onclick=()=>jump(s);$('seek').append(b)
+ });
+ lastStage=-1;showTime();$('run').disabled=false;return true
+  }catch(e){
+  $('info').textContent=e.message;$('run').disabled=true;$('seek').replaceChildren();ctx.clearRect(0,0,1080,1920);
+  lastStage=-1;
+  try{
+   const draft=decodeBoard($('code').value);
+   if(source.naturalWidth&&!validation(draft.a)&&/^\d{1,9}$/.test($('num').value)){
+    position=draft;config={num:String(+$('num').value).padStart(3,'0'),rating:+$('rating').value};
+    paint(position.a,board);lastCode='';render(0)
+   }
+  }catch{}
+  return false
+ }
+}
+function set(c){
+ elapsed=0;for(const k of keys)if(k!=='unit')$(k).value=c[k]??'';
+ unitsForBoard(c.unit);refresh()
+}
+function tick(){
+ elapsed=Math.min(45,(performance.now()-origin)/1000);showTime();if(elapsed>=45)pause()
+}
+function toggle(){
+ if(running){tick();pause();return}
+ if(elapsed>=45)elapsed=0;
+ if(!refresh())return;
+ running=true;$('settings').disabled=true;$('run').textContent='일시정지';origin=performance.now()-elapsed*1000;
+ handle=setInterval(tick,40)
+}
+function clean(){document.body.classList.toggle('clean');document.activeElement.blur()}
+$('run').onclick=toggle;$('reset').onclick=()=>{elapsed=0;refresh()};$('hide').onclick=clean;
+$('settings').oninput=e=>{
+ elapsed=0;if(e.target.id==='code'){unitsForBoard('');$('moves').value=''}
+ refresh()
+};
+function key(id){return 'bakbo-short-1-'+Number(id)}
+function saved(id){try{return JSON.parse(localStorage.getItem(key(id)))}catch{return null}}
+$('save').onclick=()=>{
+ if(!refresh())return;
+ try{localStorage.setItem(key(config.num),JSON.stringify(config));localStorage.setItem('bakbo-last-id',config.num);$('info').textContent='이 브라우저에 '+config.num+'번을 저장했어요.'}
+ catch{$('info').textContent='브라우저 저장이 제한돼 있어요. OBS용 화면을 저장하세요.'}
+};
+$('fetch').hidden=false;
+$('fetch').onclick=async()=>{
+ const id=$('num').value.trim();
+ if(!/^\d{1,9}$/.test(id)||+id<1){$('info').textContent='문제 번호를 확인하세요.';return}
+ const local=saved(id);
+ if(!hosted){
+  if(local||+id===+initial.num)set(local||initial);
+  else {set({...initial,num:id,code:'',moves:'',unit:''}); $('info').textContent='저장된 문제가 없어요. 새 배치코드를 붙여 넣으세요.'}
+  return
+ }
+ pause();$('settings').disabled=true;$('run').disabled=true;$('info').textContent='불러오는 중…';
+ try{
+ const r=await fetch('/api/position/'+Number(id),{cache:'no-store'});if(!r.ok)throw Error('문제 번호와 공개 상태를 확인하세요.');
+ const data=await r.json(),p=decodeBoard(data.code),code=encodeBoard(p.a,p.h,p.w);
+ const match=[local,initial].find(v=>v&&+v.num===+id&&v.code===code);
+ set(match||{...initial,num:String(+id).padStart(3,'0'),code,moves:'',unit:''})
+ }catch(e){set({...initial,num:id,code:'',moves:'',unit:''});$('info').textContent=e.message+' 배치코드를 직접 입력해도 됩니다.'}
+ finally{$('settings').disabled=false}
+};
+$('json').onclick=()=>{
+ if(!refresh())return;
+ const c=config;
+ const settings={num:c.num,rating:c.rating,first:position.h?'한':'초',winner:position.w?'한':'초',
+  moves:c.moves,piece:units[c.unit],hint1:c.t1,hint2:c.t2,ending:c.t3,duration:45,
+  board_frame:0,board_crop:[0,362,1080,1194]};
+ const a=document.createElement('a');a.download=c.num+'.json';
+ a.href=URL.createObjectURL(new Blob([JSON.stringify(settings,null,2)],{type:'application/json'}));
+ a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000);
+};
+$('export').onclick=()=>{
+ if(!refresh())return;
+ const copy=document.documentElement.cloneNode(true);
+ copy.querySelector('#initial').textContent=JSON.stringify({...config,obs:true});
+ if(!copy.querySelector('#art')){
+ const temp=document.createElement('canvas');temp.width=source.naturalWidth;temp.height=source.naturalHeight;
+ temp.getContext('2d').drawImage(source,0,0);
+ const art=document.createElement('script');art.type='text/plain';art.id='art';art.textContent=temp.toDataURL();copy.querySelector('body').prepend(art)
+ }
+ copy.querySelector('body').className='clean';copy.querySelector('#settings').removeAttribute('disabled');
+ const a=document.createElement('a');a.download='Bakbo_OBS_'+config.num+'.html';
+ a.href=URL.createObjectURL(new Blob(['<!doctype html>',copy.outerHTML],{type:'text/html;charset=utf-8'}));
+ a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000)
+};
+document.addEventListener('keydown',e=>{
+ if(e.repeat||e.ctrlKey||e.metaKey||e.altKey||/INPUT|SELECT|TEXTAREA/.test(e.target.tagName))return;
+ if(e.code==='Space'){e.preventDefault();if(!$('run').disabled)toggle()}
+ if(e.code==='KeyR')$('reset').click();
+ if(e.code==='KeyH'||(e.code==='Escape'&&document.body.classList.contains('clean')))clean()
+});
+document.addEventListener('change',e=>{if(e.target.matches('input,select'))e.target.blur()});
+source.onload=()=>{
+ const params=new URLSearchParams(location.search);
+ let id=params.get('id');
+ if(initial.obs){document.body.classList.add('clean');set(initial);toggle();return}
+ if(hosted&&id){$('num').value=id;$('fetch').click();return}
+ try{id=id||localStorage.getItem('bakbo-last-id')}catch{}
+ set(saved(id)||initial)
+};
+source.onerror=()=>{$('info').textContent='장기판 이미지를 열지 못했어요.'};
+source.src=$('art')?.textContent||'assets/p.png';
+</script></body></html>

@@ -1,0 +1,14 @@
+{
+  "num": "002",
+  "rating": 3,
+  "first": "한",
+  "winner": "한",
+  "moves": 7,
+  "piece": "병",
+  "hint1": 25,
+  "hint2": 30,
+  "ending": 35,
+  "duration": 45,
+  "board_frame": 0,
+  "board_crop": [0, 362, 1080, 1194]
+}
