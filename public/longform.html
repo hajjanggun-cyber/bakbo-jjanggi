@@ -53,9 +53,9 @@ button:focus-visible{outline:3px solid #ffe593;outline-offset:-3px}
 <body data-play data-call-gain="0.2">
 <div id="loading" role="status">장기판을 불러오는 중입니다…</div>
 <main id="stage" hidden></main>
-<script src="/controls.js"></script>
-<script src="/position.js"></script>
-<script src="/setup.js"></script>
+<script src="/controls.js?v=20261221a"></script>
+<script src="/position.js?v=20261221a"></script>
+<script src="/setup.js?v=20261221a"></script>
 <script>
 (()=>{
   const get=id=>document.getElementById(id);
@@ -123,7 +123,7 @@ button:focus-visible{outline:3px solid #ffe593;outline-offset:-3px}
     return;
   }
   const bootScript=document.createElement("script");
-  bootScript.src="/boot.js?v=calls1";
+  bootScript.src="/boot.js?v=20261221a";
   document.body.append(bootScript);
 })();
 </script>

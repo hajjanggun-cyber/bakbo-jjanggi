@@ -352,8 +352,8 @@ const capture = $("captureSound"),
 const callCheckMale = $("checkSoundMale"),
   replyMale = $("replySoundMale"),
   clipMale = $("mateSoundMale");
-const bikjangFemale = new Audio("assets/bikjang.wav"),
-  bikjangMale = new Audio("assets/bikjang-male.wav");
+const bikjangFemale = new Audio("assets/bikjang.wav?v=20261221a"),
+  bikjangMale = new Audio("assets/bikjang-male.wav?v=20261221a");
 const sounds = [
   bikjangFemale, bikjangMale,
   stone,
@@ -735,7 +735,7 @@ source.onerror = () => {
   $("help").textContent =
     "장기판 파일을 불러오지 못했습니다. 새로고침해 주세요.";
 };
-source.src = "assets/p.png";
+source.src = "assets/p.png?v=20261221a";
 onkeydown = (e) => {
   if (editing || /INPUT|SELECT|TEXTAREA/.test(e.target.tagName)) return;
   if (e.key === "ArrowLeft") go(n - 1);

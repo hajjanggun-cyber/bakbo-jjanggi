@@ -172,7 +172,7 @@ const drawPreview = (() => {
     el("grid").classList.add("wood");
   };
   source.onload = redraw;
-  source.src = "/assets/p.png";
+  source.src = "/assets/p.png?v=20261221a";
   return redraw;
 })();
 function render(){

@@ -47,14 +47,14 @@ document.getElementById("stage").innerHTML = `<header>
         </button>
       </nav>
       <p id="help" aria-live="polite"></p>
-      <audio id="captureSound" src="assets/capture.wav" preload="auto"></audio>
-      <audio id="checkSound" src="assets/check.wav" preload="auto"></audio>
-      <audio id="replySound" src="assets/reply.wav" preload="auto"></audio>
-      <audio id="placeSound" src="assets/place.wav" preload="auto"></audio>
-      <audio id="mateSound" src="assets/mate.wav" preload="auto"></audio>
-      <audio id="checkSoundMale" src="assets/check-male.wav" preload="auto"></audio>
-      <audio id="replySoundMale" src="assets/reply-male.wav" preload="auto"></audio>
-      <audio id="mateSoundMale" src="assets/mate-male.wav" preload="auto"></audio>
+      <audio id="captureSound" src="assets/capture.wav?v=20261221a" preload="auto"></audio>
+      <audio id="checkSound" src="assets/check.wav?v=20261221a" preload="auto"></audio>
+      <audio id="replySound" src="assets/reply.wav?v=20261221a" preload="auto"></audio>
+      <audio id="placeSound" src="assets/place.wav?v=20261221a" preload="auto"></audio>
+      <audio id="mateSound" src="assets/mate.wav?v=20261221a" preload="auto"></audio>
+      <audio id="checkSoundMale" src="assets/check-male.wav?v=20261221a" preload="auto"></audio>
+      <audio id="replySoundMale" src="assets/reply-male.wav?v=20261221a" preload="auto"></audio>
+      <audio id="mateSoundMale" src="assets/mate-male.wav?v=20261221a" preload="auto"></audio>
       <button id="testSound" type="button">
         <svg
           viewBox="0 0 24 24"

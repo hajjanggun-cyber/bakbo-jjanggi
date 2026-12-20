@@ -359,6 +359,8 @@ function key(id){return 'bakbo-short-1-'+Number(id)}
 function saved(id){try{return JSON.parse(localStorage.getItem(key(id)))}catch{return null}}
 $('save').onclick=()=>{
  if(!refresh())return;
+ const previous=saved(config.num);
+ if(previous&&previous.code!==config.code&&!confirm(config.num+'번에 다른 배치가 저장돼 있어요. 기존 임시저장본을 덮어쓸까요?'))return;
  try{localStorage.setItem(key(config.num),JSON.stringify(config));localStorage.setItem('bakbo-last-id',config.num);$('info').textContent='이 브라우저에 '+config.num+'번을 저장했어요.'}
  catch{$('info').textContent='브라우저 저장이 제한돼 있어요. OBS용 화면을 저장하세요.'}
 };
@@ -378,7 +380,16 @@ $('fetch').onclick=async()=>{
  const data=await r.json(),p=decodeBoard(data.code),code=encodeBoard(p.a,p.h,p.w);
  const match=[local,initial].find(v=>v&&+v.num===+id&&v.code===code);
  set(match||{...initial,num:String(+id).padStart(3,'0'),code,moves:'',unit:''})
- }catch(e){set({...initial,num:id,code:'',moves:'',unit:''});$('info').textContent=e.message+' 배치코드를 직접 입력해도 됩니다.'}
+ }catch(e){
+  const draft=saved(id);
+  if(draft&&+draft.num===+id&&typeof draft.code==='string'&&draft.code){
+   set(draft);
+   $('info').textContent='서버에서 열 수 없어 이 브라우저의 '+draft.num+'번 임시저장본을 불러왔어요. '+$('info').textContent
+  }else{
+   set({...initial,num:id,code:'',moves:'',unit:''});
+   $('info').textContent=e.message+' 배치코드를 직접 입력해도 됩니다.'
+  }
+ }
  finally{$('settings').disabled=false}
 };
 $('json').onclick=()=>{
@@ -421,5 +432,5 @@ source.onload=()=>{
  set(saved(id)||initial)
 };
 source.onerror=()=>{$('info').textContent='장기판 이미지를 열지 못했어요.'};
-source.src=$('art')?.textContent||'assets/p.png';
+source.src=$('art')?.textContent||'assets/p.png?v=20261221a';
 </script></body></html>

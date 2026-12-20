@@ -86,13 +86,14 @@ export default {
       if (
         req.method !== "POST" ||
         req.headers.get("Origin") !== u.origin ||
-        req.headers.get("Content-Type") !== "application/json"
+        (req.headers.get("Content-Type") || "").split(";", 1)[0].trim().toLowerCase() !== "application/json"
       )
         return json({}, 403);
       const data = await req.json().catch(() => null);
       if (!data || !validCode(data.code))
         return json({ error: "배치가 올바르지 않습니다." }, 400);
       if (data.bikjang !== undefined && typeof data.bikjang !== "boolean") return json({},400);
+      await db.prepare(schema).run();
       await ensureBikjang(db);
       const enabled = data.bikjang === undefined ? null : Number(data.bikjang);
       if (data.id === null) {
