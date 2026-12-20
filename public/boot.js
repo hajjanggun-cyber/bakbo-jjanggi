@@ -10,7 +10,9 @@ async function boot() {
       cache: "no-store",
     });
     if (response.ok) {
-      given = decodeBoard((await response.json()).code);
+      const record = await response.json();
+      given = decodeBoard(record.code);
+      given.bikjang = record.bikjang !== 0;
       if (validation(given.a)) throw Error("배치를 확인해 주세요.");
       firstHan = given.h;
       winHan = given.w;
@@ -28,7 +30,7 @@ async function boot() {
     : ["game.js"]) {
     await new Promise((resolve, reject) => {
       const script = document.createElement("script");
-      script.src = file === "editor.js" ? "editor.js?v=picker2" : file;
+      script.src = file + "?v=bikjang1";
       script.onload = resolve;
       script.onerror = () => reject(Error("화면을 불러오지 못했습니다."));
       document.body.append(script);

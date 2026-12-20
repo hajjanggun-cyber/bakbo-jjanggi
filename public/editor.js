@@ -7,11 +7,12 @@ let editMove, editTap;
     original = "",
     cursor;
   const code = () => encodeBoard(draft, firstHan, winHan);
+  const snapshot = () => code() + ":" + Number(bikjangEnabled);
   const notify = (m) => ($("result").textContent = m);
   const discard = () =>
-    !original || original === code() || confirm("저장하지 않은 배치를 버릴까요?");
+    !original || original === snapshot() || confirm("저장하지 않은 배치를 버릴까요?");
   window.addEventListener("beforeunload", (e) => {
-    if (key && original && original !== code()) {
+    if (key && original && original !== snapshot()) {
       e.preventDefault();
       e.returnValue = true;
     }
@@ -50,7 +51,7 @@ let editMove, editTap;
     b.onclick = () => choose(t);
   }
   function updateAddress() {
-    const url = row && !row.archived && code() === original
+    const url = row && !row.archived && snapshot() === original
       ? location.origin + "/play?id=" + num(row.id)
       : "";
     $("commentAddress").hidden = !url;
@@ -64,6 +65,7 @@ let editMove, editTap;
     $("work").hidden = test;
     $("backPanel").hidden = !test;
     $("share").hidden = false;
+    $("bikjang").checked = bikjangEnabled;
     $("who").value = firstHan ? "H" : "C";
     $("win").value = winHan ? "H" : "C";
     $("amount").textContent = "기물 " + Object.keys(draft).length + "개";
@@ -86,13 +88,14 @@ let editMove, editTap;
     showTitle();
     go(0);
     notify(
-      !row?.archived && !validation(draft) && (!row || code() !== original)
+      !row?.archived && !validation(draft) && (!row || snapshot() !== original)
         ? "저장하고 공개하면 댓글용 놓아보기 주소가 표시됩니다."
         : "",
     );
   }
-  function change(a, h = firstHan, w = winHan) {
-    undo.push({ a: draft, h: firstHan, w: winHan });
+  function change(a, h = firstHan, w = winHan, enabled = bikjangEnabled) {
+    undo.push({ a: draft, h: firstHan, w: winHan, enabled: bikjangEnabled });
+    bikjangEnabled = enabled;
     draft = a;
     firstHan = h;
     winHan = w;
@@ -123,8 +126,10 @@ let editMove, editTap;
     draft = x.a;
     firstHan = x.h;
     winHan = x.w;
+    bikjangEnabled = x.enabled;
     refresh();
   };
+  $("bikjang").onchange = () => change(draft, firstHan, winHan, $("bikjang").checked);
   $("who").onchange = $("win").onchange = () =>
     change(draft, $("who").value === "H", $("win").value === "H");
   $("clear").onclick = () => change({});
@@ -153,11 +158,12 @@ let editMove, editTap;
     $("numberField").value = "";
     if ($("catalog").open) $("catalog").close();
     row = r;
+    bikjangEnabled = r?.bikjang !== 0;
     undo = [];
     draft = x.a;
     firstHan = x.h;
     winHan = x.w;
-    original = code();
+    original = snapshot();
     refresh();
     choose("move");
   }
@@ -248,7 +254,7 @@ let editMove, editTap;
   };
   async function save(toggle, copyAsNew = false) {
     if (validation(draft)) return notify(validation(draft));
-    if (toggle && code() !== original)
+    if (toggle && snapshot() !== original)
       return notify("배치 변경을 먼저 저장하세요.");
     const archived = copyAsNew ? false : toggle ? !row.archived : !!row?.archived;
     if (
@@ -279,9 +285,10 @@ let editMove, editTap;
         id: copyAsNew ? null : row?.id ?? null,
         revision: copyAsNew ? undefined : row?.revision,
         code: code(),
+        bikjang: bikjangEnabled,
         archived,
       });
-      original = code();
+      original = snapshot();
       undo = [];
       refresh();
       notify(

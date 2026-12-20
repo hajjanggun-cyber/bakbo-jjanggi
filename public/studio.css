@@ -196,3 +196,6 @@ small {
     gap: 4px;
   }
 }
+
+.bikjang-option { display:flex; align-items:center; gap:8px; width:fit-content; min-height:40px; cursor:pointer; }
+#bikjang { width:21px; height:21px; min-height:0; margin:0; padding:0; accent-color:#19513b; cursor:pointer; }

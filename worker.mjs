@@ -25,7 +25,17 @@ async function authorized(req, key) {
   return delta === 0;
 }
 // The original bakbo_positions and bakbo_links remain untouched for recovery.
-const schema = "CREATE TABLE IF NOT EXISTS bakbo_series_2026 (id INTEGER PRIMARY KEY, code TEXT NOT NULL, revision INTEGER NOT NULL DEFAULT 1, archived INTEGER NOT NULL DEFAULT 0, updated TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)";
+const schema = "CREATE TABLE IF NOT EXISTS bakbo_series_2026 (id INTEGER PRIMARY KEY, code TEXT NOT NULL, bikjang INTEGER NOT NULL DEFAULT 1, revision INTEGER NOT NULL DEFAULT 1, archived INTEGER NOT NULL DEFAULT 0, updated TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)";
+// Existing puzzles default to enabled. Migrate only on authenticated saves.
+async function ensureBikjang(db) {
+  const hasColumn = async () => (await db.prepare("PRAGMA table_info(bakbo_series_2026)").all()).results.some(c => c.name === "bikjang");
+  if (await hasColumn()) return;
+  try {
+    await db.prepare("ALTER TABLE bakbo_series_2026 ADD COLUMN bikjang INTEGER NOT NULL DEFAULT 1").run();
+  } catch (err) {
+    if (!(await hasColumn())) throw err;
+  }
+}
 export default {
   async fetch(req, env) {
     const u = new URL(req.url),
@@ -38,12 +48,12 @@ export default {
           return json({ error: "공개되지 않은 문제입니다." }, 404);
         const row = await db
           .prepare(
-            "SELECT code FROM bakbo_series_2026 WHERE id=? AND archived=0",
+            "SELECT * FROM bakbo_series_2026 WHERE id=? AND archived=0",
           )
           .bind(Number(match[1]))
           .first();
         return row
-          ? json(row)
+          ? json({code:row.code, bikjang:row.bikjang ?? 1})
           : json({ error: "공개되지 않은 문제입니다." }, 404);
       }
       if (path !== "/api/manage") return json({}, 404);
@@ -82,14 +92,17 @@ export default {
       const data = await req.json().catch(() => null);
       if (!data || !validCode(data.code))
         return json({ error: "배치가 올바르지 않습니다." }, 400);
+      if (data.bikjang !== undefined && typeof data.bikjang !== "boolean") return json({},400);
+      await ensureBikjang(db);
+      const enabled = data.bikjang === undefined ? null : Number(data.bikjang);
       if (data.id === null) {
         if (!Number.isSafeInteger(data.expectedId) || data.expectedId < 1 || data.expectedId > 999999999)
           return json({},400);
         const record = await db
           .prepare(
-            "INSERT INTO bakbo_series_2026(id,code) SELECT next_id,? FROM (SELECT COALESCE(MAX(id),0)+1 AS next_id FROM bakbo_series_2026) WHERE next_id=? AND next_id<=999999999 RETURNING *",
+            "INSERT INTO bakbo_series_2026(id,code,bikjang) SELECT next_id,?,? FROM (SELECT COALESCE(MAX(id),0)+1 AS next_id FROM bakbo_series_2026) WHERE next_id=? AND next_id<=999999999 RETURNING *",
           )
-          .bind(data.code, data.expectedId).first();
+          .bind(data.code, enabled ?? 1, data.expectedId).first();
         if (!record) return json({ error: "다음 번호가 변경되었습니다. 다시 저장해 번호를 확인하세요." }, 409);
         return json(record, 201);
       }
@@ -101,9 +114,9 @@ export default {
         return json({}, 400);
       const record = await db
         .prepare(
-          "UPDATE bakbo_series_2026 SET code=?,archived=?,revision=revision+1,updated=CURRENT_TIMESTAMP WHERE id=? AND revision=? RETURNING *",
+          "UPDATE bakbo_series_2026 SET code=?,bikjang=COALESCE(?,bikjang),archived=?,revision=revision+1,updated=CURRENT_TIMESTAMP WHERE id=? AND revision=? RETURNING *",
         )
-        .bind(data.code, data.archived === true ? 1 : 0, data.id, data.revision).first();
+        .bind(data.code, enabled, data.archived === true ? 1 : 0, data.id, data.revision).first();
       return record
         ? json(record)
         : json(

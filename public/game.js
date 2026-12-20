@@ -236,6 +236,20 @@ function moved(a, i, j) {
   delete b[i];
   return b;
 }
+let bikjangEnabled = given.bikjang !== false;
+function facing(a) {
+  if (!bikjangEnabled || free || editing) return false;
+  const g = +Object.keys(a).find(i => a[i] === "g");
+  const k = +Object.keys(a).find(i => a[i] === "k");
+  if (X(g) !== X(k)) return false;
+  for (let i = Math.min(g,k) + 9; i < Math.max(g,k); i += 9)
+    if (a[i]) return false;
+  return true;
+}
+// Compute from the selected history entry so undo and new branches work.
+function bikjangDraw() {
+  return n > 0 && facing(states[n].a) && facing(states[n - 1].a);
+}
 function check(a, r) {
   let j = +Object.keys(a).find((i) => a[i] === (r ? "g" : "k"));
   if (!Number.isInteger(j)) throw Error("궁이 없는 배치입니다.");
@@ -336,7 +350,10 @@ const capture = $("captureSound"),
 const callCheckMale = $("checkSoundMale"),
   replyMale = $("replySoundMale"),
   clipMale = $("mateSoundMale");
+const bikjangFemale = new Audio("assets/bikjang.wav"),
+  bikjangMale = new Audio("assets/bikjang-male.wav");
 const sounds = [
+  bikjangFemale, bikjangMale,
   stone,
   clip,
   capture,
@@ -353,8 +370,8 @@ try {
 } catch {}
 function voiceTracks() {
   return voice === "male"
-    ? { check: callCheckMale, reply: replyMale, mate: clipMale }
-    : { check: callCheck, reply: reply, mate: clip };
+    ? { check: callCheckMale, reply: replyMale, mate: clipMale, bikjang: bikjangMale }
+    : { check: callCheck, reply: reply, mate: clip, bikjang: bikjangFemale };
 }
 function updateVoiceButtons() {
   for (const btn of $("voicePicker").querySelectorAll("button")) {
@@ -491,9 +508,13 @@ function go(t, announce = false) {
     if (announce && !free) {
       const redTurn = hanTurn(),
         v = voiceTracks();
-      if (ended) tracks.push(v.mate);
-      else if (check(a, redTurn)) tracks.push(v.check);
-      else if (check(before, !redTurn)) tracks.push(v.reply);
+      if (ended) {
+        if (!bikjangDraw()) tracks.push(v.mate);
+      } else {
+        if (check(a, redTurn)) tracks.push(v.check);
+        else if (check(before, !redTurn) && !facing(a)) tracks.push(v.reply);
+        if (facing(a)) tracks.push(v.bikjang);
+      }
     }
     sound(tracks);
   } else stopSound();
@@ -621,15 +642,17 @@ function draw() {
     return;
   }
   const blocked = !free && !hasMove(a, r);
-  const mate = ck && blocked;
+  const drawn = bikjangDraw();
+  const mate = !drawn && ck && blocked;
+  const pending = !mate && !drawn && facing(a);
   $("pass").hidden = free;
-  $("pass").disabled = free || ck;
+  $("pass").disabled = free || ck || drawn;
   $("pass").title = ck ? "장군을 받으면 쉴 수 없습니다." : "말을 움직이지 않고 차례를 넘깁니다.";
-  ended = mate;
+  ended = mate || drawn;
 
   const han = free && sel !== null ? red(a[sel]) : mate ? !r : r;
   const label = $("turn");
-  label.classList.toggle("mate", mate);
+  label.classList.toggle("mate", ended);
   label.style.setProperty("--side", han ? "#a32a1f" : "#15583e");
   const mark = han ? "漢" : "楚";
   label.innerHTML =
@@ -642,6 +665,8 @@ function draw() {
           "</b> " +
           (free ? "선택" : "차례") +
           (ck && !free ? " <em>장군!</em>" : "");
+  if (drawn) label.textContent = "빅장 · 무승부";
+  else if (pending) label.innerHTML += " <em>빅장!</em>";
   label.setAttribute(
     "aria-label",
     label.textContent.replace("漢", "한").replace("楚", "초"),
@@ -649,6 +674,10 @@ function draw() {
   $("count").innerHTML = "<b>" + n + "</b> / " + (states.length - 1) + "수";
   $("prev").disabled = $("first").disabled = !n;
   $("next").disabled = n === states.length - 1;
+  if (drawn) {
+    $("help").textContent = "두 궁이 계속 마주 보아 무승부입니다. 이전 수로 돌아갈 수 있습니다.";
+    return;
+  }
   $("help").textContent = mate
     ? "이전 수로 돌아가 다시 놓아보세요."
     : sel !== null
@@ -681,7 +710,8 @@ function draw() {
     !Array.from({ length: 90 }, (_, i) => legal(a, sel, i)).some(Boolean)
   )
     $("help").textContent = reason(a, sel, null);
-  if (blocked && !ck) $("help").textContent = "움직일 수 있는 말이 없습니다. ‘한 수 쉬기’를 누르세요.";
+  if (pending && !ck && sel === null) $("help").textContent = "다음 수에 두 궁이 계속 마주 보거나 한 수 쉬면 무승부입니다.";
+  if (blocked && !ck && !pending) $("help").textContent = "움직일 수 있는 말이 없습니다. ‘한 수 쉬기’를 누르세요.";
 }
 $("pass").onclick = () => {
   const a = states[n].a;
