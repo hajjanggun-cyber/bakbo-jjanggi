@@ -50,7 +50,7 @@ button:focus-visible{outline:3px solid #ffe593;outline-offset:-3px}
 @media(max-width:740px){#dock{gap:5px;justify-content:start}#dock button{padding:0 8px}#dock form{order:1}}
 </style>
 </head>
-<body data-play data-call-gain="0.05">
+<body data-play data-call-gain="0.05" data-effect-gain="0.05">
 <div id="loading" role="status">장기판을 불러오는 중입니다…</div>
 <main id="stage" hidden></main>
 <script src="/controls.js?v=20261221a"></script>
@@ -123,7 +123,7 @@ button:focus-visible{outline:3px solid #ffe593;outline-offset:-3px}
     return;
   }
   const bootScript=document.createElement("script");
-  bootScript.src="/boot.js?v=20261221a";
+  bootScript.src="/boot.js?v=20261221b";
   document.body.append(bootScript);
 })();
 </script>

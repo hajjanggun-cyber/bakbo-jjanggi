@@ -365,10 +365,10 @@ const sounds = [
   replyMale,
   clipMale,
 ];
-// Keep move and capture effects at their original level during narration.
+const effectGain = Number(document.body.dataset.effectGain ?? 1);
 const callGain = Number(document.body.dataset.callGain ?? 1);
 function trackGain(track) {
-  return track === stone || track === capture ? 1 : callGain;
+  return track === stone || track === capture ? effectGain : callGain;
 }
 const buffers = new Map();
 let voice = "male";
