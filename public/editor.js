@@ -5,12 +5,15 @@ let editMove, editTap;
   let key = "",
     row = null,
     original = "",
-    cursor;
+    rating = null;
   const code = () => encodeBoard(draft, firstHan, winHan);
-  const snapshot = () => code() + ":" + Number(bikjangEnabled);
+  const snapshot = () =>
+    code() + ":" + Number(bikjangEnabled) + ":" + (rating ?? "");
   const notify = (m) => ($("result").textContent = m);
   const discard = () =>
-    !original || original === snapshot() || confirm("저장하지 않은 배치를 버릴까요?");
+    !original ||
+    original === snapshot() ||
+    confirm("저장하지 않은 배치를 버릴까요?");
   window.addEventListener("beforeunload", (e) => {
     if (key && original && original !== snapshot()) {
       e.preventDefault();
@@ -18,51 +21,100 @@ let editMove, editTap;
     }
   });
   async function api(query = "", data) {
-    const res = await fetch("/api/manage?series=2026" + (query ? "&" + query.slice(1) : ""), {
-      method: data ? "POST" : "GET",
-      headers: {
-        Authorization: "BakboKey " + encodeURIComponent(key),
-        "Content-Type": "application/json",
+    const res = await fetch(
+      "/api/manage?series=2026" + (query ? "&" + query.slice(1) : ""),
+      {
+        method: data ? "POST" : "GET",
+        headers: {
+          Authorization: "BakboKey " + encodeURIComponent(key),
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(data),
+        cache: "no-store",
       },
-      body: JSON.stringify(data),
-      cache: "no-store",
-    });
+    );
     const obj = await res.json();
     if (!res.ok) throw Error(obj.error || "저장소에 연결하지 못했습니다.");
     return obj;
   }
   function updateAddress() {
-    const url = row && !row.archived && snapshot() === original
-      ? location.origin + "/play?id=" + num(row.id)
-      : "";
+    const url =
+      row && !row.archived && snapshot() === original
+        ? location.origin + "/play?id=" + num(row.id)
+        : "";
     const invalid = validation(draft);
     const id = row ? "?id=" + num(row.id) : "";
     // Draft fragments stay out of HTTP requests and never include credentials.
-    const suffix = id + (url ? "" : "#draft=" + code() + "&bikjang=" + Number(bikjangEnabled));
-    for (const [name, path] of [["previewLink", "/play"], ["longLink", "/longform"], ["shortLink", "/shortform"]]) {
+    const suffix =
+      id +
+      (url ? "" : "#draft=" + code() + "&bikjang=" + Number(bikjangEnabled));
+    for (const [name, path] of [
+      ["previewLink", "/play"],
+      ["longLink", "/longform"],
+      ["shortLink", "/shortform"],
+    ]) {
       const link = $(name);
       if (invalid) link.removeAttribute("href");
-      else link.href = path + suffix;
+      else
+        link.href =
+          path +
+          suffix +
+          (!url && rating && name !== "previewLink" ? "&rating=" + rating : "");
       link.setAttribute("aria-disabled", String(!!invalid));
     }
-    $("linkHint").textContent = invalid ? "코드를 적용하거나 문제를 불러오면 링크가 활성화됩니다."
-      : url ? "제" + num(row.id) + "문 · 새 탭에서 열립니다."
-      : "현재 배치로 열립니다. 임시 주소에는 배치 코드가 포함되므로 공유하지 마세요.";
+    $("linkHint").textContent = invalid
+      ? "코드를 적용하거나 문제를 불러오면 링크가 활성화됩니다."
+      : url
+        ? ""
+        : "현재 배치로 열립니다. 임시 주소에는 배치 코드가 포함되므로 공유하지 마세요.";
     $("commentAddress").hidden = !url;
     $("outLink").value = url;
-    if (url) $("openLink").href = url;
-    else $("openLink").removeAttribute("href");
+  }
+  const levels = ["미설정", "입문", "초급", "중급", "고급", "최고급"];
+  function renderRating() {
+    [...$("ratingStars").children].forEach((star, i) => {
+      const active = i < rating;
+      star.textContent = active ? "★" : "☆";
+      star.classList.toggle("active", active);
+      star.setAttribute("aria-pressed", String(i + 1 === rating));
+    });
+    $("level").textContent = levels[rating ?? 0];
+  }
+  for (let i = 1; i <= 5; i++) {
+    const star = document.createElement("button");
+    star.className = "star";
+    star.setAttribute("aria-label", "난이도 " + i + "점 " + levels[i]);
+    star.onclick = () => {
+      rating = i;
+      renderRating();
+      updateAddress();
+      notify(
+        row && original !== snapshot()
+          ? "난이도를 저장하면 촬영 화면에 반영됩니다."
+          : "",
+      );
+    };
+    $("ratingStars").append(star);
   }
   function refresh() {
-    $("work").hidden = $("share").hidden = false;
     const invalid = validation(draft);
     $("save").disabled = $("saveAs").disabled = !!invalid;
-    $("bikjang").textContent = invalid ? "" :
-      [firstHan ? "한 선수" : "초 선수", winHan ? "한 승리" : "초 승리",
-       bikjangEnabled ? "빅장 적용" : "빅장 미적용"].join(" · ");
-    $("status").textContent = row
-      ? "제" + num(row.id) + "문" + (row.archived ? " · 비공개" : " · 공개")
-      : "새 문제";
+    const team = (han) => (han ? "漢" : "楚");
+    const values = [
+      team(!topHan(draft)),
+      team(firstHan),
+      team(winHan),
+      bikjangEnabled ? "적용" : "미적용",
+    ];
+    document.querySelectorAll(".stats strong").forEach((el, i) => {
+      el.textContent = invalid ? "—" : values[i];
+      el.classList.toggle("cho", el.textContent === "楚");
+    });
+    renderRating();
+    $("status").textContent = row ? "제" + num(row.id) + "문" : "새 문제";
+    $("visibility").hidden = !row;
+    $("visibility").textContent = row?.archived ? "비공개" : "공개";
+    $("visibility").classList.toggle("private", !!row?.archived);
     $("save").textContent = row
       ? row.archived
         ? "저장 (비공개 유지)"
@@ -82,7 +134,6 @@ let editMove, editTap;
     );
   }
   function change(a, h = firstHan, w = winHan, enabled = bikjangEnabled) {
-
     bikjangEnabled = enabled;
     draft = a;
     firstHan = h;
@@ -96,26 +147,35 @@ let editMove, editTap;
       if (validation(x.a)) throw Error(validation(x.a));
       if (!discard()) return;
       change(x.a, x.h, x.w, x.bikjang ?? bikjangEnabled);
-      if (x.bikjang === undefined) notify("기존 코드입니다. 현재 빅장 설정을 유지했습니다.");
+      if (x.bikjang === undefined)
+        notify("기존 코드입니다. 현재 빅장 설정을 유지했습니다.");
 
       $("inCode").value = "";
     } catch (e) {
       notify(e.message);
     }
   };
-  $("inCode").onkeydown = e => { if(e.key === "Enter") $("apply").click(); };
+  $("inCode").onkeydown = (e) => {
+    if (e.key === "Enter") $("apply").click();
+  };
   function openRecord(r, initial = false) {
     if (!r && !initial) {
       const current = row ? "제" + num(row.id) + "문" : "현재 배치";
-      if (!confirm(current + (row ? "을" : "를") + " 닫고 새 문제를 시작할까요?\n저장하지 않은 변경 사항은 사라집니다. 이미 저장한 문제는 그대로 남습니다.")) return;
+      if (
+        !confirm(
+          current +
+            (row ? "을" : "를") +
+            " 닫고 새 문제를 시작할까요?\n저장하지 않은 변경 사항은 사라집니다. 이미 저장한 문제는 그대로 남습니다.",
+        )
+      )
+        return;
     } else if (!discard()) return;
-    const x = r
-      ? decodeBoard(r.code)
-      : { a: {}, h: true, w: true };
+    const x = r ? decodeBoard(r.code) : { a: {}, h: true, w: true };
     $("inCode").value = "";
     $("numberField").value = "";
     if ($("catalog").open) $("catalog").close();
     row = r;
+    rating = r?.rating ?? null;
     bikjangEnabled = r?.bikjang !== 0;
     undo = [];
     draft = x.a;
@@ -123,7 +183,6 @@ let editMove, editTap;
     winHan = x.w;
     original = snapshot();
     refresh();
-
   }
   $("create").onclick = () => openRecord(null);
   async function copy(v) {
@@ -135,51 +194,120 @@ let editMove, editTap;
     }
   }
   $("copyLink").onclick = () => copy($("outLink").value);
-  function renderList(list, append = false) {
-    if (!append) $("rows").scrollTop = 0;
+  let filter = "all",
+    query = "",
+    requestId = 0;
+  function renderList(list) {
     for (const item of list) {
+      const button = document.createElement("button");
+      const name = document.createElement("strong");
+      name.textContent = "제" + num(item.id) + "문";
+      const stars = document.createElement("span");
+      stars.className = "rating";
+      stars.textContent = item.rating ? "★".repeat(item.rating) : "미설정";
+      if (item.rating) {
+        const empty = document.createElement("i");
+        empty.textContent = "☆".repeat(5 - item.rating);
+        stars.append(empty);
+        stars.setAttribute("aria-label", "난이도 " + item.rating + "점");
+      }
+      const state = document.createElement("em");
+      state.textContent = item.archived ? "비공개" : "공개";
+      state.classList.toggle("private", !!item.archived);
+      const date = document.createElement("time");
+      date.textContent = item.updated.slice(5, 10);
+      date.title = item.updated.slice(0, 10);
+      button.append(name, stars, state, date);
+      button.onclick = () => openRecord(item);
+      $("rows").append(button);
+    }
+  }
+  function paginate(page, count) {
+    const last = Math.max(1, Math.ceil(count / 20));
+    const first = Math.max(1, Math.min(page - 2, last - 4));
+    const add = (target, label, title) => {
       const b = document.createElement("button");
-      b.textContent =
-        "제" +
-        num(item.id) +
-        "문 · " +
-        (item.archived ? "비공개" : "공개") +
-        " · " +
-        item.updated.slice(0, 10) +
-        "  열기";
-      b.onclick = () => openRecord(item);
-      $("rows").append(b);
-    }
-    cursor = list[list.length - 1]?.id;
-    $("more").hidden = list.length < 40;
+      b.textContent = label;
+      b.setAttribute("aria-label", title);
+      b.disabled = target < 1 || target > last || target === page;
+      if (target === page && typeof label === "number") {
+        b.setAttribute("aria-current", "page");
+        b.disabled = false;
+      }
+      b.onclick = () => load(target);
+      $("pages").append(b);
+    };
+    add(1, "«", "처음");
+    add(page - 1, "‹", "이전");
+    for (let i = first; i <= Math.min(last, first + 4); i++)
+      add(i, i, i + "페이지");
+    add(page + 1, "›", "다음");
+    add(last, "»", "마지막");
+    $("range").textContent =
+      (count ? (page - 1) * 20 + 1 : 0) +
+      "–" +
+      Math.min(count, page * 20) +
+      " / " +
+      count.toLocaleString() +
+      "문제";
+    $("pageInfo").textContent = page + " / " + last + " 페이지";
   }
-  let listRequest = 0;
-  async function load(query = "", append = false) {
-    const request = ++listRequest;
-    if (!append) $("rows").replaceChildren();
-    $("more").hidden = true;
+  const filters = [...document.querySelectorAll(".filters button")];
+  async function load(page = 1) {
+    const request = ++requestId;
+    for (const id of ["rows", "pages", "range", "pageInfo", "summary"])
+      $(id).replaceChildren();
+    $("rows").scrollTop = 0;
     $("listStatus").textContent = "불러오는 중입니다…";
+    for (const b of filters)
+      b.setAttribute("aria-pressed", String(b.value === filter));
     try {
-      const list = await api(query);
-      if (request !== listRequest || !$("catalog").open) return;
-      $("listStatus").textContent = !append && !list.length
-        ? (query ? "검색 결과가 없습니다." : "저장된 문제가 없습니다.") : "";
-      renderList(list, append);
-    } catch (e) {
-      if (request !== listRequest) return;
-      $("listStatus").textContent = e.message;
-      $("more").hidden = !append;
+      const params = new URLSearchParams({
+        page,
+        filter,
+        sort: $("order").value,
+      });
+      if (query) params.set("id", query);
+      const { total, hidden, rows } = await api("?" + params);
+      if (request !== requestId || !$("catalog").open) return;
+      const counts = [total, total - hidden, hidden];
+      const count = counts[filters.findIndex((b) => b.value === filter)];
+      if (!rows.length && page > 1) return load(1);
+      $("summary").textContent =
+        (query ? "검색 " : "총 ") + total.toLocaleString() + "문제";
+      filters.forEach(
+        (b, i) =>
+          (b.textContent =
+            ["전체", "공개", "비공개"][i] + " " + counts[i].toLocaleString()),
+      );
+      $("listStatus").textContent = rows.length
+        ? ""
+        : "해당하는 문제가 없습니다.";
+      renderList(rows);
+      paginate(page, count);
+    } catch (err) {
+      if (request === requestId) $("listStatus").textContent = err.message;
     }
   }
+  for (const b of filters)
+    b.onclick = () => {
+      filter = b.value;
+      load();
+    };
+  $("order").onchange = () => load();
   $("search").onsubmit = (e) => {
     e.preventDefault();
-    load($("numberField").value ? "?id=" + Number($("numberField").value) : "");
-  };
-  $("allRows").onclick = () => {
-    $("numberField").value = "";
+    query = $("numberField").value;
+    filter = "all";
     load();
   };
-  $("more").onclick = () => load("?before=" + cursor, true);
+  function resetCatalog() {
+    $("numberField").value = query = "";
+    filter = "all";
+    $("order").value = "desc";
+    load();
+  }
+  $("allRows").onclick = resetCatalog;
   $("loginPane").onsubmit = async (e) => {
     e.preventDefault();
     const form = e.currentTarget;
@@ -192,7 +320,7 @@ let editMove, editTap;
     }
     form.inert = true;
     try {
-      await api();
+      await api("?latest=1");
       $("keyField").value = "";
       form.hidden = true;
       main.hidden = false;
@@ -211,13 +339,19 @@ let editMove, editTap;
     }
   };
   async function save(toggle, copyAsNew = false) {
-    if ($("inCode").value.trim()) return notify("입력한 코드를 먼저 적용하세요.");
+    if ($("inCode").value.trim())
+      return notify("입력한 코드를 먼저 적용하세요.");
     if (validation(draft)) return notify(validation(draft));
     if (toggle && snapshot() !== original)
       return notify("배치 변경을 먼저 저장하세요.");
-    const archived = copyAsNew ? false : toggle ? !row.archived : !!row?.archived;
+    const archived = copyAsNew
+      ? false
+      : toggle
+        ? !row.archived
+        : !!row?.archived;
     if (
-      row && !copyAsNew &&
+      row &&
+      !copyAsNew &&
       !confirm(
         "제" +
           num(row.id) +
@@ -232,19 +366,29 @@ let editMove, editTap;
       let expectedId;
       if (copyAsNew || !row) {
         notify("새 문제 번호를 확인하고 있습니다…");
-        const latest = await api();
-        expectedId = (latest[0]?.id ?? 0) + 1;
-        if (expectedId > 999999999) return notify("저장 가능한 번호를 초과했습니다.");
+        const latest = await api("?latest=1");
+        expectedId = (latest.id ?? 0) + 1;
+        if (expectedId > 999999999)
+          return notify("저장 가능한 번호를 초과했습니다.");
         const prefix = row ? "제" + num(row.id) + "문은 그대로 두고, " : "";
-        if (!confirm(prefix + "제" + num(expectedId) + "문으로 새로 저장하고 공개할까요?")) return notify("저장을 취소했습니다.");
+        if (
+          !confirm(
+            prefix +
+              "제" +
+              num(expectedId) +
+              "문으로 새로 저장하고 공개할까요?",
+          )
+        )
+          return notify("저장을 취소했습니다.");
       }
       notify("저장 중입니다…");
       row = await api("", {
         expectedId,
-        id: copyAsNew ? null : row?.id ?? null,
+        id: copyAsNew ? null : (row?.id ?? null),
         revision: copyAsNew ? undefined : row?.revision,
         code: code(),
         bikjang: bikjangEnabled,
+        rating,
         archived,
       });
       original = snapshot();
@@ -270,7 +414,7 @@ let editMove, editTap;
   $("openCatalog").onclick = () => {
     $("numberField").value = "";
     $("catalog").showModal();
-    load();
+    resetCatalog();
   };
   $("archive").onclick = () => save(true);
 })();

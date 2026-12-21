@@ -8,6 +8,7 @@ async function boot() {
     const error = validation(given.a);
     if (error) throw Error(error);
     given.bikjang = preview.get("bikjang") !== "0";
+    given.rating = Number(preview.get("rating"));
     firstHan = given.h;
     winHan = given.w;
     hanTop = topHan(given.a);
@@ -22,6 +23,7 @@ async function boot() {
     if (response.ok) {
       const record = await response.json();
       given = decodeBoard(record.code);
+      given.rating = record.rating;
       given.bikjang = record.bikjang !== 0;
       if (validation(given.a)) throw Error("배치를 확인해 주세요.");
       firstHan = given.h;
@@ -40,7 +42,7 @@ async function boot() {
     : ["game.js"]) {
     await new Promise((resolve, reject) => {
       const script = document.createElement("script");
-      script.src = file + "?v=20261221rules1";
+      script.src = file + (file === "editor.js" ? "?v=managerRating1" : "?v=20261221rules1");
       script.onload = resolve;
       script.onerror = () => reject(Error("화면을 불러오지 못했습니다."));
       document.body.append(script);

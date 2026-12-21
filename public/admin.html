@@ -7,9 +7,14 @@
       content="width=device-width, initial-scale=1, viewport-fit=cover"
     />
     <title>매니저 박보장기</title>
-    <link rel="icon" type="image/svg+xml" sizes="any" href="/favicon-admin.svg?v=m1" />
+    <link
+      rel="icon"
+      type="image/svg+xml"
+      sizes="any"
+      href="/favicon-admin.svg?v=m1"
+    />
     <link rel="stylesheet" href="style.css?v=20261221a" />
-    <link rel="stylesheet" href="studio.css?v=20261221c" />
+    <link rel="stylesheet" href="studio.css?v=managerRating1" />
   </head>
   <body data-studio class="editing">
     <form id="loginPane" hidden>
@@ -26,66 +31,126 @@
     </form>
     <div id="loading" role="status">장기판을 불러오는 중입니다…</div>
     <main hidden>
-      <section id="library">
-        <div class="line">
-          <strong id="status"></strong><button id="create">＋ 새 문제</button
-          ><button id="logout">로그아웃</button>
+      <div class="top">
+        <h1>박보장기 매니저</h1>
+        <div class="rw">
+          <button id="create">＋ 새 문제</button
+          ><button id="openCatalog" aria-haspopup="dialog">불러오기</button
+          ><button id="logout" class="plain">로그아웃</button>
         </div>
-        <nav id="quickLinks" aria-label="미리보기와 촬영">
-          <a id="previewLink" target="_blank" rel="noopener noreferrer">미리 놓아보기 ↗</a>
-          <a id="longLink" target="_blank" rel="noopener noreferrer">롱폼 촬영 ↗</a>
-          <a id="shortLink" target="_blank" rel="noopener noreferrer">숏폼 촬영 ↗</a>
-        </nav>
-        <small id="linkHint"></small>
-        <button id="openCatalog" aria-haspopup="dialog">불러오기 · 저장된 문제 검색</button>
-        <dialog id="catalog" aria-labelledby="catalogTitle">
-          <div class="topline"><strong id="catalogTitle">불러오기</strong><button id="closeCatalog" autofocus>닫기</button></div>
-          <form class="line" id="search">
-            <input
-              id="numberField"
-              inputmode="numeric"
-              pattern="[0-9]{1,9}"
-              placeholder="문제 번호"
-              aria-label="문제 번호"
-            /><button>검색</button
-            ><button type="button" id="allRows">전체</button>
-          </form>
-          <div id="listStatus" role="status"></div>
-          <div id="rows"></div>
-          <button id="more" hidden>더 보기</button>
-        </dialog>
-      </section>
-      <div id="stage" inert style="pointer-events:none"></div>
+      </div>
+      <dialog id="catalog" aria-labelledby="catalogTitle">
+        <div class="rw">
+          <h2 id="catalogTitle">문제 불러오기</h2>
+          <strong id="summary"></strong
+          ><button id="closeCatalog" autofocus aria-label="닫기">×</button>
+        </div>
+        <form id="search">
+          <div class="filters">
+            <button type="button" value="all">전체</button
+            ><button type="button" value="public">공개</button
+            ><button type="button" value="private">비공개</button>
+          </div>
+          <input
+            id="numberField"
+            inputmode="numeric"
+            pattern="0*[1-9][0-9]{0,8}"
+            maxlength="9"
+            placeholder="문제 번호 입력"
+            aria-label="문제 번호"
+          />
+          <button class="red">검색</button
+          ><button type="button" id="allRows">초기화</button>
+          <select id="order" aria-label="정렬">
+            <option value="desc">높은 번호순</option>
+            <option value="asc">낮은 번호순</option>
+          </select>
+        </form>
+        <div id="listStatus" role="status"></div>
+        <div id="rows"></div>
+        <div class="rw foot">
+          <span id="range"></span>
+          <div id="pages"></div>
+          <span id="pageInfo"></span>
+        </div>
+      </dialog>
+      <div id="stage" inert style="pointer-events: none"></div>
       <aside>
-        <div id="work" hidden>
-          <section id="loadBox">
-            <a href="/scanner" target="_blank" rel="noopener">배치 코드 만들기 ↗</a>
-            <div class="line">
-              <input id="inCode" placeholder="배치 코드 또는 설정 FEN 붙여넣기" aria-label="배치 코드" autocomplete="off" spellcheck="false" />
-              <button id="apply">적용</button>
+        <section class="bx">
+          <div class="rw">
+            <div class="state">
+              <strong id="status"></strong><em id="visibility"></em>
             </div>
-          </section>
-          <strong id="bikjang" role="status"></strong>
-        </div>
-        <div id="share" hidden>
-          <section id="commentAddress" style="width:100%" hidden>
-            <label for="outLink"><strong>댓글용 놓아보기 주소</strong></label>
-            <input id="outLink" readonly style="margin-top:7px" />
-            <div class="line">
-              <button id="copyLink">주소 복사</button>
-              <a id="openLink" target="_blank" rel="noopener" style="white-space:nowrap;color:#19513b">놓아보기 ↗</a>
-            </div>
-          </section>
-          <button id="save" class="primary">저장하고 공개</button>
-          <button id="saveAs">새 이름으로 저장</button>
-          <button id="archive" hidden></button>
+            <button id="archive" class="plain" hidden></button>
+          </div>
+          <div class="hd">
+            배치 코드<a href="/scanner" target="_blank" rel="noopener"
+              >배치 코드 만들기 ↗</a
+            >
+          </div>
+          <div class="rw">
+            <input
+              id="inCode"
+              placeholder="배치 코드 또는 FEN 붙여넣기"
+              aria-label="배치 코드 또는 FEN"
+              autocomplete="off"
+              spellcheck="false"
+            /><button id="apply" class="dark">적용</button>
+          </div>
+          <div class="stats" role="status">
+            <div>남쪽 궁<strong></strong></div>
+            <div>선수<strong></strong></div>
+            <div>승리<strong></strong></div>
+            <div>빅장<strong></strong></div>
+          </div>
+          <div class="rank">
+            난이도
+            <div id="ratingStars" role="group" aria-label="난이도"></div>
+            <output id="level"></output>
+          </div>
+          <div class="rw">
+            <button id="save" class="red grow">저장하고 공개</button
+            ><button id="saveAs" class="grow">새 이름으로 저장</button>
+          </div>
           <div id="result" role="status"></div>
-        </div>
+        </section>
+        <section class="bx" id="commentAddress" hidden>
+          <label for="outLink" class="hd">고정댓글 주소</label>
+          <div class="rw">
+            <input readonly id="outLink" /><button id="copyLink" class="dark">
+              복사
+            </button>
+          </div>
+        </section>
+        <section class="bx">
+          <div class="hd">
+            미리보기 및 촬영<small>롱폼 · 숏폼 동일 적용</small>
+          </div>
+          <a id="previewLink" target="_blank" rel="noopener noreferrer"
+            >미리 놓아보기　↗</a
+          >
+          <div class="rw">
+            <a
+              id="longLink"
+              class="grow"
+              target="_blank"
+              rel="noopener noreferrer"
+              >롱폼 촬영　↗</a
+            ><a
+              id="shortLink"
+              class="grow"
+              target="_blank"
+              rel="noopener noreferrer"
+              >숏폼 촬영　↗</a
+            >
+          </div>
+          <small id="linkHint"></small>
+        </section>
       </aside>
     </main>
     <script src="controls.js?v=20261221a"></script>
     <script src="position.js?v=20261221rules1"></script>
     <script src="setup.js?v=20261221a"></script>
-    <script src="boot.js?v=20261221rules1"></script>
+    <script src="boot.js?v=managerRating1"></script>
   </body>
 </html>

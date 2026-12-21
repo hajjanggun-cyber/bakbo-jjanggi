@@ -292,7 +292,7 @@ function render(stage){
  ctx.save();ctx.fillStyle='#829E96';ctx.fillRect(0,0,1080,1920);
  ctx.shadowColor='#132e2877';ctx.shadowBlur=7;ctx.shadowOffsetY=5;ctx.lineJoin='round';
  ctx.drawImage(board,16,309,1048,1159);
- let num='제'+c.num+'회',shift=(c.num.length-3)*13;
+ let num=c.num?'제'+c.num+'회':'',shift=(c.num.length-3)*13;
  seal(331-shift,130,46,'將',pine);text(496-shift,130,57,'박보장기');text(711+shift,131,46,num,gold);
  for(let i=0;i<5;i++)polygon(121+i*67,236,29,10,i<c.rating?'#ffda62':'#526f67',i<c.rating?'#ffda62':'#f3f6ed',4);
  seal(590,236,40,a.h?'漢':'楚',a.h?han:cho);text(690,236,48,'선수');text(765,236,47,'/');seal(833,236,40,a.w?'漢':'楚',a.w?han:cho);text(933,236,48,'승리');
@@ -356,8 +356,8 @@ function refresh(){
   lastStage=-1;
   try{
    const draft=decodeBoard($('code').value);
-   if(source.naturalWidth&&!validation(draft.a)&&/^\d{1,9}$/.test($('num').value)){
-    position=draft;config={num:String(+$('num').value).padStart(3,'0'),rating:+$('rating').value};
+   if(source.naturalWidth&&!validation(draft.a)&&(/^\d{1,9}$/.test($('num').value)||(!$('num').value&&location.hash.startsWith('#draft=')))){
+    position=draft;config={num:$('num').value?String(+$('num').value).padStart(3,'0'):'',rating:+$('rating').value};
     paint(position.a,board);lastCode='';render(0)
    }
   }catch{}
@@ -412,7 +412,8 @@ $('fetch').onclick=async()=>{
    try{const x=decodeBoard(v.code);return encodeBoard(x.a,x.h,x.w)===code}catch{return false}
  });
  const fullCode=encodeBoard(p.a,p.h,p.w,data.bikjang!==0);
- set(match?{...match,code:fullCode}:{...initial,num:String(+id).padStart(3,'0'),code:fullCode,moves:'',unit:''})
+ const base=match||{...initial,num:String(+id).padStart(3,'0'),moves:'',unit:''};
+ set({...base,code:fullCode,rating:data.rating??base.rating})
  }catch(e){
   const draft=saved(id);
   if(draft&&+draft.num===+id&&typeof draft.code==='string'&&draft.code){
@@ -464,7 +465,17 @@ source.onload=()=>{
  if(hosted&&preview.has('draft')){
   try{
    const x=decodeBoard(preview.get('draft'));
-   set({...initial,num:id||'',code:encodeBoard(x.a,x.h,x.w,preview.get('bikjang')!=='0'),moves:'',unit:''});
+   const rating=Number(preview.get('rating'));
+   const code=encodeBoard(x.a,x.h,x.w,preview.get('bikjang')!=='0');
+   const local=id&&saved(id);
+   let base={...initial,num:id||'',moves:'',unit:''};
+   if(local){
+    try{
+     const old=decodeBoard(local.code);
+     if(encodeBoard(old.a,old.h,old.w)===encodeBoard(x.a,x.h,x.w))base=local;
+    }catch{}
+   }
+   set({...base,code,rating:rating>=1&&rating<=5?rating:base.rating});
   }catch(e){$('info').textContent=e.message}
   return
  }

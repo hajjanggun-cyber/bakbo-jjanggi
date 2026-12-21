@@ -105,6 +105,7 @@ button:focus-visible{outline:3px solid #ffe593;outline-offset:-3px}
   const loaded=new MutationObserver(()=>{
     if(get("stage").hidden)return;
     loaded.disconnect();
+    if (given.rating >= 1 && given.rating <= 5) setRating(given.rating);
     get("episode").textContent=activeId?"제"+activeId+"회":"";
     form.elements.namedItem("id").value=activeId;
     for(const [id,han] of [["firstBadge",firstHan],["winBadge",winHan]]){
@@ -123,7 +124,7 @@ button:focus-visible{outline:3px solid #ffe593;outline-offset:-3px}
     return;
   }
   const bootScript=document.createElement("script");
-  bootScript.src="/boot.js?v=20261221c";
+  bootScript.src="/boot.js?v=managerRating1";
   document.body.append(bootScript);
 })();
 </script>
