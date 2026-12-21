@@ -42,6 +42,8 @@ function resetCopy(){
 let bikjang=true;
 let original=null, flipped=false;
 function reverse(a){return Object.fromEntries(Object.entries(a).map(([k,c])=>[89-Number(k),c]))}
+// Editing keeps the photo's orientation. Only a first-side change or
+// final confirmation aligns a valid board with the selected player.
 function orient(){
  if(!validation(board) && topHan(board)===(el("first").value==="H")){
    board=reverse(board);flags=flags.map(i=>89-i);flipped=!flipped
@@ -243,8 +245,11 @@ function boardView(a,can,book){
  const han=b.dataset.side==="H";
  b.querySelector("img").src=chips[han?'g':'k'].toDataURL();
  b.setAttribute("aria-pressed",String(el(b.dataset.group).value===b.dataset.side))}
- el("badge").src=chips[el("first").value==="H"?'g':'k'].toDataURL();
- el("badge").alt=el("first").value==="H"?"한":"초";
+ const south=Object.entries(board).filter(([i,c])=>
+   (c==="g"||c==="k") && i>=63 && i%9>=3 && i%9<=5);
+ const king=south.length===1?south[0][1]:(el("first").value==="H"?"g":"k");
+ el("badge").src=chips[king].toDataURL();
+ el("badge").alt=king==="g"?"한":"초";
  };
  source.onload=()=>{
  for(const c of Object.keys(pieces))chips[c]=makeChip(c,false);
@@ -259,7 +264,7 @@ for(const btn of document.querySelectorAll("[data-rule]"))btn.onclick=()=>{
 };
 function render(){
  for(const btn of document.querySelectorAll("[data-rule]"))btn.setAttribute("aria-pressed",String((btn.dataset.rule==="1")===bikjang));
-  orient();drawPreview();
+  drawPreview();
   resetCopy();
   cells.forEach((b,i)=>{
     const c=board[i];b.replaceChildren();b.className=flags.includes(i)?"review":"";
@@ -297,10 +302,14 @@ el("undo").onclick=()=>{if(historyList.length){[board,flags,flipped,original]=hi
 el("clear").onclick=()=>{remember();board={};flags=[];render()};
 for(let b of document.querySelectorAll('.option')) b.onclick=()=>{
  const field=el(b.dataset.group);if(field.value===b.dataset.side)return;
- field.value=b.dataset.side;render()
+ field.value=b.dataset.side;
+ if(b.dataset.group==="first")orient();
+ render()
 };
 el("complete").onclick=()=>{
  if(validation(board))return;
+ orient();
+ drawPreview();
  el("code").value=encodeBoard(board,el("first").value==="H",el("win").value==="H",bikjang);
  const fen=gulbiFen(board,el("first").value==="H");
  const starter=el("first").value==="H"?"한":"초";
