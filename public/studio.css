@@ -199,3 +199,27 @@ small {
 
 .bikjang-option { display:flex; align-items:center; gap:8px; width:fit-content; min-height:40px; cursor:pointer; }
 #bikjang { width:21px; height:21px; min-height:0; margin:0; padding:0; accent-color:#19513b; cursor:pointer; }
+
+#quickLinks {
+  display: grid;
+  grid-template-columns: 1.25fr 1fr 1fr;
+  gap: 6px;
+  margin-top: 12px;
+}
+#quickLinks a {
+  display: grid;
+  place-items: center;
+  min-height: 44px;
+  padding: 6px 2px;
+  border-radius: 9px;
+  background: #19513b;
+  color: white;
+  text-align: center;
+  font-size: clamp(13px, 3.3vw, 16px);
+  font-weight: 700;
+  text-decoration: none;
+}
+#quickLinks a:first-child { background: #8d291b; }
+#quickLinks a:not([href]) { background: #ece5da; color: #685c4e; }
+#quickLinks a[href]:hover { text-decoration: underline; }
+#linkHint { margin-bottom: 0; }

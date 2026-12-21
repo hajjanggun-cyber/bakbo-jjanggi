@@ -1,7 +1,17 @@
 async function boot() {
   const num = Number(puzzleId);
+  const preview = new URLSearchParams(location.hash.slice(1));
   if (studio) {
     given = { a: {} };
+  } else if (preview.has("draft") && document.body.hasAttribute("data-play")) {
+    given = decodeBoard(preview.get("draft"));
+    const error = validation(given.a);
+    if (error) throw Error(error);
+    given.bikjang = preview.get("bikjang") !== "0";
+    firstHan = given.h;
+    winHan = given.w;
+    hanTop = topHan(given.a);
+    if (!params.has("id")) activeId = "";
   } else if (free) {
     given = { a: start };
     hanTop = true;
@@ -30,7 +40,7 @@ async function boot() {
     : ["game.js"]) {
     await new Promise((resolve, reject) => {
       const script = document.createElement("script");
-      script.src = file + "?v=20261221b";
+      script.src = file + "?v=20261221c";
       script.onload = resolve;
       script.onerror = () => reject(Error("화면을 불러오지 못했습니다."));
       document.body.append(script);
@@ -38,6 +48,7 @@ async function boot() {
   }
   if (studio) $("loginPane").hidden = false;
   else document.querySelector("main").hidden = false;
+  if (!studio && preview.has("draft") && document.body.hasAttribute("data-play")) document.title = "임시 배치 · " + (activeId ? "제" + activeId + "문" : "박보장기");
   $("loading").remove();
 }
 boot().catch(

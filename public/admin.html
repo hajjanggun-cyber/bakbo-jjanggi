@@ -9,7 +9,7 @@
     <title>매니저 박보장기</title>
     <link rel="icon" type="image/svg+xml" sizes="any" href="/favicon-admin.svg?v=m1" />
     <link rel="stylesheet" href="style.css?v=20261221a" />
-    <link rel="stylesheet" href="studio.css?v=20261221a" />
+    <link rel="stylesheet" href="studio.css?v=20261221c" />
   </head>
   <body data-studio class="editing">
     <form id="loginPane" hidden>
@@ -31,6 +31,12 @@
           <strong id="status"></strong><button id="create">＋ 새 문제</button
           ><button id="logout">로그아웃</button>
         </div>
+        <nav id="quickLinks" aria-label="미리보기와 촬영">
+          <a id="previewLink" target="_blank" rel="noopener noreferrer">미리 놓아보기 ↗</a>
+          <a id="longLink" target="_blank" rel="noopener noreferrer">롱폼 촬영 ↗</a>
+          <a id="shortLink" target="_blank" rel="noopener noreferrer">숏폼 촬영 ↗</a>
+        </nav>
+        <small id="linkHint"></small>
         <button id="openCatalog" aria-haspopup="dialog">불러오기 · 저장된 문제 검색</button>
         <dialog id="catalog" aria-labelledby="catalogTitle">
           <div class="topline"><strong id="catalogTitle">불러오기</strong><button id="closeCatalog" autofocus>닫기</button></div>
@@ -111,6 +117,6 @@
     <script src="controls.js?v=20261221a"></script>
     <script src="position.js?v=20261221a"></script>
     <script src="setup.js?v=20261221a"></script>
-    <script src="boot.js?v=20261221a"></script>
+    <script src="boot.js?v=20261221c"></script>
   </body>
 </html>

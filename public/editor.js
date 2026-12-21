@@ -54,6 +54,19 @@ let editMove, editTap;
     const url = row && !row.archived && snapshot() === original
       ? location.origin + "/play?id=" + num(row.id)
       : "";
+    const invalid = validation(draft);
+    const id = row ? "?id=" + num(row.id) : "";
+    // Draft fragments stay out of HTTP requests and never include credentials.
+    const suffix = id + (url ? "" : "#draft=" + code() + "&bikjang=" + Number(bikjangEnabled));
+    for (const [name, path] of [["previewLink", "/play"], ["longLink", "/longform"], ["shortLink", "/shortform"]]) {
+      const link = $(name);
+      if (invalid) link.removeAttribute("href");
+      else link.href = path + suffix;
+      link.setAttribute("aria-disabled", String(!!invalid));
+    }
+    $("linkHint").textContent = invalid ? "배치를 완성하면 링크가 활성화됩니다."
+      : url ? "제" + num(row.id) + "문 · 새 탭에서 열립니다."
+      : "현재 배치로 열립니다. 임시 주소에는 배치 코드가 포함되므로 공유하지 마세요.";
     $("commentAddress").hidden = !url;
     $("outLink").value = url;
     if (url) $("openLink").href = url;

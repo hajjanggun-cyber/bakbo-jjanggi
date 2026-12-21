@@ -90,7 +90,7 @@ button:focus-visible{outline:3px solid #ffe593;outline-offset:-3px}
     };
     rating.append(star);
   }
-  const ratingKey="bakbo:studio:2026:"+puzzleId;
+  const ratingKey="bakbo:studio:2026:"+(location.hash.startsWith("#draft=") ? "draft" : puzzleId);
   let stars=params.get("stars");
   try { stars=stars || localStorage.getItem(ratingKey); } catch {}
   setRating(/^[1-5]$/.test(stars)?Number(stars):3);
@@ -123,7 +123,7 @@ button:focus-visible{outline:3px solid #ffe593;outline-offset:-3px}
     return;
   }
   const bootScript=document.createElement("script");
-  bootScript.src="/boot.js?v=20261221b";
+  bootScript.src="/boot.js?v=20261221c";
   document.body.append(bootScript);
 })();
 </script>

@@ -427,6 +427,11 @@ source.onload=()=>{
  const params=new URLSearchParams(location.search);
  let id=params.get('id');
  if(initial.obs){document.body.classList.add('clean');set(initial);toggle();return}
+ const preview=new URLSearchParams(location.hash.slice(1));
+ if(hosted&&preview.has('draft')){
+  set({...initial,num:id||'',code:preview.get('draft'),moves:'',unit:''});
+  return
+ }
  if(hosted&&id){$('num').value=id;$('fetch').click();return}
  try{id=id||localStorage.getItem('bakbo-last-id')}catch{}
  set(saved(id)||initial)
