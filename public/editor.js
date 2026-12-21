@@ -31,25 +31,6 @@ let editMove, editTap;
     if (!res.ok) throw Error(obj.error || "저장소에 연결하지 못했습니다.");
     return obj;
   }
-  function choose(t) {
-    tool = t;
-    sel = null;
-    for (const b of document.querySelectorAll("[data-tool]"))
-      b.setAttribute("aria-pressed", String(b.dataset.tool === t));
-    draw();
-  }
-  for (const t of ["move", "erase", ..."grhECApkRmecas"]) {
-    const b = glyphs[t] ? document.createElement("button") : $(t);
-    if (glyphs[t]) {
-      b.textContent = glyphs[t];
-      b.className = red(t) ? "han" : "cho";
-      b.title = (red(t) ? "한 " : "초 ") + nameOf(t);
-      b.setAttribute("aria-label", b.title);
-      $("palette").append(b);
-    }
-    b.dataset.tool = t;
-    b.onclick = () => choose(t);
-  }
   function updateAddress() {
     const url = row && !row.archived && snapshot() === original
       ? location.origin + "/play?id=" + num(row.id)
@@ -64,7 +45,7 @@ let editMove, editTap;
       else link.href = path + suffix;
       link.setAttribute("aria-disabled", String(!!invalid));
     }
-    $("linkHint").textContent = invalid ? "배치를 완성하면 링크가 활성화됩니다."
+    $("linkHint").textContent = invalid ? "코드를 적용하거나 문제를 불러오면 링크가 활성화됩니다."
       : url ? "제" + num(row.id) + "문 · 새 탭에서 열립니다."
       : "현재 배치로 열립니다. 임시 주소에는 배치 코드가 포함되므로 공유하지 마세요.";
     $("commentAddress").hidden = !url;
@@ -72,19 +53,13 @@ let editMove, editTap;
     if (url) $("openLink").href = url;
     else $("openLink").removeAttribute("href");
   }
-  function refresh(test = false) {
-    editing = !test;
-    document.body.classList.toggle("editing", editing);
-    $("work").hidden = test;
-    $("backPanel").hidden = !test;
-    $("share").hidden = false;
-    $("bikjang").checked = bikjangEnabled;
-    $("who").value = firstHan ? "H" : "C";
-    $("win").value = winHan ? "H" : "C";
-    $("amount").textContent = "기물 " + Object.keys(draft).length + "개";
-    $("undo").disabled = !undo.length;
-    $("note").textContent =
-      validation(draft) || "기물을 선택하고 놓을 자리를 누르세요.";
+  function refresh() {
+    $("work").hidden = $("share").hidden = false;
+    const invalid = validation(draft);
+    $("save").disabled = $("saveAs").disabled = !!invalid;
+    $("bikjang").textContent = invalid ? "" :
+      [firstHan ? "한 선수" : "초 선수", winHan ? "한 승리" : "초 승리",
+       bikjangEnabled ? "빅장 적용" : "빅장 미적용"].join(" · ");
     $("status").textContent = row
       ? "제" + num(row.id) + "문" + (row.archived ? " · 비공개" : " · 공개")
       : "새 문제";
@@ -107,58 +82,28 @@ let editMove, editTap;
     );
   }
   function change(a, h = firstHan, w = winHan, enabled = bikjangEnabled) {
-    undo.push({ a: draft, h: firstHan, w: winHan, enabled: bikjangEnabled });
+
     bikjangEnabled = enabled;
     draft = a;
     firstHan = h;
     winHan = w;
     refresh();
   }
-  editMove = (i, j) => {
-    const a = { ...draft };
-    if (!a[i]) return;
-    a[j] = a[i];
-    delete a[i];
-    change(a);
-  };
-  editTap = (j) => {
-    if (tool === "move") {
-      if (sel !== null && sel !== j) return editMove(sel, j);
-      sel = draft[j] && sel !== j ? j : null;
-      draw();
-      return;
-    }
-    const a = { ...draft };
-    if (tool === "erase") delete a[j];
-    else a[j] = tool;
-    change(a);
-  };
-  $("undo").onclick = () => {
-    const x = undo.pop();
-    if (!x) return;
-    draft = x.a;
-    firstHan = x.h;
-    winHan = x.w;
-    bikjangEnabled = x.enabled;
-    refresh();
-  };
-  $("bikjang").onchange = () => change(draft, firstHan, winHan, $("bikjang").checked);
-  $("who").onchange = $("win").onchange = () =>
-    change(draft, $("who").value === "H", $("win").value === "H");
-  $("clear").onclick = () => change({});
-  $("try").onclick = () =>
-    validation(draft) ? notify(validation(draft)) : refresh(true);
-  $("backEdit").onclick = () => refresh();
+  editMove = editTap = () => {};
   $("apply").onclick = () => {
     try {
       const x = decodeBoard($("inCode").value);
-      change(x.a, x.h, x.w);
-      choose("move");
+      if (validation(x.a)) throw Error(validation(x.a));
+      if (!discard()) return;
+      change(x.a, x.h, x.w, x.bikjang ?? bikjangEnabled);
+      if (x.bikjang === undefined) notify("기존 코드입니다. 현재 빅장 설정을 유지했습니다.");
+
       $("inCode").value = "";
     } catch (e) {
       notify(e.message);
     }
   };
+  $("inCode").onkeydown = e => { if(e.key === "Enter") $("apply").click(); };
   function openRecord(r, initial = false) {
     if (!r && !initial) {
       const current = row ? "제" + num(row.id) + "문" : "현재 배치";
@@ -178,7 +123,7 @@ let editMove, editTap;
     winHan = x.w;
     original = snapshot();
     refresh();
-    choose("move");
+
   }
   $("create").onclick = () => openRecord(null);
   async function copy(v) {
@@ -266,6 +211,7 @@ let editMove, editTap;
     }
   };
   async function save(toggle, copyAsNew = false) {
+    if ($("inCode").value.trim()) return notify("입력한 코드를 먼저 적용하세요.");
     if (validation(draft)) return notify(validation(draft));
     if (toggle && snapshot() !== original)
       return notify("배치 변경을 먼저 저장하세요.");
@@ -321,7 +267,7 @@ let editMove, editTap;
   $("save").onclick = () => save(false);
   $("saveAs").onclick = () => save(false, true);
   $("closeCatalog").onclick = () => $("catalog").close();
-  $("openCatalog").onclick = $("openSaved").onclick = () => {
+  $("openCatalog").onclick = () => {
     $("numberField").value = "";
     $("catalog").showModal();
     load();

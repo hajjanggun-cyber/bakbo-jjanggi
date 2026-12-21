@@ -81,10 +81,11 @@ function validation(a) {
       return "사는 자기 궁성 안에 놓아 주세요.";
   return "";
 }
-function encodeBoard(a, h, w) {
+function encodeBoard(a, h, w, bikjang) {
   return (
     (h ? "H" : "C") +
     (w ? "H" : "C") +
+    (typeof bikjang === "boolean" ? String(Number(bikjang)) : "") +
     Object.entries(a)
       .map(([i, c]) => i.padStart(2, "0") + c)
       .join("")
@@ -93,6 +94,13 @@ function encodeBoard(a, h, w) {
 function decodeBoard(raw) {
   let code = raw.trim();
   if (/^https?:/i.test(code)) code = new URL(code).searchParams.get("p") || "";
+  // Legacy codes have 2 header characters. Extended codes carry one additional bit.
+  let bikjang;
+  if (code.includes("|")) return fromScannerFen(code);
+  if (/^[HC]{2}[01]/.test(code) && code.length % 3 === 0) {
+    bikjang = code[2] === "1";
+    code = code.slice(0,2) + code.slice(3);
+  }
   if (!/^[HC]{2}(?:[0-8][0-9][grhECApkRmecas]){2,32}$/.test(code))
     throw Error("배치 코드를 다시 확인해 주세요.");
   const a = {};
@@ -103,12 +111,33 @@ function decodeBoard(raw) {
       throw Error("기물 위치가 겹치거나 기호가 잘못됐습니다.");
     a[i] = c;
   }
-  return { a, h: code[0] === "H", w: code[1] === "H" };
+  return { a, h: code[0] === "H", w: code[1] === "H", ...(bikjang === undefined ? {} : {bikjang}) };
 }
 function topHan(a) {
   return Object.keys(a).some((i) => a[i] === "g" && +i < 27);
 }
 globalThis.BakboPosition = { decodeBoard, validation };
+
+function fromScannerFen(text) {
+  const match = /^([1-9rheakcpRHEAKCP/]+) ([bw]) - - 0 1\s*\|\s*선수:\s*([한초])\s*\|\s*승리:\s*([한초])\s*\|\s*남쪽:\s*([한초])\s*\|\s*빅장:\s*(있음|없음|적용|미적용)$/.exec(text);
+  if (!match) throw Error("스캐너에서 설정 포함 FEN 전체를 복사하세요.");
+  const rows=match[1].split("/"), h=match[2]==="b", south=match[5]==="한", a={};
+  if (h !== (match[3]==="한")) throw Error("FEN 차례와 선수 정보가 다릅니다.");
+  const map={k:"g",r:"r",h:"h",e:"E",a:"A",c:"C",p:"p",K:"k",R:"R",H:"m",E:"e",A:"a",C:"c",P:"s"};
+  if (rows.length!==10) throw Error("장기판은 10줄입니다.");
+  rows.forEach((row,y)=>{
+    let x=0;
+    for (const v of row) {
+      if (+v) x+=Number(v);
+      else {const i=y*9+x++; a[south?89-i:i]=map[v];}
+    }
+    if(x!==9)throw Error("한 줄은 9칸입니다.");
+  });
+  const err=validation(a);
+  if(err || topHan(a)===south) throw Error(err||"궁의 위치를 확인하세요.");
+  return {a,h,w:match[4]==="한",bikjang:["있음","적용"].includes(match[6])};
+}
+
 
 
 const step = 135,
@@ -284,7 +313,7 @@ function getConfig(){
  if(!/^\d{1,9}$/.test(c.num)||+c.num<1)throw Error('문제 번호를 확인하세요.');
  c.num=String(+c.num).padStart(3,'0');
  const p=decodeBoard(c.code), err=validation(p.a);if(err)throw Error(err);
- c.code=encodeBoard(p.a,p.h,p.w);
+ c.code=encodeBoard(p.a,p.h,p.w,p.bikjang);
  for(const k of ['moves','rating','t1','t2','t3'])c[k]=Number(c[k]);
  if(!Number.isInteger(c.moves)||c.moves<1||c.moves>999)throw Error('외통까지 승리하는 쪽이 두는 횟수를 입력하세요.');
  if(!Object.values(p.a).includes(c.unit)||!(p.h?'prhEACg':'sRmeack').includes(c.unit)||!c.unit)throw Error('선수 진영의 첫 기물을 선택하세요.');
@@ -378,8 +407,12 @@ $('fetch').onclick=async()=>{
  try{
  const r=await fetch('/api/position/'+Number(id),{cache:'no-store'});if(!r.ok)throw Error('문제 번호와 공개 상태를 확인하세요.');
  const data=await r.json(),p=decodeBoard(data.code),code=encodeBoard(p.a,p.h,p.w);
- const match=[local,initial].find(v=>v&&+v.num===+id&&v.code===code);
- set(match||{...initial,num:String(+id).padStart(3,'0'),code,moves:'',unit:''})
+ const match=[local,initial].find(v=>{
+   if(!v||+v.num!==+id)return false;
+   try{const x=decodeBoard(v.code);return encodeBoard(x.a,x.h,x.w)===code}catch{return false}
+ });
+ const fullCode=encodeBoard(p.a,p.h,p.w,data.bikjang!==0);
+ set(match?{...match,code:fullCode}:{...initial,num:String(+id).padStart(3,'0'),code:fullCode,moves:'',unit:''})
  }catch(e){
   const draft=saved(id);
   if(draft&&+draft.num===+id&&typeof draft.code==='string'&&draft.code){
@@ -396,7 +429,7 @@ $('json').onclick=()=>{
  if(!refresh())return;
  const c=config;
  const settings={num:c.num,rating:c.rating,first:position.h?'한':'초',winner:position.w?'한':'초',
-  moves:c.moves,piece:units[c.unit],hint1:c.t1,hint2:c.t2,ending:c.t3,duration:45,
+  bikjang:position.bikjang??true,moves:c.moves,piece:units[c.unit],hint1:c.t1,hint2:c.t2,ending:c.t3,duration:45,
   board_frame:0,board_crop:[0,362,1080,1194]};
  const a=document.createElement('a');a.download=c.num+'.json';
  a.href=URL.createObjectURL(new Blob([JSON.stringify(settings,null,2)],{type:'application/json'}));
@@ -429,7 +462,10 @@ source.onload=()=>{
  if(initial.obs){document.body.classList.add('clean');set(initial);toggle();return}
  const preview=new URLSearchParams(location.hash.slice(1));
  if(hosted&&preview.has('draft')){
-  set({...initial,num:id||'',code:preview.get('draft'),moves:'',unit:''});
+  try{
+   const x=decodeBoard(preview.get('draft'));
+   set({...initial,num:id||'',code:encodeBoard(x.a,x.h,x.w,preview.get('bikjang')!=='0'),moves:'',unit:''});
+  }catch(e){$('info').textContent=e.message}
   return
  }
  if(hosted&&id){$('num').value=id;$('fetch').click();return}

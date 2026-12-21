@@ -41,10 +41,11 @@ function validation(a) {
       return "사는 자기 궁성 안에 놓아 주세요.";
   return "";
 }
-function encodeBoard(a, h, w) {
+function encodeBoard(a, h, w, bikjang) {
   return (
     (h ? "H" : "C") +
     (w ? "H" : "C") +
+    (typeof bikjang === "boolean" ? String(Number(bikjang)) : "") +
     Object.entries(a)
       .map(([i, c]) => i.padStart(2, "0") + c)
       .join("")
@@ -53,6 +54,13 @@ function encodeBoard(a, h, w) {
 function decodeBoard(raw) {
   let code = raw.trim();
   if (/^https?:/i.test(code)) code = new URL(code).searchParams.get("p") || "";
+  // Legacy codes have 2 header characters. Extended codes carry one additional bit.
+  let bikjang;
+  if (code.includes("|")) return fromScannerFen(code);
+  if (/^[HC]{2}[01]/.test(code) && code.length % 3 === 0) {
+    bikjang = code[2] === "1";
+    code = code.slice(0,2) + code.slice(3);
+  }
   if (!/^[HC]{2}(?:[0-8][0-9][grhECApkRmecas]){2,32}$/.test(code))
     throw Error("배치 코드를 다시 확인해 주세요.");
   const a = {};
@@ -63,9 +71,29 @@ function decodeBoard(raw) {
       throw Error("기물 위치가 겹치거나 기호가 잘못됐습니다.");
     a[i] = c;
   }
-  return { a, h: code[0] === "H", w: code[1] === "H" };
+  return { a, h: code[0] === "H", w: code[1] === "H", ...(bikjang === undefined ? {} : {bikjang}) };
 }
 function topHan(a) {
   return Object.keys(a).some((i) => a[i] === "g" && +i < 27);
 }
 globalThis.BakboPosition = { decodeBoard, validation };
+
+function fromScannerFen(text) {
+  const match = /^([1-9rheakcpRHEAKCP/]+) ([bw]) - - 0 1\s*\|\s*선수:\s*([한초])\s*\|\s*승리:\s*([한초])\s*\|\s*남쪽:\s*([한초])\s*\|\s*빅장:\s*(있음|없음|적용|미적용)$/.exec(text);
+  if (!match) throw Error("스캐너에서 설정 포함 FEN 전체를 복사하세요.");
+  const rows=match[1].split("/"), h=match[2]==="b", south=match[5]==="한", a={};
+  if (h !== (match[3]==="한")) throw Error("FEN 차례와 선수 정보가 다릅니다.");
+  const map={k:"g",r:"r",h:"h",e:"E",a:"A",c:"C",p:"p",K:"k",R:"R",H:"m",E:"e",A:"a",C:"c",P:"s"};
+  if (rows.length!==10) throw Error("장기판은 10줄입니다.");
+  rows.forEach((row,y)=>{
+    let x=0;
+    for (const v of row) {
+      if (+v) x+=Number(v);
+      else {const i=y*9+x++; a[south?89-i:i]=map[v];}
+    }
+    if(x!==9)throw Error("한 줄은 9칸입니다.");
+  });
+  const err=validation(a);
+  if(err || topHan(a)===south) throw Error(err||"궁의 위치를 확인하세요.");
+  return {a,h,w:match[4]==="한",bikjang:["있음","적용"].includes(match[6])};
+}
