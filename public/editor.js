@@ -7,6 +7,54 @@ let editMove, editTap;
     original = "",
     rating = null;
   const code = () => encodeBoard(draft, firstHan, winHan);
+  // Scanner coordinates always start on Han's side, regardless of screen orientation.
+  const fenPieces = {
+    g:"k", r:"r", h:"h", E:"e", C:"c", A:"a", p:"p",
+    k:"K", R:"R", m:"H", e:"E", c:"C", a:"A", s:"P",
+  };
+  function extendedFen() {
+    const upright = topHan(draft);
+    const ranks = [];
+    for (let row = 0; row < 10; row++) {
+      let rank = "";
+      for (let col = 0; col < 9; col++) {
+        const i = row * 9 + col;
+        rank += fenPieces[draft[upright ? i : 89 - i]] ?? ".";
+      }
+      ranks.push(rank.replace(/\.+/g, (gap) => gap.length));
+    }
+    const side = (han) => han ? "한" : "초";
+    return ranks.join("/") + (firstHan ? " b" : " w") + " - - 0 1" +
+      " | 선수:" + side(firstHan) + " | 승리:" + side(winHan) +
+      " | 남쪽:" + side(!upright) + " | 빅장:" + (bikjangEnabled ? "있음" : "없음");
+  }
+  let copyTimer;
+  const copyLabel = $("copyFen").querySelector("span");
+  function resetCopy() {
+    clearTimeout(copyTimer);
+    $("copyFen").classList.remove("done");
+    copyLabel.textContent = "복사";
+  }
+  $("copyFen").onclick = async () => {
+    const fen = $("outFen").value;
+    if (!fen || $("fenRow").hidden) return;
+    try {
+      await navigator.clipboard.writeText(fen);
+      if ($("outFen").value !== fen || $("fenRow").hidden) return;
+      clearTimeout(copyTimer);
+      $("copyFen").classList.add("done");
+      copyLabel.textContent = "✓ 복사 완료";
+      copyTimer = setTimeout(resetCopy, 1600);
+    } catch {
+      prompt("전체 FEN을 복사하세요.", fen);
+    }
+  };
+  $("inCode").onfocus = () => $("inCode").select();
+  $("inCode").oninput = () => {
+    resetCopy();
+    $("fenRow").hidden = !$("outFen").value ||
+      $("inCode").value.trim() !== encodeBoard(draft, firstHan, winHan, bikjangEnabled);
+  };
   const snapshot = () =>
     code() + ":" + Number(bikjangEnabled) + ":" + (rating ?? "");
   const notify = (m) => ($("result").textContent = m);
@@ -98,6 +146,10 @@ let editMove, editTap;
   }
   function refresh() {
     const invalid = validation(draft);
+    resetCopy();
+    $("inCode").value = invalid ? "" : encodeBoard(draft, firstHan, winHan, bikjangEnabled);
+    $("outFen").value = $("outFen").title = invalid ? "" : extendedFen();
+    $("fenRow").hidden = !!invalid;
     $("save").disabled = $("saveAs").disabled = !!invalid;
     const team = (han) => (han ? "漢" : "楚");
     const values = [
@@ -150,7 +202,6 @@ let editMove, editTap;
       if (x.bikjang === undefined)
         notify("기존 코드입니다. 현재 빅장 설정을 유지했습니다.");
 
-      $("inCode").value = "";
     } catch (e) {
       notify(e.message);
     }
@@ -171,7 +222,6 @@ let editMove, editTap;
         return;
     } else if (!discard()) return;
     const x = r ? decodeBoard(r.code) : { a: {}, h: true, w: true };
-    $("inCode").value = "";
     $("numberField").value = "";
     if ($("catalog").open) $("catalog").close();
     row = r;

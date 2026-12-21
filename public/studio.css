@@ -197,9 +197,48 @@ input,
   font: inherit;
   padding: 0 10px;
 }
-#outLink {
+#inCode, #outLink {
   font: 14px Arial;
 }
+#inCode { letter-spacing: -.3px; }
+#fenRow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  padding: 4px 4px 4px 11px;
+  background: white;
+  border: 1px solid #d6c6ae;
+  border-radius: 9px;
+}
+#fenRow b {
+  padding-right: 9px;
+  border-right: 1px solid #ded5c5;
+  color: #17533f;
+  font: bold 16px Arial;
+}
+#outFen {
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font: 15px Arial;
+  user-select: all;
+}
+#copyFen {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 13px;
+  height: 37px;
+  border: 0;
+  border-radius: 8px;
+  background: #15533f;
+  color: white;
+  font-size: 15px;
+}
+#copyFen.done svg { display: none; }
 button {
   white-space: nowrap;
 }

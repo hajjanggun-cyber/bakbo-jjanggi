@@ -14,7 +14,7 @@
       href="/favicon-admin.svg?v=m1"
     />
     <link rel="stylesheet" href="style.css?v=20261221a" />
-    <link rel="stylesheet" href="studio.css?v=managerRating1" />
+    <link rel="stylesheet" href="studio.css?v=managerFen1" />
   </head>
   <body data-studio class="editing">
     <form id="loginPane" hidden>
@@ -97,6 +97,17 @@
               spellcheck="false"
             /><button id="apply" class="dark">적용</button>
           </div>
+          <div id="fenRow" hidden>
+            <b>FEN</b>
+            <output id="outFen" aria-label="확장 FEN"></output>
+            <button id="copyFen" type="button" aria-label="전체 FEN 복사">
+              <svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
+                <rect x="8" y="8" width="13" height="14" rx="2"/>
+                <path d="M15 5V4a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h1"/>
+              </svg>
+              <span aria-live="polite">복사</span>
+            </button>
+          </div>
           <div class="stats" role="status">
             <div>남쪽 궁<strong></strong></div>
             <div>선수<strong></strong></div>
@@ -151,6 +162,6 @@
     <script src="controls.js?v=20261221a"></script>
     <script src="position.js?v=20261221rules1"></script>
     <script src="setup.js?v=20261221a"></script>
-    <script src="boot.js?v=managerRating1"></script>
+    <script src="boot.js?v=managerFen1"></script>
   </body>
 </html>
