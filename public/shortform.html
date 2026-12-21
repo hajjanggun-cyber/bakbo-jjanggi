@@ -3,9 +3,9 @@
 <title>박보장기 숏폼</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#101f1d;color:#fffdf2;font:16px/1.5 "Malgun Gothic",sans-serif}
-main{min-height:100vh;display:flex;align-items:center;justify-content:center;gap:clamp(20px,4vw,80px)}
+main{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center}
 canvas{display:block;width:min(100vw,calc(56.25vh - 18px),49vw);height:auto;box-shadow:0 12px 45px #0004}
-aside{width:min(430px,45vw);padding:24px 14px}header,.row{display:flex;gap:10px;align-items:center}header{justify-content:space-between}
+aside{width:min(430px,100%);padding:24px 14px}header,.row{display:flex;gap:10px;align-items:center}header{justify-content:space-between}
 h1{font-size:23px;margin:0}small,p,label{color:#b9cdc6;font-size:14px}p{margin:8px 0 16px}
 fieldset{border:0;margin:0;padding:0;min-width:0}label{display:block;flex:1}input,button,select{font:inherit;font-weight:600;padding:10px;border:1px solid #47635d;border-radius:9px;background:#233d38;color:inherit;min-width:0}
 input,select{width:100%;margin:5px 0 12px;color:white;font-size:16px;background:#172e2a}
@@ -16,25 +16,82 @@ output{color:#ffe58e;font-size:24px;font-weight:700;font-variant-numeric:tabular
 #seek{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:12px 0}#seek button{padding:9px 0;font-size:14px}#seek small{display:block;color:#ffe58e}
 #info{color:#ffdf8a;min-height:22px}#fetch{white-space:nowrap}
 .clean main{height:100vh;min-height:0;background:#101f1d;overflow:hidden;cursor:none}.clean aside,[hidden]{display:none!important}.clean canvas{width:min(100vw,56.25vh);box-shadow:none}
+/* Reserve matching space to the left so the editor never shifts the frame. */
+@media (min-width:calc(56.25vh + 800px)), (min-width:1600px){
+ body:not(.clean) main{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr)}
+ canvas{grid-column:2}
+ aside{grid-column:3;justify-self:center;width:min(430px,100% - 12px);max-height:100vh;overflow-y:auto}
+}
 @media(max-width:730px){main{flex-direction:column;gap:0;padding:0}canvas{width:min(100vw,36vh)}aside{width:min(100%,460px);padding:14px}h1{font-size:20px}}
+#screen{position:relative;grid-column:2}
+#live{position:absolute;left:1.48148148%;top:16.09375%;width:97.037037%;height:60.36458333%;border:0}
+aside{font-family:"Noto Sans CJK KR","Malgun Gothic",sans-serif;letter-spacing:-.4px}
+.modes{border-bottom:1px solid #456058;margin:16px 0}
+.modes button{flex:1;background:none;border:0;border-radius:0;color:#acc2bc}
+.modes button[aria-pressed=true]{color:#ffe393;border-bottom:3px solid #ffe393}
+.lookup{align-items:end;margin-bottom:18px}
+.lookup input,#voice{margin-bottom:0}
+.panel{background:#192f2b;padding:16px;border:1px solid #304c45;border-radius:14px;margin:0 0 16px}
+.panel header{margin-bottom:12px}
+.panel span,summary span{color:#bdd2ca;font-size:14px}
+progress{display:block;appearance:none;width:100%;height:6px;accent-color:#ffdd81;border:0;border-radius:5px;overflow:hidden}
+progress::-webkit-progress-bar{background:#345049}
+progress::-webkit-progress-value{background:#ffdd81}
+#seek{margin-bottom:0}
+#seek button{background:none;border:none;color:#acc2bc}
+#seek button.active{background:#345a4d;color:#fff6d8}
+summary{cursor:pointer;padding:10px 0;color:#bdd2ca}
+summary span{float:right}
+#storage summary{font-size:13px;text-align:center;color:#a5bfb7}
+#info{margin:6px 0}
+#info:empty{display:none}
+.actions{margin:12px 0}
+.actions button,#solvePanel button,#voice,#storage .row button{flex:1;white-space:nowrap}
+.actions #run{flex:1.55}
+#voice{margin:0}
+.full{width:100%}
+#save{background:none}
+#solvePanel .full{margin:12px 0}
+#solvePanel header b{color:#ffe393}
+.solving #hide{background:#ffe393;color:#142c26}
+.solving #screen{cursor:auto}
+@media(max-width:420px){aside button{font-size:14px;padding:9px 6px}}
+.pick{display:block;position:relative}
+#unitArt{position:absolute;width:36px;height:36px;left:8px;top:50%;transform:translateY(-50%);box-shadow:none;pointer-events:none}
+#unitArt:not([hidden])+select{padding-left:50px}
 </style></head><body>
-<main><canvas width="1080" height="1920" id="frame" aria-label="박보장기 숏폼 촬영 화면"></canvas>
+<main><div id="screen"><canvas width="1080" height="1920" id="frame" aria-label="박보장기 숏폼 촬영 화면"></canvas><iframe id="live" title="풀이 장기판" hidden></iframe></div>
 <aside>
 <header><h1>박보장기 숏폼</h1><output id="clock">00:00</output></header>
-<p>1080 × 1920　·　45초　·　힌트 2개</p>
+<div class="row modes"><button id="quiz" aria-pressed="true">문제 출제</button><button id="solve" aria-pressed="false">문제 풀이</button></div>
 <fieldset id="settings">
-<div class="row"><label>문제 번호<input id="num" type="text" inputmode="numeric" maxlength="9"></label><button id="fetch" hidden>문제 열기</button><label>난이도<select id="rating"><option value="1">★☆☆☆☆</option><option value="2">★★☆☆☆</option><option value="3">★★★☆☆</option><option value="4">★★★★☆</option><option value="5">★★★★★</option></select></label></div>
-<label>배치코드 · 스캐너에서 복사<input id="code" autocomplete="off" spellcheck="false"></label>
-<div class="row"><label>승리하는 쪽의 착수 횟수<input id="moves" type="number" min="1" max="999"></label><label>첫 기물<select id="unit"></select></label></div>
-<div class="row"><label>HINT1 (초)<input id="t1" type="number" min="1" max="42"></label><label>HINT2 (초)<input id="t2" type="number" min="2" max="43"></label><label>마무리 (초)<input id="t3" type="number" min="3" max="44"></label></div>
+<div class="row lookup"><label>문제 번호<input id="num" type="text" inputmode="numeric" maxlength="9"></label><button id="fetch">문제 열기</button></div>
+<input type="hidden" id="code"><input type="hidden" id="rating">
+<section id="quizPanel">
+<div class="panel">
+<header><b>진행 순서</b><span id="duration">00:00 / 00:45</span></header>
+<progress id="progress" max="45" value="0"></progress>
+<div id="seek"></div>
+</div>
+<div class="row"><label id="moveLabel"><span>외통까지 착수 횟수</span><input id="moves" type="number" min="1" max="999"></label><label>첫 기물<span class="pick"><canvas id="unitArt" width="96" height="96" hidden></canvas><select id="unit"></select></span></label></div>
+<details><summary>시간 설정 <span id="times"></span></summary>
+<div class="row"><label>힌트 1 (초)<input id="t1" type="number" min="1" max="42"></label><label>힌트 2 (초)<input id="t2" type="number" min="1" max="44"></label><label>마무리 (초)<input id="t3" type="number" min="1" max="44"></label></div></details>
+</section>
+<section id="solvePanel" hidden>
+<div class="panel">
+<header><b id="turnText"></b><span id="countText"></span></header>
+<div class="row"><button data-move="first">최초</button><button data-move="prev">← 이전</button><button data-move="next">다음 →</button></div>
+<button class="full" data-move="pass">한 수 쉬기</button>
+<div class="row"><button id="audio" aria-pressed="true">소리 켜짐</button><select id="voice" aria-label="음성"><option value="male">남성 음성</option><option value="female">여성 음성</option></select></div>
+</div>
+</section>
 </fieldset>
 <div id="info" role="status"></div>
-<div id="seek"></div>
-<div class="row"><button id="run">시작 (Space)</button><button id="reset">처음 (R)</button><button id="hide">촬영 화면 (H)</button></div>
-<hr>
-<div class="row"><button id="save">문제 저장</button><button id="json">편집 설정 저장</button><button id="export">OBS용 저장</button></div>
-<p>편집 설정 저장은 OBS 원본에 적용할 JSON을 만듭니다. H로 조작부를 숨기고 스페이스바로 시작·일시정지하세요. OBS 녹화는 별도로 시작하세요.</p>
-<small>OBS용 파일은 브라우저 소스에 1080 × 1920으로 추가하세요. 파일을 불러오거나 새로고침하면 자동으로 시작합니다.</small>
+<div class="row actions"><button id="run">시작</button><button id="reset">처음</button><button id="hide">촬영 화면</button></div>
+<div id="storage">
+<button id="save" class="full">숏폼 설정 저장</button>
+<details><summary>파일 내보내기</summary><div class="row"><button id="json">편집 설정 저장</button><button id="export">OBS용 저장</button></div></details>
+</div>
 </aside></main>
 <script id="initial" type="application/json">{"num":"002","code":"HH03k04c09p10p11p12c67g76C85C","moves":7,"unit":"p","rating":3,"t1":25,"t2":30,"t3":35}</script>
 <script>
@@ -163,6 +220,25 @@ const pieces = {
   C: [234, 328, 80],
   c: [236, 859, 80],
 };
+  function oct(ctx,x, y, w) {
+    ctx.beginPath();
+    for (let j = 0; j < 8; j++) {
+      let t = ((j + 0.5) * Math.PI) / 4;
+      ctx.lineTo(x + w * 0.54 * Math.cos(t), y + w * 0.54 * Math.sin(t));
+    }
+    ctx.closePath();
+  }
+
+// One sprite and one clipping path for board pieces and the first-move hint.
+function drawPiece(context, code, x, y, size=pieces[code][2]){
+  const [u,v,w]=pieces[code];
+  context.save();
+  context.shadowColor='transparent';
+  oct(context,x,y,size);
+  context.clip();
+  context.drawImage(source,u-w/2,v-w/2,w,w,x-size/2,y-size/2,size,size);
+  context.restore();
+}
 function paint(a, canvas) {
   if (!source.naturalWidth) return;
   canvas.width = W;
@@ -171,14 +247,6 @@ function paint(a, canvas) {
   ctx.drawImage(source, 0, 0, W, 46, 0, 0, W, 46);
   ctx.drawImage(source, 0, 46, W, 1101, 0, 46, W, H - 92);
   ctx.drawImage(source, 0, 1147, W, 46, 0, H - 46, W, 46);
-  function oct(x, y, w) {
-    ctx.beginPath();
-    for (let j = 0; j < 8; j++) {
-      let t = ((j + 0.5) * Math.PI) / 4;
-      ctx.lineTo(x + w * 0.54 * Math.cos(t), y + w * 0.54 * Math.sin(t));
-    }
-    ctx.closePath();
-  }
   {
     ctx.save();
     ctx.beginPath();
@@ -233,31 +301,7 @@ function paint(a, canvas) {
     ctx.stroke();
     ctx.restore();
   }
-  for (let key in a) {
-    let c = a[key],
-      x = xs[X(key)],
-      y = ys[Y(key)],
-      [u, v, w] = pieces[c];
-    let size = w;
-    {
-      ctx.save();
-      oct(x, y, size);
-      ctx.clip();
-      ctx.drawImage(
-        source,
-        u - w / 2,
-        v - w / 2,
-        w,
-        w,
-        x - size / 2,
-        y - size / 2,
-        size,
-        size,
-      );
-      ctx.restore();
-    }
-
-  }
+  for(const [key,c] of Object.entries(a))drawPiece(ctx,c,xs[X(key)],ys[Y(key)]);
 }
 
 const $=id=>document.getElementById(id), screenCanvas=$('frame'),ctx=screenCanvas.getContext('2d');
@@ -282,36 +326,38 @@ function seal(x,y,r,g,color){
 }
 function caption(parts,y,size){
  ctx.font='bold '+size+'px "Noto Sans CJK KR","Malgun Gothic",sans-serif';
- const widths=parts.map(p=>p[2]?104:ctx.measureText(p[0]).width);
+ const widths=parts.map(p=>p[2]?130:ctx.measureText(p[0]).width);
  let x=(1080-widths.reduce((a,b)=>a+b,0))/2;
- parts.forEach(([v,c,badge],i)=>{const center=x+widths[i]/2;if(badge)seal(center,y,43,v,c);else text(center,y,size,v,c);x+=widths[i]})
+ parts.forEach(([v,c,badge],i)=>{const center=x+widths[i]/2;if(badge)drawPiece(ctx,v,center,y,94);else text(center,y,size,v,c);x+=widths[i]})
 }
 function stageAt(s,c){return s<c.t1?0:s<c.t2?1:s<c.t3?2:3}
-function render(stage){
+function render(stage,turn=''){
  const c=config, a=position;
  ctx.save();ctx.fillStyle='#829E96';ctx.fillRect(0,0,1080,1920);
  ctx.shadowColor='#132e2877';ctx.shadowBlur=7;ctx.shadowOffsetY=5;ctx.lineJoin='round';
  ctx.drawImage(board,16,309,1048,1159);
- let num=c.num?'제'+c.num+'회':'',shift=(c.num.length-3)*13;
+ let num=c.num?'제'+c.num+'문':'',shift=(c.num.length-3)*13;
  seal(331-shift,130,46,'將',pine);text(496-shift,130,57,'박보장기');text(711+shift,131,46,num,gold);
  for(let i=0;i<5;i++)polygon(121+i*67,236,29,10,i<c.rating?'#ffda62':'#526f67',i<c.rating?'#ffda62':'#f3f6ed',4);
  seal(590,236,40,a.h?'漢':'楚',a.h?han:cho);text(690,236,48,'선수');text(765,236,47,'/');seal(833,236,40,a.w?'漢':'楚',a.w?han:cho);text(933,236,48,'승리');
- if(stage===1||stage===2){
-  ctx.beginPath();ctx.arc(465,1561,41,Math.PI/2,Math.PI*1.5);ctx.arc(615,1561,41,-Math.PI/2,Math.PI/2);ctx.closePath();
-  ctx.fillStyle=pine;ctx.fill();ctx.strokeStyle=gold;ctx.lineWidth=2;ctx.stroke();
-  text(540,1562,47,'HINT'+stage,gold);
-  if(stage===1)caption([[a.w?'한의 ':'초의 '],[c.moves+'번째 수',gold],['에 외통']],1656,62);
-  else caption([['첫 기물은 '],[glyphs[c.unit],a.h?han:cho,true],[units[c.unit],gold],['입니다']],1656,62)
- }else if(stage===3){
-  caption([['직접 놓아보기',gold],['는 댓글에서']],1551,56);
-  caption([['정답과 해설은 '],['관련 영상',gold],['에서']],1638,54)
- }
+ ctx.shadowColor='transparent';
+ ctx.beginPath();ctx.roundRect(65,1494,950,192,22);
+ ctx.fillStyle='#1f4037';ctx.fill();ctx.strokeStyle='#e8d596';ctx.lineWidth=2;ctx.stroke();
+ const side=a.w?'한':'초';
+ text(540,1544,42,solving?'문제 풀이':['도전','힌트 1','힌트 2','마무리'][stage],gold);
+ if(solving)text(540,1623,56,turn||'첫 수를 놓아 보세요');
+ else if(stage===0)caption([['어떤 수로 '],['외통',gold],['을 낼까요?']],1623,58);
+ else if(stage===1)caption([[side+'의 '],[c.moves+'번째 수',gold],['에 외통']],1623,60);
+ else if(stage===2)caption([['첫 기물은 '],[c.unit,null,true],[units[c.unit],gold],['입니다']],1623,58);
+ else caption([['정답과 해설은 '],['관련 영상',gold],['에서']],1623,54);
  ctx.restore()
 }
 function getConfig(){
  const c=Object.fromEntries(keys.map(k=>[k,$(k).value.trim()]));
- if(!/^\d{1,9}$/.test(c.num)||+c.num<1)throw Error('문제 번호를 확인하세요.');
- c.num=String(+c.num).padStart(3,'0');
+ if(+c.num!==+opened)throw Error('문제 열기를 먼저 눌러 주세요.');
+ if(!c.num && !opened && location.hash.startsWith('#draft='))c.num='';
+ else if(!/^\d{1,9}$/.test(c.num)||+c.num<1)throw Error('문제 번호를 확인하세요.');
+ if(c.num)c.num=String(+c.num).padStart(3,'0');
  const p=decodeBoard(c.code), err=validation(p.a);if(err)throw Error(err);
  c.code=encodeBoard(p.a,p.h,p.w,p.bikjang);
  for(const k of ['moves','rating','t1','t2','t3'])c[k]=Number(c[k]);
@@ -324,30 +370,116 @@ function unitsForBoard(unit){
  $('unit').replaceChildren(new Option('선택',''));
  try{
  const p=decodeBoard($('code').value);
- for(const k of (p.h?'pCrhEAg':'scRmeak'))if(Object.values(p.a).includes(k))$('unit').add(new Option(units[k]+' ('+glyphs[k]+')',k))
+ for(const k of (p.h?'pCrhEAg':'scRmeak'))if(Object.values(p.a).includes(k))$('unit').add(new Option(units[k],k))
  }catch{}
  $('unit').value=unit||''
 }
+let loading=false,solving=false,observer,unmuted=true,opened='';
+function progress(){
+ const stamp='00:'+String(Math.floor(elapsed)).padStart(2,'0');
+ $('clock').textContent=solving?'자유 풀이':stamp;
+ $('duration').textContent=stamp+' / 00:45';
+ $('progress').value=elapsed;
+ $('times').textContent=['t1','t2','t3'].map(id=>$(id).value).join(' · ')+'초';
+}
+function applyAudio(){
+ $('live').contentWindow?.setAudio?.(unmuted,$('voice').value);
+}
+$('audio').onclick=()=>{
+ unmuted=!unmuted;
+ $('audio').textContent=unmuted?'소리 켜짐':'소리 꺼짐';
+ $('audio').setAttribute('aria-pressed',String(unmuted));
+ applyAudio();
+};
+$('voice').onchange=applyAudio;
+const moveButtons=[...document.querySelectorAll('[data-move]')];
+function solveMode(on){
+ if(on&&(!position||!config||!$('code').value))return;
+ pause();
+ observer?.disconnect();
+ solving=on;
+ document.body.classList.toggle('solving',on);
+ $('quiz').setAttribute('aria-pressed',String(!on));
+ $('solve').setAttribute('aria-pressed',String(on));
+ for(const id of ['quizPanel','storage','run','reset'])$(id).hidden=on;
+ $('solvePanel').hidden=!on;
+ // Start a new board even when only the draft fragment changes.
+ const previous=$('live');
+ previous.onload=null;
+ const frame=document.createElement('iframe');
+ frame.id='live';
+ frame.title='풀이 장기판';
+ frame.hidden=true;
+ progress();
+ if(!on){previous.replaceWith(frame);refresh();return}
+ $('info').textContent='장기판을 불러오는 중입니다…';
+ $('turnText').textContent=$('countText').textContent='';
+ for(const button of moveButtons)button.disabled=true;
+ render(0);
+ frame.onload=()=>{
+   const win=frame.contentWindow, doc=frame.contentDocument;
+   if(!solving||win.location.href==='about:blank')return;
+   if(!win.canPass||!doc.getElementById('board')?.firstChild){
+     $('info').textContent='풀이 장기판을 열지 못했습니다.';return;
+   }
+   function update(){
+     const turn=doc.getElementById('turn').getAttribute('aria-label');
+     $('turnText').textContent=turn;
+     $('countText').textContent=doc.getElementById('count').textContent;
+     $('info').textContent=doc.getElementById('help').textContent;
+     for(const button of moveButtons){
+       const target=doc.getElementById(button.dataset.move);
+       button.disabled=target.disabled||(target.id==='pass'&&!win.canPass());
+       button.onclick=()=>target.click();
+     }
+     render(0,turn);
+   }
+   observer=new MutationObserver(update);
+   observer.observe(doc.getElementById('stage'),{subtree:true,childList:true,characterData:true});
+   doc.addEventListener('keydown',e=>{
+     if(e.code==='KeyH'||(e.code==='Escape'&&document.body.classList.contains('clean')))clean();
+   });
+   applyAudio();update();frame.hidden=false;
+ };
+ const hash=new URLSearchParams({draft:$('code').value,bikjang:position.bikjang===false?'0':'1'});
+ frame.src='shortboard.html#'+hash;
+ previous.replaceWith(frame);
+}
+$('quiz').onclick=()=>{if(solving)solveMode(false)};
+$('solve').onclick=()=>{if(!solving)solveMode(true)};
+$('num').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();$('fetch').click()}};
+
 function showTime(){
- const seconds=Math.floor(elapsed),stage=stageAt(elapsed,config);
- $('clock').textContent='00:'+String(seconds).padStart(2,'0');
+ const stage=stageAt(elapsed,config);
+ progress();
  if(stage!==lastStage){render(stage);lastStage=stage;
  Array.from($('seek').children).forEach((b,i)=>b.classList.toggle('active',i===stage))}
 }
 function pause(){
  running=false;clearInterval(handle);$('settings').disabled=false;
- $('run').textContent=elapsed===0?'시작 (Space)':elapsed>=45?'다시 시작':'이어서 재생'
+ $('run').textContent=elapsed===0?'▶ 시작':elapsed>=45?'다시 시작':'▶ 이어서'
 }
 function jump(t){elapsed=t;pause();showTime()}
 function refresh(){
- pause();$('info').textContent='';
+ pause();progress();
+ $('solve').disabled=true;
+ $('seek').replaceChildren();
+ position=null;
+ const icon=$('unitArt'),unit=$('unit').value;
+ icon.hidden=!unit;
+ if(unit){
+   const pen=icon.getContext('2d');
+   pen.clearRect(0,0,96,96);
+   drawPiece(pen,unit,48,48,96);
+ }
+ $('info').textContent='';
  try{
  [config,position]=getConfig();
+ $('solve').disabled=false;
  if(!source.naturalWidth)throw Error('장기판을 불러오는 중입니다.');
  if(lastCode!==config.code){paint(position.a,board);lastCode=config.code}
- $('seek').replaceChildren();
  [0,config.t1,config.t2,config.t3].forEach((s,i)=>{
- const b=document.createElement('button');b.textContent=['처음','HINT1','HINT2','마무리'][i];
+ const b=document.createElement('button');b.textContent=['도전','힌트 1','힌트 2','마무리'][i];
  const sm=document.createElement('small');sm.textContent=s+'초';b.append(sm);b.onclick=()=>jump(s);$('seek').append(b)
  });
  lastStage=-1;showTime();$('run').disabled=false;return true
@@ -356,8 +488,8 @@ function refresh(){
   lastStage=-1;
   try{
    const draft=decodeBoard($('code').value);
-   if(source.naturalWidth&&!validation(draft.a)&&(/^\d{1,9}$/.test($('num').value)||(!$('num').value&&location.hash.startsWith('#draft=')))){
-    position=draft;config={num:$('num').value?String(+$('num').value).padStart(3,'0'):'',rating:+$('rating').value};
+   if(source.naturalWidth&&!validation(draft.a)){
+    $('solve').disabled=false;position=draft;config={num:opened?String(+opened).padStart(3,'0'):'',rating:+$('rating').value};
     paint(position.a,board);lastCode='';render(0)
    }
   }catch{}
@@ -365,13 +497,22 @@ function refresh(){
  }
 }
 function set(c){
+ const resume=solving;
+ if(solving)solveMode(false);
+ opened=c.num;
+ $('save').disabled=!opened;
+ $('json').disabled=!opened;
+ $('export').disabled=!opened;
  elapsed=0;for(const k of keys)if(k!=='unit')$(k).value=c[k]??'';
- unitsForBoard(c.unit);refresh()
+ unitsForBoard(c.unit);refresh();
+ $('moveLabel').firstChild.textContent=position?(position.w?'한':'초')+'의 몇 번째 수에 외통?':'외통까지 착수 횟수';
+ if(resume&&position)solveMode(true);
 }
 function tick(){
  elapsed=Math.min(45,(performance.now()-origin)/1000);showTime();if(elapsed>=45)pause()
 }
 function toggle(){
+ if(solving||loading)return;
  if(running){tick();pause();return}
  if(elapsed>=45)elapsed=0;
  if(!refresh())return;
@@ -381,7 +522,8 @@ function toggle(){
 function clean(){document.body.classList.toggle('clean');document.activeElement.blur()}
 $('run').onclick=toggle;$('reset').onclick=()=>{elapsed=0;refresh()};$('hide').onclick=clean;
 $('settings').oninput=e=>{
- elapsed=0;if(e.target.id==='code'){unitsForBoard('');$('moves').value=''}
+ if(solving||e.target.id==='num')return;
+ elapsed=0;
  refresh()
 };
 function key(id){return 'bakbo-short-1-'+Number(id)}
@@ -400,10 +542,10 @@ $('fetch').onclick=async()=>{
  const local=saved(id);
  if(!hosted){
   if(local||+id===+initial.num)set(local||initial);
-  else {set({...initial,num:id,code:'',moves:'',unit:''}); $('info').textContent='저장된 문제가 없어요. 새 배치코드를 붙여 넣으세요.'}
+  else {set({...initial,num:id,code:'',moves:'',unit:''}); $('info').textContent='이 브라우저에 저장된 문제가 없습니다.'}
   return
  }
- pause();$('settings').disabled=true;$('run').disabled=true;$('info').textContent='불러오는 중…';
+ loading=true;pause();$('settings').disabled=true;$('solve').disabled=$('quiz').disabled=true;$('run').disabled=true;$('info').textContent='불러오는 중…';
  try{
  const r=await fetch('/api/position/'+Number(id),{cache:'no-store'});if(!r.ok)throw Error('문제 번호와 공개 상태를 확인하세요.');
  const data=await r.json(),p=decodeBoard(data.code),code=encodeBoard(p.a,p.h,p.w);
@@ -421,10 +563,10 @@ $('fetch').onclick=async()=>{
    $('info').textContent='서버에서 열 수 없어 이 브라우저의 '+draft.num+'번 임시저장본을 불러왔어요. '+$('info').textContent
   }else{
    set({...initial,num:id,code:'',moves:'',unit:''});
-   $('info').textContent=e.message+' 배치코드를 직접 입력해도 됩니다.'
+   $('info').textContent=e.message
   }
  }
- finally{$('settings').disabled=false}
+ finally{loading=false;$('settings').disabled=false;$('quiz').disabled=false;$('solve').disabled=!position}
 };
 $('json').onclick=()=>{
  if(!refresh())return;
@@ -452,13 +594,15 @@ $('export').onclick=()=>{
 };
 document.addEventListener('keydown',e=>{
  if(e.repeat||e.ctrlKey||e.metaKey||e.altKey||/INPUT|SELECT|TEXTAREA/.test(e.target.tagName))return;
- if(e.code==='Space'){e.preventDefault();if(!$('run').disabled)toggle()}
- if(e.code==='KeyR')$('reset').click();
+ if(solving&&['Home','ArrowLeft','ArrowRight'].includes(e.code)){moveButtons[['Home','ArrowLeft','ArrowRight'].indexOf(e.code)].click();return}
+ if(!solving&&e.code==='Space'){e.preventDefault();if(!$('run').disabled)toggle()}
+ if(!solving&&e.code==='KeyR')$('reset').click();
  if(e.code==='KeyH'||(e.code==='Escape'&&document.body.classList.contains('clean')))clean()
 });
 document.addEventListener('change',e=>{if(e.target.matches('input,select'))e.target.blur()});
 source.onload=()=>{
  const params=new URLSearchParams(location.search);
+ if(!hosted)$('solve').hidden=true;
  let id=params.get('id');
  if(initial.obs){document.body.classList.add('clean');set(initial);toggle();return}
  const preview=new URLSearchParams(location.hash.slice(1));

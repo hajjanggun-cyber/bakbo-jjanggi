@@ -106,7 +106,7 @@ button:focus-visible{outline:3px solid #ffe593;outline-offset:-3px}
     if(get("stage").hidden)return;
     loaded.disconnect();
     if (given.rating >= 1 && given.rating <= 5) setRating(given.rating);
-    get("episode").textContent=activeId?"제"+activeId+"회":"";
+    get("episode").textContent=activeId?"제"+activeId+"문":"";
     form.elements.namedItem("id").value=activeId;
     for(const [id,han] of [["firstBadge",firstHan],["winBadge",winHan]]){
       get(id).textContent=han?"漢":"楚";

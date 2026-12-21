@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<title>숏폼 풀이 장기판</title>
+<style>
+  html,body,#stage,#board {margin:0;width:100%;height:100%;overflow:hidden}
+  #stage > :not(#board) {display:none}
+  #board {position:relative}
+  #board,#board button {touch-action:none;user-select:none;-webkit-tap-highlight-color:transparent}
+  canvas {position:absolute;pointer-events:none;width:100%;height:100%}
+  button {position:absolute;padding:0;background:none;border:0;cursor:pointer}
+  button:focus-visible {outline:2px solid #2769c2}
+</style>
+<body data-play data-call-gain="0.05" data-effect-gain="0.05">
+<main id="stage"></main>
+<script src="controls.js?v=20261221a"></script>
+<script src="position.js?v=20261221rules1"></script>
+<script src="setup.js?v=20261221a"></script>
+<script>
+  const preview = new URLSearchParams(location.hash.slice(1));
+  given = decodeBoard(preview.get("draft") || "");
+  if(validation(given.a)) throw Error("배치를 확인하세요.");
+  given.bikjang = preview.get("bikjang") !== "0";
+  firstHan = given.h;
+  winHan = given.w;
+  hanTop = topHan(given.a);
+</script>
+<script src="game.js?v=20261221rules1"></script>
+<script>
+  // The controls belong to this isolated board. Only the shortform parent uses this bridge.
+  window.setAudio = (enabled, gender) => {
+    stopSound();
+    voice = gender === "female" ? "female" : "male";
+    window.sound = enabled ? originalSound : stopSound;
+  };
+  const originalSound = sound;
+  window.canPass = () => !ended && !check(states[n].a, hanTurn());
+</script>
+</body></html>
