@@ -309,7 +309,7 @@ for(let b of document.querySelectorAll('.option')) b.onclick=()=>{
 el("complete").onclick=()=>{
  if(validation(board))return;
  orient();
- drawPreview();
+ render();
  el("code").value=encodeBoard(board,el("first").value==="H",el("win").value==="H",bikjang);
  const fen=gulbiFen(board,el("first").value==="H");
  const starter=el("first").value==="H"?"한":"초";
