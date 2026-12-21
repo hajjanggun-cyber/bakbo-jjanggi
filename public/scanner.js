@@ -30,7 +30,7 @@ let copyTimer, copyVersion=0;
 function resetCopy(){
   copyVersion++;
   clearTimeout(copyTimer);
-  for(const id of ["copy","copyFen","copyRaw"]){
+  for(const id of ["copy","copyFen"]){
     const button=el(id);
     if(button.classList.contains("copied")){
       button.classList.remove("copied");
@@ -259,7 +259,6 @@ for(const btn of document.querySelectorAll("[data-rule]"))btn.onclick=()=>{
 };
 function render(){
  for(const btn of document.querySelectorAll("[data-rule]"))btn.setAttribute("aria-pressed",String((btn.dataset.rule==="1")===bikjang));
- el("rawFen").value="";
   orient();drawPreview();
   resetCopy();
   cells.forEach((b,i)=>{
@@ -271,7 +270,7 @@ function render(){
   const err=validation(board);
   el("codeStatus").hidden=true;
   el("codeStatus").textContent="";
-  el("result").hidden=true;el("plain").open=false;
+  el("result").hidden=true;
   el("code").value=el("fen").value=el("status").textContent="";
   el("copy").disabled=el("copyFen").disabled=true;
   el("notice").textContent=Object.keys(board).length?err:"";
@@ -303,16 +302,15 @@ for(let b of document.querySelectorAll('.option')) b.onclick=()=>{
 el("complete").onclick=()=>{
  if(validation(board))return;
  el("code").value=encodeBoard(board,el("first").value==="H",el("win").value==="H",bikjang);
- el("rawFen").value=gulbiFen(board,el("first").value==="H");
+ const fen=gulbiFen(board,el("first").value==="H");
  const starter=el("first").value==="H"?"한":"초";
- el("fen").value=el("rawFen").value.replace(/ 0 1$/, " - - 0 1")+" | 선수:"+starter+" | 승리:"+(el("win").value==="H"?"한":"초")+" | 남쪽:"+(topHan(board)?"초":"한")+" | 빅장:"+(bikjang?"있음":"없음");
- el("summary").textContent=(el("first").value==="H"?"한":"초")+" 선수 · "+(el("win").value==="H"?"한":"초")+" 승리 · 빅장 "+(bikjang?"적용":"미적용");
+ el("fen").value=fen.replace(/ 0 1$/, " - - 0 1")+" | 선수:"+starter+" | 승리:"+(el("win").value==="H"?"한":"초")+" | 남쪽:"+(topHan(board)?"초":"한")+" | 빅장:"+(bikjang?"있음":"없음");
  el("copy").disabled=el("copyFen").disabled=el("result").hidden=false;
  el("result").scrollIntoView({block:"nearest",behavior:"smooth"})
 };
 function paper(on){
  el("paper").hidden=!on;canvas.hidden=on;el("compare").textContent=on?"원본 사진 보기":"같은 말로 보기";
- info(on?"처음 인식한 기물을 표시합니다. 정확한 판독은 원본 사진과 대조하세요.":"원본 사진과 오른쪽 배치를 대조하세요. 위치가 어긋나면 판 모서리를 지정하세요.")
+ info("");
 }
 el("compare").onclick=()=>{corners=null;canvas.style.cursor="";ctx.putImageData(im,0,0);paper(el("paper").hidden);drawPreview()};
 function showCopyMessage(field,message){
@@ -342,8 +340,7 @@ async function copyField(button,field,message){
   copyTimer=setTimeout(resetCopy,1600);
 }
 el("copy").onclick=e=>copyField(e.currentTarget,el("code"),"관리자(Admin) 페이지에 배치 코드를 붙여넣고 ‘적용’을 누르세요.");
-el("copyRaw").onclick=e=>copyField(e.currentTarget,el("rawFen"),"순수 FEN에는 승리와 빅장 설정이 없습니다.");
-el("copyFen").onclick=e=>copyField(e.currentTarget,el("fen"),"설정 FEN을 지원하는 분석기 또는 관리자에 붙여넣으세요.");
+el("copyFen").onclick=e=>copyField(e.currentTarget,el("fen"),"FEN을 지원하는 분석기 또는 관리자에 붙여넣으세요.");
 function info(msg){el("info").textContent=msg}
 function scan(rect){
   if(!im)return;
@@ -354,7 +351,7 @@ function scan(rect){
   const result=recognize(im,rect,patterns);
   board=result.board;flags=result.uncertain;original={...board};flipped=false;el("compare").hidden=false;paper(false);
   corners=null;canvas.style.cursor="";ctx.putImageData(im,0,0);
-  info(Object.keys(board).length?"인식 결과를 확인하세요. 위치가 어긋나면 판 모서리를 지정하세요.":"기물을 찾지 못했습니다. 판 모서리를 지정하거나 오른쪽 장기판에서 직접 입력하세요.");
+  info(Object.keys(board).length?"":"기물을 찾지 못했습니다. 판 모서리를 지정하거나 오른쪽 장기판에서 직접 입력하세요.");
   render();
 }
 el("scan").onclick=()=>scan();

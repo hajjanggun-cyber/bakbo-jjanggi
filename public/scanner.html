@@ -2,7 +2,7 @@
 <html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>코드 · 박보장기</title>
 
-<link rel="icon" href="/favicon-scanner.svg"><link rel="stylesheet" href="/scanner.css?v=20261221rules1"></head>
+<link rel="icon" href="/favicon-scanner.svg"><link rel="stylesheet" href="/scanner.css?v=20261221south3"></head>
 <body><main>
 <header><span>將</span><h1>배치 코드 만들기</h1></header>
 <div class="columns">
@@ -11,7 +11,7 @@
 <button id="start"><b>＋</b>장기판 사진을 선택하세요<small>파일 끌어놓기 또는 Ctrl + V</small></button>
 <canvas hidden id="paper"></canvas><canvas hidden id="photo" aria-label="원본 장기판"></canvas>
 </div>
-<p id="info" role="status">장기판 전체가 보이는 정면 컬러 사진을 사용하세요. 사진은 기기에서만 처리됩니다.</p>
+<p id="info" role="status"></p>
 <div class="bar"><button id="align" disabled>판 모서리 지정</button><button id="scan" disabled>다시 인식</button></div>
 </section>
 <section><div class="bar"><h2>인식한 배치</h2><span id="count"></span><button id="undo" disabled>되돌리기</button><button id="clear">판 비우기</button></div>
@@ -30,18 +30,20 @@
     <use href="#soldier-marks" y="810"/><use href="#cannon-marks" y="945"/>
   </g>
 </svg></div>
-<p>칸을 눌러 기물을 넣거나 수정하세요. 주황색 테두리는 인식이 불확실한 기물입니다.</p>
+
 </section></div>
-<section class="actions"><div class="pairs"><div class="choice"><b>선수</b><button class="option han" data-group="first" data-side="H"><img alt="">한 선수</button><button class="option cho" data-group="first" data-side="C"><img alt="">초 선수</button></div><div class="choice"><b>승리</b><button class="option han" data-group="win" data-side="H"><img alt="">한 승리</button><button class="option cho" data-group="win" data-side="C"><img alt="">초 승리</button></div></div>
-<div class="end"><div class="below">남쪽 궁 <img id="badge" alt=""></div><div class="rule">빅장<div class="segments" role="group" aria-label="빅장"><button data-rule="1">적용</button><button data-rule="0">미적용</button></div></div><button id="complete">선택 완료</button></div>
+<section class="actions">
+<div class="below" role="status"><span>남쪽 궁</span><img id="badge" alt="한"></div>
+<div class="pairs"><div class="choice"><button class="option han" data-group="first" data-side="H" aria-label="한 선수"><img alt="">선수</button><button class="option cho" data-group="first" data-side="C" aria-label="초 선수"><img alt="">선수</button></div><div class="choice"><button class="option han" data-group="win" data-side="H" aria-label="한 승리"><img alt="">승리</button><button class="option cho" data-group="win" data-side="C" aria-label="초 승리"><img alt="">승리</button></div></div>
+<div class="rule">빅장<div class="segments" role="group" aria-label="빅장"><button data-rule="1">적용</button><button data-rule="0">미적용</button></div></div><button id="complete">선택 완료</button>
 <input type="hidden" id="first" value="H"><input type="hidden" id="win" value="H"></section>
 <p id="notice" role="status"></p>
-<section class="result" id="result" hidden><div id="summary"></div><div class="bar"><h2>배치 코드</h2><input id="code" readonly aria-label="배치 코드" placeholder="기물 배치를 확인하세요"><button id="copy" disabled>코드 복사</button></div>
+<section class="result" id="result" hidden><div class="bar"><h2>배치 코드</h2><input id="code" readonly aria-label="배치 코드" placeholder="기물 배치를 확인하세요"><button id="copy" disabled>코드 복사</button></div>
 <p id="codeStatus" role="status" style="margin-bottom:0;color:#784222" hidden></p>
-<div class="bar" style="margin-top:16px"><h2>설정 FEN</h2><textarea id="fen" rows="2" readonly aria-label="FEN 코드"></textarea><button id="copyFen" disabled>FEN 복사</button></div>
-<details id="plain"><summary>굴비용 순수 FEN (승리·빅장 정보 제외)</summary><div class="bar"><input readonly id="rawFen" aria-label="굴비용 순수 FEN"><button id="copyRaw">복사</button></div></details><p id="status" role="status"></p></section>
+<div class="bar" style="margin-top:16px"><h2>FEN</h2><textarea id="fen" rows="2" readonly aria-label="FEN 코드"></textarea><button id="copyFen" disabled>FEN 복사</button></div>
+<p id="status" role="status"></p></section>
 <dialog id="dlg"><div class="bar"><h2 id="pos"></h2><button id="cancel">닫기</button></div><div id="palette"></div><button id="erase">이 칸 비우기</button></dialog>
-</main><script src="/position.js?v=20261221rules1"></script>
-<script src="/patterns.js?v=20261221rules1"></script>
-<script src="/recognize.js?v=20261221rules1"></script>
-<script src="/scanner.js?v=20261221rules1"></script></body></html>
+</main><script src="/position.js?v=20261221south3"></script>
+<script src="/patterns.js?v=20261221south3"></script>
+<script src="/recognize.js?v=20261221south3"></script>
+<script src="/scanner.js?v=20261221south3"></script></body></html>
