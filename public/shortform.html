@@ -461,7 +461,7 @@ function solveMode(on){
    applyAudio();update();frame.hidden=false;
  };
  const hash=new URLSearchParams({draft:$('code').value,bikjang:position.bikjang===false?'0':'1'});
- frame.src='shortboard.html?v=20261223h4merge1#'+hash;
+ frame.src='shortboard.html?v=20261223media2#'+hash;
  previous.replaceWith(frame);
 }
 $('quiz').onclick=()=>{if(solving)solveMode(false)};
@@ -567,6 +567,7 @@ $('fetch').onclick=async()=>{
  const id=$('num').value.trim();
  if(!/^\d{1,9}$/.test(id)||+id<1){$('info').textContent='문제 번호를 확인하세요.';return}
  const local=saved(id);
+ $('moves').readOnly=false;$('unit').disabled=false;
  if(!hosted){
   if(local||+id===+initial.num)set(local||initial);
   else {set({...initial,num:id,code:'',moves:'',unit:''}); $('info').textContent='이 브라우저에 저장된 문제가 없습니다.'}
@@ -638,10 +639,16 @@ source.onload=()=>{
   try{
    const x=decodeBoard(preview.get('draft'));
    const rating=Number(preview.get('rating'));
-   const code=encodeBoard(x.a,x.h,x.w,preview.get('bikjang')!=='0');
+   const bikjang=preview.has('bikjang')?preview.get('bikjang')!=='0':x.bikjang??true;
+   const code=encodeBoard(x.a,x.h,x.w,bikjang);
    const local=id&&saved(id);
-   const base=matchingSettings(local,id,x,preview.get('bikjang')!=='0')||{...initial,num:id||'',moves:'',unit:''};
+   const base=matchingSettings(local,id,x,bikjang)||{...initial,num:id||'',moves:'',unit:''};
+   if(preview.has('moves')){
+    base.moves=preview.get('moves');base.unit=preview.get('unit');
+    $('moves').readOnly=true;$('unit').disabled=true;
+   }
    set({...base,code,rating:validRating(rating)?rating:null});
+   if(preview.has("moves")&&(!base.moves||!base.unit))$("info").textContent="매니저에서 힌트 1·2를 입력한 뒤 다시 열어 주세요.";
   }catch(e){$('info').textContent=e.message}
   return
  }

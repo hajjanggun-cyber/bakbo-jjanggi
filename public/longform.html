@@ -98,6 +98,13 @@ button:focus-visible{outline:3px solid #ffe593;outline-offset:-3px}
     if(get("stage").hidden)return;
     loaded.disconnect();
     setRating(given.rating);
+    const hints=new URLSearchParams(location.hash.slice(1));
+    if(hints.has("draft") && (hints.get("moves") || hints.get("unit"))){
+      const note=document.createElement("small");
+      note.textContent="힌트 1 · "+(hints.get("moves")?hints.get("moves")+"번째 수":"미설정")+
+        "　힌트 2 · "+(pieces[hints.get("unit")]?nameOf(hints.get("unit")):"미설정");
+      dock.append(note);
+    }
     get("episode").textContent=activeId?"제"+String(activeId).padStart(3,"0")+"문":"";
     form.elements.namedItem("id").value=activeId;
     for(const [id,han] of [["firstBadge",firstHan],["winBadge",winHan]]){
@@ -116,7 +123,7 @@ button:focus-visible{outline:3px solid #ffe593;outline-offset:-3px}
     return;
   }
   const bootScript=document.createElement("script");
-  bootScript.src="/boot.js?v=20261223h4merge1";
+  bootScript.src="/boot.js?v=20261223media2";
   document.body.append(bootScript);
 })();
 </script>

@@ -1,0 +1,104 @@
+"""Run with Python Playwright, Chromium and ffprobe. All API responses stay local."""
+import json
+import os
+import subprocess
+import threading
+import zipfile
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from playwright.sync_api import sync_playwright
+
+ROOT = Path(__file__).resolve().parents[2] / 'public'
+record = dict(code='HH04c12R17R22e23k30r33p41C44s57s58s85C86g', rating=3, bikjang=1,
+              id=1, revision=1, archived=0, moves=5, unit='r', updated='2026-12-23')
+
+
+class Handler(SimpleHTTPRequestHandler):
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, directory=str(ROOT), **kwargs)
+
+    def do_GET(self):
+        if self.path.split('?')[0] in ['/admin', '/media', '/longform', '/shortform']:
+            self.path = self.path.split('?')[0] + '.html'
+        super().do_GET()
+
+
+def api(route):
+    if 'latest=' in route.request.url:
+        route.fulfill(json={'id': 1})
+    elif 'page=' in route.request.url:
+        route.fulfill(json={'rows': [record], 'total': 1, 'hidden': 0})
+    else:
+        route.abort()
+
+
+def verify(page, name):
+    with page.expect_popup() as popup:
+        page.click('#' + name + 'Media')
+    tab = popup.value
+    tab.wait_for_selector('#zip')
+    assert tab.is_disabled('nav button')
+    assert '5수' in tab.inner_text('#details')
+    tab.select_option('#duration', '5')
+    tab.click('#play')
+    tab.wait_for_function("Number(document.querySelector('#seek').value)>0")
+    with tab.expect_download(timeout=180000) as download:
+        tab.click('#zip')
+    size = (1920, 1080) if name == 'long' else (1080, 1920)
+    with zipfile.ZipFile(download.value.path()) as archive:
+        assert len(archive.namelist()) == 4 and archive.testzip() is None
+        for i in range(4):
+            with tab.expect_download() as single:
+                tab.locator('.item').nth(i).locator('button').last.click()
+            path = single.value.path()
+            assert path.read_bytes() == archive.read(single.value.suggested_filename)
+            streams = json.loads(subprocess.check_output(
+                ['ffprobe', '-v', 'error', '-show_streams', '-of', 'json', str(path)]))['streams']
+            assert len(streams) == 1
+            stream = streams[0]
+            assert (stream['width'], stream['height']) == size
+            if i == 0:
+                assert stream['codec_name'] == 'h264' and int(stream['nb_frames']) == 150
+                assert float(stream['duration']) == 5 and stream['r_frame_rate'] == '30/1'
+            else:
+                assert stream['codec_name'] == 'png'
+    tab.close()
+    with page.expect_popup() as popup:
+        page.click('#' + name + 'Link')
+    tab = popup.value
+    if name == 'long':
+        tab.wait_for_selector('#dock small')
+        assert '5번째 수' in tab.inner_text('#dock small') and '차' in tab.inner_text('#dock small')
+    else:
+        tab.wait_for_function("document.querySelector('#unit').value==='r'")
+        assert tab.input_value('#moves') == '5' and tab.is_enabled('#run')
+    tab.close()
+
+
+with ThreadingHTTPServer(('127.0.0.1', 0), Handler) as server, sync_playwright() as pw:
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    browser = pw.chromium.launch(executable_path=os.getenv('CHROMIUM'))
+    context = browser.new_context(accept_downloads=True)
+    errors = []
+    context.on('page', lambda tab: tab.on('pageerror', lambda error: errors.append(str(error))))
+    context.route('**/api/**', api)
+    page = context.new_page()
+    page.goto(f'http://127.0.0.1:{server.server_port}/admin')
+    page.fill('#keyField', 'test-only')
+    page.click('#loginPane button')
+    page.click('#openCatalog')
+    page.click('#rows button')
+    page.wait_for_function("document.querySelector('#board canvas').width>400")
+    page.wait_for_function("document.querySelector('#hintArt').naturalWidth>0")
+    for field, selectors in [('.hintCount', ['#hintMoves', '#hintSuffix']),
+                             ('.hintPiece', ['.hintPieceValue'])]:
+        box = page.locator(field).bounding_box()
+        elements = [page.locator(selector).bounding_box() for selector in selectors]
+        center = (min(el['x'] for el in elements) + max(el['x'] + el['width'] for el in elements)) / 2
+        assert abs(center - (box['x'] + box['width'] / 2)) < 2
+    for layout in ['long', 'short']:
+        verify(page, layout)
+    browser.close()
+    server.shutdown()
+    assert not errors, errors
+    print('PASS')

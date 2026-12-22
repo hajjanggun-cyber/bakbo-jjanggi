@@ -248,10 +248,6 @@ function facing(a) {
     if (a[i]) return false;
   return true;
 }
-// Compute from the selected history entry so undo and new branches work.
-function bikjangDraw() {
-  return n > 0 && facing(states[n].a) && facing(states[n - 1].a);
-}
 function check(a, r) {
   let j = +Object.keys(a).find((i) => a[i] === (r ? "g" : "k"));
   if (!Number.isInteger(j)) throw Error("궁이 없는 배치입니다.");
@@ -266,12 +262,19 @@ function hasMove(a, side) {
 }
 if (!studio && !free && (check(draft,true) || check(draft,false)))
   console.warn("제" + activeId + "문은 장군 상태로 시작합니다.");
+function moveError(a, i, j) {
+  const side = red(a[i]), next = moved(a, i, j);
+  if (check(next, side)) return "이렇게 두면 우리 궁이 장군을 받습니다.";
+  if (!facing(next)) return null;
+  // An existing face-off must end, even on a checking reply. Thus the
+  // mate probe below cannot start a second mate probe in hasMove().
+  if (facing(a)) return "두 궁이 마주 보지 않도록 빅장을 해소하세요.";
+  if (side === firstHan && (!check(next, !side) || hasMove(next, !side)))
+    return "선수는 즉시 외통이 되는 경우에만 빅장을 만들 수 있습니다.";
+  return null;
+}
 function legal(a, i, j) {
-  return (
-    !["k", "g"].includes(a[j]) &&
-    can(a, i, j) &&
-    !check(moved(a, i, j), red(a[i]))
-  );
+  return !["k", "g"].includes(a[j]) && can(a, i, j) && !moveError(a, i, j);
 }
 let gesture = null,
   ignoreClickUntil = 0;
@@ -528,7 +531,7 @@ function go(t, announce = false) {
       const redTurn = hanTurn(),
         v = voiceTracks();
       if (ended) {
-        if (!bikjangDraw()) tracks.push(v.mate);
+        tracks.push(v.mate);
       } else {
         if (check(a, redTurn)) tracks.push(v.check);
         else if (check(before, !redTurn) && !facing(a)) tracks.push(v.reply);
@@ -572,8 +575,7 @@ function reason(a, i, j) {
     kind = nameOf(c);
   if (j != null && ["g", "k"].includes(a[j]))
     return "궁은 직접 잡지 않고 외통수로 끝납니다.";
-  if (j != null && can(a, i, j))
-    return "이렇게 두면 우리 궁이 장군을 받습니다.";
+  if (j != null && can(a, i, j)) return moveError(a, i, j);
   if (
     j == null &&
     Array.from({ length: 90 }, (_, t) => t).some(
@@ -661,13 +663,13 @@ function draw() {
     return;
   }
   const blocked = !free && !hasMove(a, r);
-  const drawn = bikjangDraw();
-  const mate = !drawn && ck && blocked;
-  const pending = !mate && !drawn && facing(a);
+  const mate = ck && blocked;
+  const pending = !mate && facing(a);
   $("pass").hidden = free;
-  $("pass").disabled = free || ck || drawn;
-  $("pass").title = ck ? "장군을 받으면 쉴 수 없습니다." : "말을 움직이지 않고 차례를 넘깁니다.";
-  ended = mate || drawn;
+  $("pass").disabled = free || ck || pending;
+  $("pass").title = pending ? "빅장을 해소해야 하므로 쉴 수 없습니다."
+    : ck ? "장군을 받으면 쉴 수 없습니다." : "말을 움직이지 않고 차례를 넘깁니다.";
+  ended = mate;
 
   const han = free && sel !== null ? red(a[sel]) : mate ? !r : r;
   const label = $("turn");
@@ -684,8 +686,7 @@ function draw() {
           "</b> " +
           (free ? "선택" : "차례") +
           (ck && !free ? " <em>장군!</em>" : "");
-  if (drawn) label.textContent = "빅장 · 무승부";
-  else if (pending) label.innerHTML += " <em>빅장!</em>";
+  if (pending) label.innerHTML += " <em>빅장!</em>";
   label.setAttribute(
     "aria-label",
     label.textContent.replace("漢", "한").replace("楚", "초"),
@@ -693,10 +694,6 @@ function draw() {
   $("count").innerHTML = "<b>" + n + "</b> / " + (states.length - 1) + "수";
   $("prev").disabled = $("first").disabled = !n;
   $("next").disabled = n === states.length - 1;
-  if (drawn) {
-    $("help").textContent = "두 궁이 계속 마주 보아 무승부입니다. 이전 수로 돌아갈 수 있습니다.";
-    return;
-  }
   $("help").textContent = mate
     ? "이전 수로 돌아가 다시 놓아보세요."
     : sel !== null
@@ -729,12 +726,17 @@ function draw() {
     !Array.from({ length: 90 }, (_, i) => legal(a, sel, i)).some(Boolean)
   )
     $("help").textContent = reason(a, sel, null);
-  if (pending && !ck && sel === null) $("help").textContent = "다음 수에 두 궁이 계속 마주 보거나 한 수 쉬면 무승부입니다.";
+  if (pending) {
+    $("help").textContent = blocked
+      ? (n ? "빅장을 해소할 수 없습니다. 이전 수로 돌아가세요." : "빅장을 해소할 수 없습니다. 초기 배치를 확인하세요.")
+      : ck ? "장군을 막고 빅장도 해소하세요."
+      : "궁을 옮기거나 두 궁 사이를 막아 빅장을 해소하세요.";
+  }
   if (blocked && !ck && !pending) $("help").textContent = "움직일 수 있는 말이 없습니다. ‘한 수 쉬기’를 누르세요.";
 }
 $("pass").onclick = () => {
   const a = states[n].a;
-  if (editing || free || ended || check(a, hanTurn())) return;
+  if (editing || free || ended || facing(a) || check(a, hanTurn())) return;
   states.splice(n + 1, Infinity, { a, pass: true });
   go(n + 1);
 };

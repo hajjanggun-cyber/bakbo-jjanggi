@@ -7,6 +7,40 @@ let editMove, editTap;
     original = "",
     rating = null;
   const code = () => encodeBoard(draft, firstHan, winHan);
+  const moves = $("hintMoves"), unit = $("hintUnit");
+  const hints = () => ({ moves: moves.value ? Number(moves.value) : null, unit: unit.value || null });
+  function pieceArt(c) {
+    if (!c || !source.naturalWidth) return "";
+    const [x,y,w] = pieces[c], canvas = document.createElement("canvas");
+    canvas.width = canvas.height = 120;
+    const ctx = canvas.getContext("2d");
+    for(let i=0;i<8;i++){
+      const angle=(i+.5)*Math.PI/4;
+      ctx.lineTo(60+64*Math.cos(angle),60+64*Math.sin(angle));
+    }
+    ctx.clip();
+    ctx.drawImage(source,x-w/2,y-w/2,w,w,0,0,120,120);
+    return canvas.toDataURL();
+  }
+  function showUnit(){
+    moves.style.width=moves.value ? Math.max(1,moves.value.length)+"ch" : "4em";
+    $("hintSuffix").hidden=!moves.value;
+    $("hintUnitName").textContent=unit.selectedOptions[0]?.textContent || "미설정";
+    const art=pieceArt(unit.value);
+    $("hintArt").hidden=!art;
+    if(art) $("hintArt").src=art;
+  }
+  source.addEventListener("load",showUnit);
+  function setHints(record){
+    moves.value=record?.moves??"";
+    unit.replaceChildren(new Option("미설정",""));
+    for(const c of (firstHan?"grhECAp":"kRmecas"))
+      if(Object.values(draft).includes(c)) unit.add(new Option(nameOf(c),c));
+    unit.value=record?.unit||"";
+    moves.disabled=unit.disabled=!!validation(draft);
+    showUnit();
+  }
+  moves.oninput=unit.onchange=()=>{showUnit();updateAddress();notify(moves.validationMessage);};
   // Scanner coordinates always start on Han's side, regardless of screen orientation.
   const fenPieces = {
     g:"k", r:"r", h:"h", E:"e", C:"c", A:"a", p:"p",
@@ -61,7 +95,7 @@ let editMove, editTap;
       $("inCode").value.trim() !== encodeBoard(draft, firstHan, winHan, bikjangEnabled);
   };
   const snapshot = () =>
-    code() + ":" + Number(bikjangEnabled) + ":" + (rating ?? "");
+    code() + ":" + Number(bikjangEnabled) + ":" + (rating ?? "") + ":" + moves.value + ":" + unit.value;
   const notify = (m) => ($("result").textContent = m);
   const changed = () => !!original && original !== snapshot();
   const discard = (applying = false) =>
@@ -102,7 +136,8 @@ let editMove, editTap;
     }
     if (data) {
       if (!Number.isSafeInteger(obj.id) || obj.id !== (data.id ?? data.expectedId) ||
-          !Number.isSafeInteger(obj.revision) || obj.code !== data.code)
+          !Number.isSafeInteger(obj.revision) || obj.code !== data.code ||
+          (obj.moves ?? null) !== data.moves || (obj.unit ?? null) !== data.unit)
         throw Error(failure);
     } else if (query === "?latest=1") {
       if (!Number.isSafeInteger(obj.id) || obj.id < 0) throw Error(failure);
@@ -131,14 +166,18 @@ let editMove, editTap;
       ["shortLink", "/shortform"],
     ]) {
       const link = $(name);
+      const filming = name !== "previewLink";
+      const withHints = filming && (name === "shortLink" || moves.value || unit.value);
+      const capture = new URLSearchParams({draft:code(),bikjang:Number(bikjangEnabled),
+        rating:rating??"", moves:moves.value,unit:unit.value});
       if (invalid) link.removeAttribute("href");
       else
         link.href =
           path +
-          suffix +
-          (!url && rating && name !== "previewLink" ? "&rating=" + rating : "");
+          (filming && (withHints || !url) ? id + "#" + capture : suffix);
       link.setAttribute("aria-disabled", String(!!invalid));
     }
+    $("longMedia").disabled = $("shortMedia").disabled = !!invalid || !moves.validity.valid;
     $("longCover").disabled = $("shortCover").disabled = !!invalid;
     $("linkHint").textContent = invalid
       ? "코드를 적용하거나 문제를 불러오면 링크가 활성화됩니다."
@@ -151,7 +190,7 @@ let editMove, editTap;
     else $("openComment").removeAttribute("href");
   }
   const levels = ["미설정", "입문", "초보", "중수", "고수", "초고수"];
-  function openCover(vertical) {
+  function openCover(vertical, media=false) {
     if (pending() || validation(draft)) return notify("배치 코드를 먼저 적용해 주세요.");
     if (!levels[rating] || !rating) return notify("매니저에서 난이도를 먼저 선택해 주세요.");
     if (!source.naturalWidth) return notify("장기판 이미지가 준비된 후 다시 시도해 주세요.");
@@ -162,16 +201,19 @@ let editMove, editTap;
       // Render the initial draft with the manager's painter, independent of play history.
       const canvas = document.createElement("canvas");
       paint(draft, canvas);
-      tab.sessionStorage.setItem("bakbo:cover", JSON.stringify({
+      tab.sessionStorage.setItem(media?"bakbo:media":"bakbo:cover", JSON.stringify({
         vertical, title: row ? "제" + num(row.id) + "문" : "새 문제",
         firstHan, rating, level: levels[rating], board: canvas.toDataURL(),
+        ...(media ? {...hints(),winHan,art:pieceArt(unit.value),name:unit.value?nameOf(unit.value):""} : {}),
       }));
-      tab.location.replace("/thumbnail");
+      tab.location.replace(media?"/media":"/thumbnail");
     } catch {
       tab.close();
-      notify("썸네일을 열 수 없습니다. 브라우저 저장 공간 설정을 확인해 주세요.");
+      notify("제작 화면을 열 수 없습니다. 브라우저 저장 공간 설정을 확인해 주세요.");
     }
   }
+  $("longMedia").onclick=()=>openCover(false,true);
+  $("shortMedia").onclick=()=>openCover(true,true);
   $("longCover").onclick = () => openCover(false);
   $("shortCover").onclick = () => openCover(true);
   function renderRating() {
@@ -241,10 +283,12 @@ let editMove, editTap;
     );
   }
   function change(a, h = firstHan, w = winHan, enabled = bikjangEnabled) {
+    const reset=code()!==encodeBoard(a,h,w) || enabled!==bikjangEnabled;
     bikjangEnabled = enabled;
     draft = a;
     firstHan = h;
     winHan = w;
+    if(reset) setHints(null);
     refresh();
   }
   editMove = editTap = () => {};
@@ -297,6 +341,7 @@ let editMove, editTap;
     draft = x.a;
     firstHan = x.h;
     winHan = x.w;
+    setHints(r);
     original = snapshot();
     refresh();
   }
@@ -463,6 +508,7 @@ let editMove, editTap;
     }
   };
   async function save(toggle, copyAsNew = false) {
+    if(!moves.reportValidity()) return;
     if (pending())
       return notify("입력한 코드를 먼저 적용하세요.");
     if (validation(draft)) return notify(validation(draft));
@@ -513,6 +559,7 @@ let editMove, editTap;
         code: code(),
         bikjang: bikjangEnabled,
         rating,
+        ...hints(),
         archived,
       });
       original = snapshot();

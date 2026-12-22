@@ -1,0 +1,172 @@
+import {clock} from './clock.js';
+const $=id=>document.getElementById(id);
+$('close').onclick=()=>window.close();
+async function image(src){
+  const img=new Image();img.src=src;await img.decode();return img;
+}
+async function init(){
+  const data=JSON.parse(sessionStorage.getItem('bakbo:media'));
+  if(!data?.board?.startsWith('data:image/png;base64,')||!data.rating)
+    throw Error('매니저에서 문제와 난이도를 선택한 뒤 영상 편집을 열어 주세요.');
+  const {vertical:v,firstHan,winHan,moves,name,title,rating,level}=data;
+  const king=han=>image('/assets/'+(han?'han':'cho')+'-king.png');
+  const [board,seal,first,win,piece,fonts]=await Promise.all([
+    image(data.board),image('/assets/title-piece.png'),king(firstHan),king(winHan),
+    data.art?image(data.art):null,document.fonts.load('700 50px Bakbo','한글')
+  ]);
+  if(!fonts.length)throw Error('한글 글꼴을 불러오지 못했습니다.');
+  const format=v?'숏폼':'롱폼', gold='#ffe58e', milk='#fffdf2';
+  const canvas=$('preview'),base=document.createElement('canvas');
+  const W=canvas.width=base.width=v?1080:1920,H=canvas.height=base.height=v?1920:1080;
+  const ctx=canvas.getContext('2d'),bg=base.getContext('2d');
+  function text(c,str,x,y,size,color=milk,max=W){
+    c.save();c.font='700 '+size+'px Bakbo';c.textAlign='center';c.textBaseline='middle';
+    c.shadowColor='#193b36aa';c.shadowBlur=5;c.shadowOffsetY=4;
+    c.fillStyle=color;c.fillText(str,x,y,max);c.restore();
+  }
+  bg.fillStyle='#829e96';bg.fillRect(0,0,W,H);
+  bg.save();bg.shadowColor='#132e2877';bg.shadowBlur=9;bg.shadowOffsetY=6;
+  bg.drawImage(board,...(v?[16,309,1048,1159]:[496,27,928,1026]));bg.restore();
+  const y=v?130:89;
+  bg.drawImage(seal,...(v?[285,84,92,92]:[48,50,78,78]));
+  text(bg,'박보장기',v?496:224,y,v?57:45,milk,v?224:170);
+  text(bg,title,v?720:399,y,v?46:41,gold,v?205:153);
+  const line=v?236:89;
+  bg.drawImage(first,v?550:1462,line-39,78,78);
+  text(bg,'선수',v?690:1596,line,v?48:45);
+  text(bg,'/',v?765:1663,line,45);
+  bg.drawImage(win,v?794:1690,line-39,78,78);
+  text(bg,'승리',v?933:1826,line,v?48:45);
+  for(let i=0;i<5;i++){
+    bg.beginPath();
+    for(let j=0;j<10;j++){
+      const a=j*Math.PI/5-Math.PI/2,r=j%2?14:29;
+      bg.lineTo((v?121:78)+i*67+r*Math.cos(a),(v?236:181)+r*Math.sin(a));
+    }
+    bg.closePath();bg.lineJoin='round';bg.lineWidth=4;
+    bg.strokeStyle=i<rating?'#ffda62':milk;bg.fillStyle=i<rating?'#ffda62':'#526f67';bg.fill();bg.stroke();
+  }
+  const labels=['카운트다운','힌트 1','힌트 2','마무리 화면'];
+  const enabled=[true,!!moves,!!piece,true];
+  function panel(x,y,w,h,r){
+    ctx.beginPath();ctx.roundRect(x-w/2,y-h/2,w,h,r);ctx.fillStyle='#1f4037';ctx.fill();
+    ctx.lineWidth=2;ctx.strokeStyle='#decf96';ctx.stroke();
+  }
+  function render(i,frame=0){
+    ctx.drawImage(base,0,0);
+    if(!i)return clock(ctx,v,frame,total());
+    const x=v?540:247;
+    if(i===3){
+      text(ctx,'정답과 해설은 본편에서',x,v?1548:492,v?54:41,milk,v?890:435);
+      text(ctx,'박보장기 놀이터',x,v?1640:568,v?68:52,gold,v?900:434);
+      return;
+    }
+    if(v)panel(x,1554,232,84,32);else panel(x,540,402,298,26);
+    text(ctx,labels[i],x,v?1550:452,v?48:41,gold);
+    if(i===1){
+      const who=winHan?'한':'초';
+      if(v){
+        const parts=[who+'의 ',moves+'번째 수','에 외통'];
+        ctx.font='700 62px Bakbo';
+        const widths=parts.map(p=>ctx.measureText(p).width);
+        let left=x-widths.reduce((a,b)=>a+b,0)/2;
+        parts.forEach((p,k)=>{text(ctx,p,left+widths[k]/2,1656,62,k===1?gold:milk);left+=widths[k]});
+      }else{
+        text(ctx,who+'의 '+moves+'번째',x,543,54,milk,355);
+        text(ctx,'수에 외통',x,616,54);
+      }
+    }else{
+      text(ctx,'첫 기물은',v?376:x,v?1656:530,v?62:47);
+      ctx.drawImage(piece,v?515:x-92,v?1609:568,94,94);
+      text(ctx,name,v?650:x+50,v?1656:615,v?62:58,gold);
+      if(v)text(ctx,'입니다',775,1656,62);
+    }
+  }
+  $('title').textContent='박보장기 '+format+' 영상 편집';
+  document.title=title+' · '+$('title').textContent;
+  const stars=document.createElement('b');stars.textContent='★'.repeat(rating)+'☆'.repeat(5-rating);
+  $('meta').append(title,first,'선수',stars,level);
+  $('size').textContent=W+' × '+H+' px';
+  $('details').textContent='외통까지 '+(moves?moves+'수':'미설정')+'　·　첫 기물 '+(name||'미설정');
+  let selected=0,raf,cache;
+  const total=()=>Number($('duration').value)*30;
+  const seek=$('seek');
+  function pause(){cancelAnimationFrame(raf);raf=null;$('play').textContent='▶ 재생'}
+  function show(frame){
+    seek.value=frame;
+    $('time').textContent=(frame/30).toFixed(1)+' / '+$('duration').value+'초';
+    render(selected,frame);
+  }
+  function select(i){
+    pause();selected=i;
+    document.querySelectorAll('.item button:first-child').forEach((el,j)=>el.setAttribute('aria-pressed',String(i===j)));
+    $('player').hidden=i!==0;seek.max=total();show(0);
+  }
+  seek.oninput=()=>{pause();show(+seek.value)};
+  $('duration').onchange=()=>{cache=null;select(0)};
+  $('play').onclick=()=>{
+    if(raf)return pause();
+    const start=performance.now()-(+seek.value===total()?0:+seek.value*1000/30);
+    $('play').textContent='Ⅱ 정지';
+    function loop(now){
+      const frame=Math.min(total(),Math.floor(Math.max(0,now-start)*.03));show(frame);
+      if(frame===total())pause();else raf=requestAnimationFrame(loop);
+    }
+    raf=requestAnimationFrame(loop);
+  };
+  const status=s=>$('status').textContent=s;
+  async function video(){
+    if(cache)return cache;
+    const bitmap=await createImageBitmap(base);
+    const worker=new Worker('/encode.js');
+    try{
+      cache=await new Promise((resolve,reject)=>{
+        worker.onmessage=({data:d})=>{
+          if(d.error)reject(Error(d.error));
+          else if(d.bytes)resolve(d.bytes);
+          else status('카운트다운 만드는 중 · '+d.progress+'%');
+        };
+        worker.onerror=e=>reject(Error(e.message));
+        worker.postMessage({base:bitmap,vertical:v,total:total()},[bitmap]);
+      });
+      return cache;
+    }finally{worker.terminate()}
+  }
+  async function download(which){
+    const all=which===4;
+    if(!all)select(which);
+    pause();document.querySelector('main').inert=true;
+    try{
+      status('파일 준비 중…');
+      const files={};
+      for(const i of all?[0,1,2,3]:[which]){
+        const filename=['박보장기',title,format,labels[i].replaceAll(' ','')].join('_')+(i?'.png':'.mp4');
+        if(!i)files[filename]=await video();
+        else{
+          render(i);
+          const blob=await new Promise(resolve=>canvas.toBlob(resolve));
+          files[filename]=new Uint8Array(await blob.arrayBuffer());
+        }
+      }
+      const a=document.createElement('a');
+      a.download=all?'박보장기_'+title+'_'+format+'.zip':Object.keys(files)[0];
+      const bytes=all?fflate.zipSync(files,{level:0}):Object.values(files)[0];
+      a.href=URL.createObjectURL(new Blob([bytes],{type:all?'application/zip':which?'image/png':'video/mp4'}));
+      a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000);status('다운로드를 시작했습니다.');
+    }catch(e){status('생성 실패 · '+e.message)}
+    finally{show(+seek.value);document.querySelector('main').inert=false}
+  }
+  labels.forEach((label,i)=>{
+    const row=document.createElement('div');row.className='item';
+    const view=document.createElement('button'),save=document.createElement('button');
+    view.textContent=label;save.textContent=i?'PNG ↓':'MP4 ↓';
+    save.setAttribute('aria-label',label+' 다운로드');
+    view.disabled=save.disabled=!enabled[i];
+    view.onclick=()=>select(i);save.onclick=()=>download(i);row.append(view,save);$('items').append(row);
+  });
+  $('zip').disabled=enabled.includes(false);
+  if($('zip').disabled)status('전체 ZIP을 받으려면 매니저에서 두 힌트를 입력하세요.');
+  $('zip').onclick=()=>download(4);
+  select(0);$('error').hidden=true;document.querySelector('main').hidden=false;
+}
+init().catch(e=>{$('error').textContent=e.message});

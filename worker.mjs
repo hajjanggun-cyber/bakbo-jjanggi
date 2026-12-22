@@ -36,6 +36,8 @@ async function ensureColumns(db) {
   const existing = await columns();
   for (const [column, definition] of [
     ["bikjang", "INTEGER NOT NULL DEFAULT 1"],
+    ["moves", "INTEGER CHECK(moves BETWEEN 1 AND 999)"],
+    ["unit", "TEXT"],
     ["rating", "INTEGER CHECK(rating BETWEEN 1 AND 5)"],
   ]) {
     if (existing.includes(column)) continue;
@@ -164,6 +166,13 @@ export default {
       const position = parseCode(data?.code);
       if (!position)
         return json({ error: "배치가 올바르지 않습니다." }, 400);
+      if (data.moves != null && (!Number.isInteger(data.moves) || data.moves < 1 || data.moves > 999))
+        return json({error:"착수 횟수는 1~999 사이의 정수입니다."},400);
+      if (data.unit != null) {
+        const {a,h} = globalThis.BakboPosition.decodeBoard(position.code);
+        if (!Object.values(a).includes(data.unit) || !(h ? "prhEACg" : "sRmeack").includes(data.unit))
+          return json({error:"선수 진영의 배치된 기물을 선택하세요."},400);
+      }
       if (data.bikjang !== undefined && typeof data.bikjang !== "boolean")
         return json({}, 400);
       if (data.archived !== undefined && typeof data.archived !== "boolean")
@@ -193,13 +202,14 @@ export default {
           return json({}, 400);
         const record = await db
           .prepare(
-            "INSERT INTO bakbo_series_2026(id,code,bikjang,rating,archived) SELECT next_id,?,?,?,? FROM (SELECT COALESCE(MAX(id),0)+1 AS next_id FROM bakbo_series_2026) WHERE next_id=? AND next_id<=999999999 RETURNING *",
+            "INSERT INTO bakbo_series_2026(id,code,bikjang,rating,archived,moves,unit) SELECT next_id,?,?,?,?,?,? FROM (SELECT COALESCE(MAX(id),0)+1 AS next_id FROM bakbo_series_2026) WHERE next_id=? AND next_id<=999999999 RETURNING *",
           )
           .bind(
             position.code,
             enabled ?? 1,
             data.rating ?? null,
             archived ?? 0,
+            data.moves ?? null, data.unit ?? null,
             data.expectedId,
           )
           .first();
@@ -221,9 +231,11 @@ export default {
         return json({}, 400);
       const record = await db
         .prepare(
-          "UPDATE bakbo_series_2026 SET code=?,rating=CASE WHEN ? THEN ? ELSE rating END,bikjang=COALESCE(?,bikjang),archived=COALESCE(?,archived),revision=revision+1,updated=CURRENT_TIMESTAMP WHERE id=? AND revision=? RETURNING *",
+          "UPDATE bakbo_series_2026 SET moves=CASE WHEN ? OR code<>? OR bikjang<>COALESCE(?,bikjang) THEN ? ELSE moves END,unit=CASE WHEN ? OR code<>? OR bikjang<>COALESCE(?,bikjang) THEN ? ELSE unit END,code=?,rating=CASE WHEN ? THEN ? ELSE rating END,bikjang=COALESCE(?,bikjang),archived=COALESCE(?,archived),revision=revision+1,updated=CURRENT_TIMESTAMP WHERE id=? AND revision=? RETURNING *",
         )
         .bind(
+          Number(data.moves !== undefined), position.code, enabled, data.moves ?? null,
+          Number(data.unit !== undefined), position.code, enabled, data.unit ?? null,
           position.code,
           Number(data.rating !== undefined),
           data.rating ?? null,

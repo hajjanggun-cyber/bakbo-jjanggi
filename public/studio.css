@@ -569,3 +569,20 @@ em.private {
     padding: 0 3px;
   }
 }
+.hintBar{display:grid;width:100%;grid-template-columns:1fr 1fr;gap:12px;padding:10px 12px;background:#edf4ec;border:1px solid #c4d4c6;border-radius:10px}
+.hintBar label{font-size:14px;color:#18543e;font-weight:700;min-width:0}
+.hintBar small{font-weight:400;color:#526951;font-size:12px}
+.hintField{display:flex;align-items:center;justify-content:center;position:relative;background:white;border:1px solid #c8cfbf;border-radius:8px;margin-top:5px;height:42px;gap:3px;color:#352b22}
+.hintField:focus-within{outline:2px solid #387c61;outline-offset:1px}
+.hintField :is(input,select){font:inherit;color:#352b22;min-width:0;background:transparent;border:0;height:100%;box-shadow:none}
+#hintMoves{width:4em;text-align:center;padding:0;appearance:textfield}
+#hintMoves:focus,#hintUnit:focus{outline:none}
+#hintMoves::-webkit-inner-spin-button,#hintMoves::-webkit-outer-spin-button{appearance:none;margin:0}
+#hintSuffix,#hintUnitName{font:inherit}
+.hintPieceValue{display:flex;align-items:center;justify-content:center;gap:6px;pointer-events:none}
+#hintArt{width:32px;flex:none;pointer-events:none}
+#hintUnit{position:absolute;inset:0;width:100%;padding:0;appearance:none;color:transparent;cursor:pointer}
+#hintUnit option{color:#352b22;background:white}
+.hintPiece::after{content:"";position:absolute;right:12px;top:calc(50% - 4px);width:7px;height:7px;border-right:1.5px solid #352b22;border-bottom:1.5px solid #352b22;transform:rotate(45deg);pointer-events:none}
+#longMedia,#shortMedia{background:#514439}
+.production-grid :is(#longMedia,#shortMedia)::before{content:"✂︎";background:none;font:24px/22px sans-serif}

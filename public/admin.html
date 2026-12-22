@@ -14,7 +14,7 @@
       href="/favicon-admin.svg?v=m1"
     />
     <link rel="stylesheet" href="style.css?v=20261221a" />
-    <link rel="stylesheet" href="studio.css?v=cover1" />
+    <link rel="stylesheet" href="studio.css?v=media2" />
   </head>
   <body data-studio class="editing">
     <form id="loginPane" hidden>
@@ -120,6 +120,16 @@
             <output id="level"></output>
           </div>
           <div class="rw">
+            <div class="hintBar">
+              <label>외통까지 착수 횟수 <small>힌트 1</small>
+                <span class="hintField hintCount"><input id="hintMoves" type="number" min="1" max="999" placeholder="미설정"><b id="hintSuffix" aria-hidden="true">수</b></span>
+              </label>
+              <label>첫 번째 기물 <small>힌트 2</small>
+                <span class="hintField hintPiece"><span class="hintPieceValue" aria-hidden="true"><img id="hintArt" alt="" hidden><b id="hintUnitName">미설정</b></span><select id="hintUnit"></select></span>
+              </label>
+            </div>
+          </div>
+          <div class="rw">
             <button id="save" class="red grow">저장하고 공개</button
             ><button id="saveAs" class="grow">새 이름으로 저장</button>
           </div>
@@ -152,6 +162,8 @@
             <a id="shortLink" target="_blank" rel="noopener noreferrer">숏폼 촬영</a>
             <button id="longCover" disabled>롱폼 썸네일 생성</button>
             <button id="shortCover" disabled>숏폼 썸네일 생성</button>
+            <button id="longMedia" disabled>롱폼 영상 편집</button>
+            <button id="shortMedia" disabled>숏폼 영상 편집</button>
           </div>
           <small id="linkHint"></small>
         </section>
@@ -160,6 +172,6 @@
     <script src="controls.js?v=20261221a"></script>
     <script src="position.js?v=20261222qa2"></script>
     <script src="setup.js?v=20261221a"></script>
-    <script src="boot.js?v=20261223h4merge1"></script>
+    <script src="boot.js?v=20261223media2"></script>
   </body>
 </html>
