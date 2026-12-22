@@ -53,7 +53,7 @@ button:focus-visible{outline:3px solid #ffe593;outline-offset:-3px}
 <div id="loading" role="status">장기판을 불러오는 중입니다…</div>
 <main id="stage" hidden></main>
 <script src="/controls.js?v=20261221a"></script>
-<script src="/position.js?v=20261221a"></script>
+<script src="/position.js?v=20261222qa2"></script>
 <script src="/setup.js?v=20261221a"></script>
 <script>
 (()=>{
@@ -91,7 +91,7 @@ button:focus-visible{outline:3px solid #ffe593;outline-offset:-3px}
   toggle.onclick=()=>document.body.classList.toggle("clean");
   dock.append(toggle);
   document.addEventListener("keydown",e=>{
-    if(e.repeat||e.ctrlKey||e.altKey||e.metaKey||e.target.tagName==="INPUT")return;
+    if(e.defaultPrevented||e.repeat||e.ctrlKey||e.altKey||e.metaKey||e.shiftKey||e.isComposing||e.target.tagName==="INPUT")return;
     if(e.code==="KeyH")toggle.click();
   });
   const loaded=new MutationObserver(()=>{
@@ -116,7 +116,7 @@ button:focus-visible{outline:3px solid #ffe593;outline-offset:-3px}
     return;
   }
   const bootScript=document.createElement("script");
-  bootScript.src="/boot.js?v=20261222qa1";
+  bootScript.src="/boot.js?v=20261223h4merge1";
   document.body.append(bootScript);
 })();
 </script>

@@ -277,12 +277,14 @@ let gesture = null,
   ignoreClickUntil = 0;
 function cell(e) {
   const rect = board.getBoundingClientRect();
+  if (!(rect.width > 0 && rect.height > 0)) return null;
   const x = Math.round(
     (((e.clientX - rect.left) * W) / rect.width - margin) / step,
   );
   const y = Math.round(
     (((e.clientY - rect.top) * H) / rect.height - margin) / step,
   );
+  if (!Number.isFinite(x) || !Number.isFinite(y)) return null;
   return x < 0 || x > 8 || y < 0 || y > 9 ? null : y * 9 + x;
 }
 board.onpointerdown = (e) => {
@@ -412,11 +414,19 @@ function unlock() {
               c.charCodeAt(0),
             ).buffer,
           )
-        : fetch(track.src).then((r) => r.arrayBuffer());
-      buffers.set(
-        track,
-        data.then((bytes) => ctx.decodeAudioData(bytes)).catch(() => null),
-      );
+        : fetch(track.src).then((r) => {
+            if (!r.ok) throw Error("오디오 불러오기 실패");
+            return r.arrayBuffer();
+          });
+      const context = ctx;
+      const pending = data
+        .then((bytes) => context.decodeAudioData(bytes))
+        .catch(() => {
+          // A closed context may already have been replaced by a new request.
+          if (buffers.get(track) === pending) buffers.delete(track);
+          return null;
+        });
+      buffers.set(track, pending);
     }
   } catch {}
 }
@@ -737,6 +747,7 @@ source.onerror = () => {
 };
 source.src = "assets/p.png?v=20261221a";
 onkeydown = (e) => {
+  if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || e.isComposing) return;
   if (editing || /INPUT|SELECT|TEXTAREA/.test(e.target.tagName)) return;
   if (e.key === "ArrowLeft") go(n - 1);
   if (e.key === "ArrowRight") go(n + 1);

@@ -1,0 +1,456 @@
+{
+  "commit": "0434e2f3adf22cb0dc261aa3acbd9b8379d38bfd",
+  "tree": "4bec756ab05f513443c5daef06c28d62c6038304",
+  "files": [
+    {
+      "path": ".gitignore",
+      "sha": "e49e12af9c0789047c5b58f91197b2b4935f0b67",
+      "size": 91
+    },
+    {
+      "path": "README.md",
+      "sha": "a94c600840ad05b32eeb3491d9fffd5acd705f17",
+      "size": 2977
+    },
+    {
+      "path": "managed/README.md",
+      "sha": "f6237bf46f53e29ed27775aa735ce183868ea981",
+      "size": 2596
+    },
+    {
+      "path": "managed/check.mjs",
+      "sha": "bd6c8fc516672309baec35f2d0d01566e017d074",
+      "size": 7668
+    },
+    {
+      "path": "managed/wrangler.jsonc",
+      "sha": "1bc86a6d28d0b5ba1af8202ae7a28d585c92c049",
+      "size": 334
+    },
+    {
+      "path": "package.json",
+      "sha": "a8951d9e37e2802e0ceffa163a8435c01a780089",
+      "size": 114
+    },
+    {
+      "path": "public-worker.mjs",
+      "sha": "390fbfc650b169f7bf8a7a0a83afc6fe9a78d8a7",
+      "size": 545
+    },
+    {
+      "path": "public/_headers",
+      "sha": "2561b940561de525569a0c5bf4437871cf05aea5",
+      "size": 972
+    },
+    {
+      "path": "public/admin.html",
+      "sha": "949fb83f4c5df9eae91c86347bf92bdb2c490a32",
+      "size": 6726
+    },
+    {
+      "path": "public/assets/bikjang-male.wav",
+      "sha": "12aff7956b979c5cdbdeca10ec7b70755ff516f8",
+      "size": 30718
+    },
+    {
+      "path": "public/assets/bikjang.wav",
+      "sha": "e639d585138632cb2867fddc24cdbbd5b631a1c7",
+      "size": 28554
+    },
+    {
+      "path": "public/assets/capture.wav",
+      "sha": "e5d636d854bef250a2d6d146778e17c58a9e4aeb",
+      "size": 11510
+    },
+    {
+      "path": "public/assets/check-male.wav",
+      "sha": "a47bef88011a0e6f08a0cb50e4515abe77773f77",
+      "size": 31142
+    },
+    {
+      "path": "public/assets/check.wav",
+      "sha": "73154bd799d0feb5df64b8916b379bef05599641",
+      "size": 29602
+    },
+    {
+      "path": "public/assets/cho-king.png",
+      "sha": "d369391a815eee4c2518e687bae9a0142723ecc2",
+      "size": 21571
+    },
+    {
+      "path": "public/assets/han-king.png",
+      "sha": "edd1374998e567befa4b3c03fc3d0e5c22d61a93",
+      "size": 24400
+    },
+    {
+      "path": "public/assets/mate-male.wav",
+      "sha": "20816d109613442b76ed801168e45a1d19fd82f0",
+      "size": 43516
+    },
+    {
+      "path": "public/assets/mate.wav",
+      "sha": "77e9439f72ae5c8f9606eb75de1f8f051f11caf3",
+      "size": 38936
+    },
+    {
+      "path": "public/assets/p.png",
+      "sha": "d8d2b508e02c8792f0e3aca45e03e4f7078f8836",
+      "size": 2124806
+    },
+    {
+      "path": "public/assets/place.wav",
+      "sha": "d4e73ecff0baeb0c6774ad3064d52cf1ffaad196",
+      "size": 8422
+    },
+    {
+      "path": "public/assets/reply-male.wav",
+      "sha": "e6bd4ea33c356648a773aac8639820df33f373e6",
+      "size": 33390
+    },
+    {
+      "path": "public/assets/reply.wav",
+      "sha": "58b4b98d67c8dfc5e413b533f90d77f753c6f7aa",
+      "size": 28980
+    },
+    {
+      "path": "public/assets/title-piece.png",
+      "sha": "fbde3aea9d773918ae36a3a0514896a9ede4d150",
+      "size": 4155
+    },
+    {
+      "path": "public/boot.js",
+      "sha": "9f4a8667289d40fe36c5f252d8a475ccddc1c138",
+      "size": 2528
+    },
+    {
+      "path": "public/controls.js",
+      "sha": "6fe3190f4d55b09b59ca6a6309ad41f743ea5f8d",
+      "size": 2866
+    },
+    {
+      "path": "public/editor.js",
+      "sha": "40d64910c0fadb306e878de6564f76bb04b1e9b7",
+      "size": 16172
+    },
+    {
+      "path": "public/favicon-admin.svg",
+      "sha": "9abd74d824a763bbdedff0dde328312f8cbb8fde",
+      "size": 238
+    },
+    {
+      "path": "public/favicon-play.svg",
+      "sha": "5823a74df2252b593ac941bcd0768c80753f93ca",
+      "size": 414
+    },
+    {
+      "path": "public/favicon-scanner.svg",
+      "sha": "22567c6880e1ca1a825b9d9ee1a63cf0f7d9f90b",
+      "size": 314
+    },
+    {
+      "path": "public/favicon-studio.svg",
+      "sha": "90a82b06a0940f3bb0f8b30e4279994acc9e1d65",
+      "size": 303
+    },
+    {
+      "path": "public/game.js",
+      "sha": "63a187904f7c65083c9309970f19142e4bc9f1d6",
+      "size": 22186
+    },
+    {
+      "path": "public/index.html",
+      "sha": "6d23a248f8230612a0a27c40dd2beec85701785a",
+      "size": 691
+    },
+    {
+      "path": "public/longform.html",
+      "sha": "3320da740f65fe376384b7675565f45da81be101",
+      "size": 6661
+    },
+    {
+      "path": "public/patterns.js",
+      "sha": "20ac0f8c565a61cf7dac075d77cdb5dfa65ec7b8",
+      "size": 6725
+    },
+    {
+      "path": "public/play.html",
+      "sha": "56dbbb5f98e769ca09ae10213819fa30d579bcdd",
+      "size": 806
+    },
+    {
+      "path": "public/position.js",
+      "sha": "56a749e28cdfa45ab466e9437392281555cf022d",
+      "size": 3869
+    },
+    {
+      "path": "public/puzzles.js",
+      "sha": "65d8f64cc679157ccd3173c12703022ab8ba75ea",
+      "size": 64
+    },
+    {
+      "path": "public/recognize.js",
+      "sha": "a755d95f73f46394879c2bc1fcf4c7b030b872ac",
+      "size": 3675
+    },
+    {
+      "path": "public/scanner.css",
+      "sha": "237041fb2ba88b13a43223fcaa8e188363281829",
+      "size": 8699
+    },
+    {
+      "path": "public/scanner.html",
+      "sha": "d239ecd703ac43aee19dd0116779093eafe07870",
+      "size": 3992
+    },
+    {
+      "path": "public/scanner.js",
+      "sha": "921431b9da484edf1c9981919513b314b82f7e8e",
+      "size": 16552
+    },
+    {
+      "path": "public/setup.js",
+      "sha": "52a4b60e2f18ad571bc889b3164a69459491014f",
+      "size": 801
+    },
+    {
+      "path": "public/shortboard.html",
+      "sha": "03c6a01e1cfb667ddb6c1bf878dd919e3c1a4fb7",
+      "size": 1562
+    },
+    {
+      "path": "public/shortform.html",
+      "sha": "34b5636b14e9801be634475b1d7b3c97c0232a80",
+      "size": 31375
+    },
+    {
+      "path": "public/studio.css",
+      "sha": "de01e68b9d5a203b6e1895340619537708bad048",
+      "size": 9030
+    },
+    {
+      "path": "public/studio.html",
+      "sha": "cb24bd90d3bbbf6925d756b162337f30f81301a6",
+      "size": 260
+    },
+    {
+      "path": "public/style.css",
+      "sha": "aa4006fcab3af400de49728e65ff44b161ea653f",
+      "size": 7027
+    },
+    {
+      "path": "templates/longform/001.json",
+      "sha": "860d5ed706a169b67ce32fdaec95510118f35dcd",
+      "size": 281
+    },
+    {
+      "path": "templates/longform/Bakbo_Longform_v1.zip.001",
+      "sha": "2678d76cbbe7e3cfaa394ba166771d85abde13dd",
+      "size": 8085885
+    },
+    {
+      "path": "templates/longform/Bakbo_Longform_v1.zip.002",
+      "sha": "e85dc3ee6ee8b41197c125ee10b6dca5b5bfa242",
+      "size": 8085885
+    },
+    {
+      "path": "templates/longform/Join.cmd",
+      "sha": "87dca23847116c1b0e8291a55f69f9ec859b5c42",
+      "size": 591
+    },
+    {
+      "path": "templates/longform/Noto-LICENSE.txt",
+      "sha": "420b42087079f0595edc4809d382e67dc2b31d38",
+      "size": 14712
+    },
+    {
+      "path": "templates/longform/NotoSansCJK-Bold.ttc.part01",
+      "sha": "93f83efa5a4c2ed7dff30440b377f6e30a705404",
+      "size": 2700000
+    },
+    {
+      "path": "templates/longform/NotoSansCJK-Bold.ttc.part02",
+      "sha": "0fc7a1f2a12409bc279b876189c20d4cddeea387",
+      "size": 2700000
+    },
+    {
+      "path": "templates/longform/NotoSansCJK-Bold.ttc.part03",
+      "sha": "6b2581686bcb02652003955fdfc0ed3373d5d59a",
+      "size": 2700000
+    },
+    {
+      "path": "templates/longform/NotoSansCJK-Bold.ttc.part04",
+      "sha": "7fb8403ad5c5321884c5bb93d8942f66c93dc7b4",
+      "size": 2700000
+    },
+    {
+      "path": "templates/longform/NotoSansCJK-Bold.ttc.part05",
+      "sha": "71294409af9adc715a6043e09cb6851179304bf9",
+      "size": 2700000
+    },
+    {
+      "path": "templates/longform/NotoSansCJK-Bold.ttc.part06",
+      "sha": "aac41e2f81fadd2d5701ce2e7f4af650e938dfc5",
+      "size": 2700000
+    },
+    {
+      "path": "templates/longform/NotoSansCJK-Bold.ttc.part07",
+      "sha": "e6ab0567b3b77fa8baab631b9cc960b737addc1f",
+      "size": 2700000
+    },
+    {
+      "path": "templates/longform/NotoSansCJK-Bold.ttc.part08",
+      "sha": "bde7a51f062002b3f86d17e9f25c30de4f1d7474",
+      "size": 1150760
+    },
+    {
+      "path": "templates/longform/README.md",
+      "sha": "fa524b3133b12e83fbf5748f52a118e67785a794",
+      "size": 1075
+    },
+    {
+      "path": "templates/longform/README.txt",
+      "sha": "054314ec89318baeac92820638df477a9093118d",
+      "size": 3036
+    },
+    {
+      "path": "templates/longform/pieces/cho-king.png",
+      "sha": "d369391a815eee4c2518e687bae9a0142723ecc2",
+      "size": 21571
+    },
+    {
+      "path": "templates/longform/pieces/han-king.png",
+      "sha": "edd1374998e567befa4b3c03fc3d0e5c22d61a93",
+      "size": 24400
+    },
+    {
+      "path": "templates/longform/pieces/title-piece.png",
+      "sha": "fbde3aea9d773918ae36a3a0514896a9ede4d150",
+      "size": 4155
+    },
+    {
+      "path": "templates/longform/render.py",
+      "sha": "ca8b5dd47b9d06f938aa21c4239b74e2e4a8362b",
+      "size": 9374
+    },
+    {
+      "path": "templates/longform/requirements.txt",
+      "sha": "70d52c0011fbf32d5c4f28f0570cd32763d5979d",
+      "size": 23
+    },
+    {
+      "path": "templates/shortform/002.json",
+      "sha": "55d01207ad86cdb2b8bb07da45e49b1aecb74dc7",
+      "size": 225
+    },
+    {
+      "path": "templates/shortform/README.md",
+      "sha": "2d56ae9160838fb4bacd7e390e3784a4a4fc6808",
+      "size": 4533
+    },
+    {
+      "path": "templates/shortform/pieces/cho-cannon.png",
+      "sha": "4d5a8688768d8adb7e014dc360699f1ccc57e3c3",
+      "size": 21637
+    },
+    {
+      "path": "templates/shortform/pieces/cho-elephant.png",
+      "sha": "203324bbdcb22a28e03851e7064302e3f9a2d658",
+      "size": 22373
+    },
+    {
+      "path": "templates/shortform/pieces/cho-guard.png",
+      "sha": "136d1986b22808238c27389d2b982160cac7db65",
+      "size": 19119
+    },
+    {
+      "path": "templates/shortform/pieces/cho-horse.png",
+      "sha": "14845b26e5bc85a0dbd2b1b0c6fa6da85842b770",
+      "size": 21090
+    },
+    {
+      "path": "templates/shortform/pieces/cho-king.png",
+      "sha": "d369391a815eee4c2518e687bae9a0142723ecc2",
+      "size": 21571
+    },
+    {
+      "path": "templates/shortform/pieces/cho-rook.png",
+      "sha": "946d46e425bcc592e1ba3bb62ccbbaa2eb559c87",
+      "size": 21554
+    },
+    {
+      "path": "templates/shortform/pieces/cho-soldier.png",
+      "sha": "4ad46a2c4bd951a6ff01ec5283ebaf3d4b1d32b3",
+      "size": 22207
+    },
+    {
+      "path": "templates/shortform/pieces/han-cannon.png",
+      "sha": "cd8fe9f10b0d1960536cdd1e006f4d497ea4fb76",
+      "size": 21485
+    },
+    {
+      "path": "templates/shortform/pieces/han-elephant.png",
+      "sha": "12c9168f1b41fd1640ef3b6e5b6cdc5e27650087",
+      "size": 22821
+    },
+    {
+      "path": "templates/shortform/pieces/han-guard.png",
+      "sha": "9ab0220e9877bfaf3fc6be5d5799976acd35638d",
+      "size": 18743
+    },
+    {
+      "path": "templates/shortform/pieces/han-horse.png",
+      "sha": "7a5525fa6237638fed9d1387b03bcd59a575d543",
+      "size": 22664
+    },
+    {
+      "path": "templates/shortform/pieces/han-king.png",
+      "sha": "edd1374998e567befa4b3c03fc3d0e5c22d61a93",
+      "size": 24400
+    },
+    {
+      "path": "templates/shortform/pieces/han-rook.png",
+      "sha": "1203cb027ff69b9956165e2b8dd7dbd0253aa66d",
+      "size": 21289
+    },
+    {
+      "path": "templates/shortform/pieces/han-soldier.png",
+      "sha": "667f49befe3556c79762646675e110609de2de52",
+      "size": 21955
+    },
+    {
+      "path": "templates/shortform/pieces/title-piece.png",
+      "sha": "fbde3aea9d773918ae36a3a0514896a9ede4d150",
+      "size": 4155
+    },
+    {
+      "path": "templates/shortform/render.py",
+      "sha": "9b1063487ba95ec6f8a92093fc803053d74769c7",
+      "size": 7249
+    },
+    {
+      "path": "templates/shortform/requirements.txt",
+      "sha": "a40d05d05b1d1f7717da6af2917168ce1b380978",
+      "size": 11
+    },
+    {
+      "path": "templates/shortform/run.cmd",
+      "sha": "8d1dfbf52bcaa6afdf4f1776abda0660df51257a",
+      "size": 238
+    },
+    {
+      "path": "verify.mjs",
+      "sha": "142032f2529669ef347ade1ec0d05910f5113940",
+      "size": 344
+    },
+    {
+      "path": "worker.mjs",
+      "sha": "81f281144e53d2adafb02a94a3f6f006280d4f05",
+      "size": 8095
+    },
+    {
+      "path": "wrangler.jsonc",
+      "sha": "e8f9e017e35ccb5fcdd7e0b1dac51dd24107aec1",
+      "size": 410
+    }
+  ]
+}

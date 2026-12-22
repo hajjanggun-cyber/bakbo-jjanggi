@@ -18,7 +18,7 @@ async function boot() {
   } else if (free) {
     given = { a: start };
     hanTop = true;
-  } else if (num >= 1 && !params.has("ref")) {
+  } else if (num >= 1) {
     const response = await fetch("/api/position/" + num, {
       cache: "no-store",
     });
@@ -44,7 +44,7 @@ async function boot() {
     : ["game.js"]) {
     await new Promise((resolve, reject) => {
       const script = document.createElement("script");
-      script.src = file + (file === "editor.js" ? "?v=cover1" : "?v=20261221rules1");
+      script.src = file + "?v=20261223h4merge1";
       script.onload = resolve;
       script.onerror = () => reject(Error("화면을 불러오지 못했습니다."));
       document.body.append(script);

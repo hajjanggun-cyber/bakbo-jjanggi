@@ -455,12 +455,13 @@ function solveMode(on){
    observer=new MutationObserver(update);
    observer.observe(doc.getElementById('stage'),{subtree:true,childList:true,characterData:true});
    doc.addEventListener('keydown',e=>{
+     if(e.defaultPrevented||e.ctrlKey||e.metaKey||e.altKey||e.shiftKey||e.isComposing)return;
      if(e.code==='KeyH'||(e.code==='Escape'&&document.body.classList.contains('clean')))clean();
    });
    applyAudio();update();frame.hidden=false;
  };
  const hash=new URLSearchParams({draft:$('code').value,bikjang:position.bikjang===false?'0':'1'});
- frame.src='shortboard.html#'+hash;
+ frame.src='shortboard.html?v=20261223h4merge1#'+hash;
  previous.replaceWith(frame);
 }
 $('quiz').onclick=()=>{if(solving)solveMode(false)};
@@ -620,7 +621,7 @@ $('export').onclick=()=>{
  a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000)
 };
 document.addEventListener('keydown',e=>{
- if(e.repeat||e.ctrlKey||e.metaKey||e.altKey||/INPUT|SELECT|TEXTAREA/.test(e.target.tagName))return;
+ if(e.defaultPrevented||e.repeat||e.ctrlKey||e.metaKey||e.altKey||e.shiftKey||e.isComposing||/INPUT|SELECT|TEXTAREA/.test(e.target.tagName))return;
  if(solving&&['Home','ArrowLeft','ArrowRight'].includes(e.code)){moveButtons[['Home','ArrowLeft','ArrowRight'].indexOf(e.code)].click();return}
  if(!solving&&e.code==='Space'){e.preventDefault();if(!$('run').disabled)toggle()}
  if(!solving&&e.code==='KeyR')$('reset').click();

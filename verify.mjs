@@ -1,16 +1,29 @@
 import "./public/position.js";
-export function validCode(code) {
+
+// D1 stores the legacy two-letter header and a separate bikjang column.
+// Let the shared decoder distinguish an optional bit from the first square.
+export function parseCode(code) {
   if (
     typeof code !== "string" ||
-    code.length > 98 ||
-    !/^([HC]){2}[0-9A-Za-z]+$/.test(code)
+    code.length > 99 ||
+    !/^[HC]{2}[0-9A-Za-z]+$/.test(code)
   )
-    return false;
+    return null;
+  const { decodeBoard, validation } = globalThis.BakboPosition;
+  let position;
   try {
-    return !globalThis.BakboPosition.validation(
-      globalThis.BakboPosition.decodeBoard(code).a,
-    );
+    position = decodeBoard(code);
   } catch {
-    return false;
+    return null;
   }
+  if (validation(position.a)) return null;
+  const { bikjang } = position;
+  return {
+    code: bikjang === undefined ? code : code.slice(0, 2) + code.slice(3),
+    bikjang,
+  };
+}
+
+export function validCode(code) {
+  return parseCode(code) !== null;
 }

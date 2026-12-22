@@ -74,20 +74,44 @@ let editMove, editTap;
     }
   });
   async function api(query = "", data) {
-    const res = await fetch(
-      "/api/manage?series=2026" + (query ? "&" + query.slice(1) : ""),
-      {
-        method: data ? "POST" : "GET",
-        headers: {
-          Authorization: "BakboKey " + encodeURIComponent(key),
-          "Content-Type": "application/json",
+    let res, obj;
+    const failure = data
+      ? "저장 결과를 확인할 수 없습니다. 다시 저장하기 전에 불러오기에서 해당 문제를 확인해 주세요."
+      : "서버 응답을 확인할 수 없습니다. 잠시 후 다시 시도해 주세요.";
+    try {
+      res = await fetch(
+        "/api/manage?series=2026" + (query ? "&" + query.slice(1) : ""),
+        {
+          method: data ? "POST" : "GET",
+          headers: {
+            Authorization: "BakboKey " + encodeURIComponent(key),
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify(data),
+          cache: "no-store",
         },
-        body: JSON.stringify(data),
-        cache: "no-store",
-      },
-    );
-    const obj = await res.json();
-    if (!res.ok) throw Error(obj.error || "저장소에 연결하지 못했습니다.");
+      );
+      obj = await res.json();
+    } catch {
+      throw Error(failure);
+    }
+    if (!obj || typeof obj !== "object" || Array.isArray(obj)) throw Error(failure);
+    if (!res.ok) {
+      if (res.status >= 500 || typeof obj.error !== "string") throw Error(failure);
+      throw Error(obj.error || failure);
+    }
+    if (data) {
+      if (!Number.isSafeInteger(obj.id) || obj.id !== (data.id ?? data.expectedId) ||
+          !Number.isSafeInteger(obj.revision) || obj.code !== data.code)
+        throw Error(failure);
+    } else if (query === "?latest=1") {
+      if (!Number.isSafeInteger(obj.id) || obj.id < 0) throw Error(failure);
+    } else if (
+      !Array.isArray(obj.rows) || !Number.isInteger(obj.total) ||
+      !Number.isInteger(obj.hidden) || obj.hidden < 0 || obj.total < obj.hidden
+    ) {
+      throw Error(failure);
+    }
     return obj;
   }
   function updateAddress() {
@@ -251,8 +275,19 @@ let editMove, editTap;
         )
       )
         return;
-    } else if (!discard()) return;
-    const x = r ? decodeBoard(r.code) : { a: {}, h: true, w: true };
+    }
+    let x = { a: {}, h: true, w: true };
+    if (r) {
+      try {
+        x = decodeBoard(r.code);
+        if (validation(x.a)) throw Error();
+      } catch {
+        $("listStatus").textContent =
+          "제" + num(r.id) + "문의 배치가 올바르지 않아 열 수 없습니다. 다른 문제를 선택해 주세요.";
+        return;
+      }
+    }
+    if ((r || initial) && !discard()) return;
     $("numberField").value = "";
     if ($("catalog").open) $("catalog").close();
     row = r;
@@ -280,6 +315,14 @@ let editMove, editTap;
     requestId = 0;
   function renderList(list) {
     for (const item of list) {
+      if (
+        !Number.isSafeInteger(item?.id) || item.id < 1 ||
+        typeof item.updated !== "string" ||
+        (item.rating != null && (!Number.isInteger(item.rating) || item.rating < 1 || item.rating > 5))
+      ) {
+        $("listStatus").textContent = "일부 문제의 응답이 올바르지 않아 목록에서 제외했습니다.";
+        continue;
+      }
       const button = document.createElement("button");
       const name = document.createElement("strong");
       name.textContent = "제" + num(item.id) + "문";

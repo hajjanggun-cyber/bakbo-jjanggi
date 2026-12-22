@@ -1,4 +1,4 @@
-import { validCode } from "./verify.mjs";
+import { parseCode } from "./verify.mjs";
 function json(value, status = 200) {
   return Response.json(value, {
     status,
@@ -161,18 +161,29 @@ export default {
       )
         return json({}, 403);
       const data = await req.json().catch(() => null);
-      if (!data || !validCode(data.code))
+      const position = parseCode(data?.code);
+      if (!position)
         return json({ error: "배치가 올바르지 않습니다." }, 400);
       if (data.bikjang !== undefined && typeof data.bikjang !== "boolean")
         return json({}, 400);
-      await db.prepare(schema).run();
+      if (data.archived !== undefined && typeof data.archived !== "boolean")
+        return json({ error: "공개 설정을 확인하세요." }, 400);
+      if (
+        position.bikjang !== undefined &&
+        data.bikjang !== undefined &&
+        position.bikjang !== data.bikjang
+      )
+        return json({ error: "배치 코드와 빅장 설정이 다릅니다." }, 400);
       if (
         data.rating != null &&
         (!Number.isInteger(data.rating) || data.rating < 1 || data.rating > 5)
       )
         return json({ error: "난이도는 1~5단계입니다." }, 400);
+      await db.prepare(schema).run();
       await ensureColumns(db);
-      const enabled = data.bikjang === undefined ? null : Number(data.bikjang);
+      const bikjang = data.bikjang ?? position.bikjang;
+      const enabled = bikjang === undefined ? null : Number(bikjang);
+      const archived = data.archived === undefined ? null : Number(data.archived);
       if (data.id === null) {
         if (
           !Number.isSafeInteger(data.expectedId) ||
@@ -182,9 +193,15 @@ export default {
           return json({}, 400);
         const record = await db
           .prepare(
-            "INSERT INTO bakbo_series_2026(id,code,bikjang,rating) SELECT next_id,?,?,? FROM (SELECT COALESCE(MAX(id),0)+1 AS next_id FROM bakbo_series_2026) WHERE next_id=? AND next_id<=999999999 RETURNING *",
+            "INSERT INTO bakbo_series_2026(id,code,bikjang,rating,archived) SELECT next_id,?,?,?,? FROM (SELECT COALESCE(MAX(id),0)+1 AS next_id FROM bakbo_series_2026) WHERE next_id=? AND next_id<=999999999 RETURNING *",
           )
-          .bind(data.code, enabled ?? 1, data.rating ?? null, data.expectedId)
+          .bind(
+            position.code,
+            enabled ?? 1,
+            data.rating ?? null,
+            archived ?? 0,
+            data.expectedId,
+          )
           .first();
         if (!record)
           return json(
@@ -204,14 +221,14 @@ export default {
         return json({}, 400);
       const record = await db
         .prepare(
-          "UPDATE bakbo_series_2026 SET code=?,rating=CASE WHEN ? THEN ? ELSE rating END,bikjang=COALESCE(?,bikjang),archived=?,revision=revision+1,updated=CURRENT_TIMESTAMP WHERE id=? AND revision=? RETURNING *",
+          "UPDATE bakbo_series_2026 SET code=?,rating=CASE WHEN ? THEN ? ELSE rating END,bikjang=COALESCE(?,bikjang),archived=COALESCE(?,archived),revision=revision+1,updated=CURRENT_TIMESTAMP WHERE id=? AND revision=? RETURNING *",
         )
         .bind(
-          data.code,
+          position.code,
           Number(data.rating !== undefined),
           data.rating ?? null,
           enabled,
-          data.archived === true ? 1 : 0,
+          archived,
           data.id,
           data.revision,
         )
@@ -222,8 +239,23 @@ export default {
             { error: "다른 창에서 수정되었습니다. 목록에서 다시 여세요." },
             409,
           );
-    } catch {
-      return json({ error: "D1 연결과 초기화 상태를 확인하세요." }, 503);
+    } catch (err) {
+      // Do not log raw requests, exception messages, SQL or puzzle contents.
+      const database = !db || /^D1(?:_|:)/.test(err?.message ?? "") ||
+        /^D1(?:_|:)/.test(err?.cause?.message ?? "");
+      const operation = path.startsWith("/api/position/") ? "position"
+        : req.method === "POST" ? "save"
+        : u.searchParams.has("page") ? "catalog" : "manage";
+      const status = database ? 503 : 500;
+      console.error("bakbo-api", {
+        operation, status,
+        category: !db ? "missing-binding" : database ? "database"
+          : err instanceof TypeError ? "type" : "internal",
+        ray: req.headers.get("cf-ray")?.match(/^[a-f0-9]{16,32}(?:-[A-Z]{3})?$/i)?.[0],
+      });
+      return json({ error: database
+        ? "저장소를 일시적으로 사용할 수 없습니다."
+        : "요청 처리 중 오류가 발생했습니다." }, status);
     }
   },
 };
