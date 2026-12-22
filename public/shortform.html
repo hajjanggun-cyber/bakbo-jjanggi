@@ -94,7 +94,7 @@ summary span{float:right}
 <details><summary>파일 내보내기</summary><div class="row"><button id="json">편집 설정 저장</button><button id="export">OBS용 저장</button></div></details>
 </div>
 </aside></main>
-<script id="initial" type="application/json">{"num":"002","code":"HH03k04c09p10p11p12c67g76C85C","moves":7,"unit":"p","rating":3,"t1":25,"t2":30,"t3":35}</script>
+<script id="initial" type="application/json">{"num":"002","code":"HH03k04c09p10p11p12c67g76C85C","moves":7,"unit":"p","rating":null,"t1":25,"t2":30,"t3":35}</script>
 <script>
 const glyphs = {
   g: "漢",
@@ -329,7 +329,7 @@ function headerKing(isHan,x){
 }
 function caption(parts,y,size){
  ctx.font='bold '+size+'px "Noto Sans CJK KR","Malgun Gothic",sans-serif';
- const widths=parts.map(p=>p[2]?130:ctx.measureText(p[0]).width);
+ const widths=parts.map(p=>p[2]?104:ctx.measureText(p[0]).width);
  let x=(1080-widths.reduce((a,b)=>a+b,0))/2;
  parts.forEach(([v,c,badge],i)=>{const center=x+widths[i]/2;if(badge)drawPiece(ctx,v,center,y,94);else text(center,y,size,v,c);x+=widths[i]})
 }
@@ -342,20 +342,33 @@ function render(stage,turn=''){
  let num=c.num?'제'+c.num+'문':'',shift=(c.num.length-3)*13;
  ctx.save();ctx.shadowColor='transparent';ctx.drawImage($('titlePiece'),285-shift,84,92,92);ctx.restore();
  text(496-shift,130,57,'박보장기');text(711+shift,131,46,num,gold);
- for(let i=0;i<5;i++)polygon(121+i*67,236,29,10,i<c.rating?'#ffda62':'#526f67',i<c.rating?'#ffda62':'#f3f6ed',4);
+ if(!validRating(c.rating))text(258,236,35,'매니저에서 난이도 설정',gold);
+ else for(let i=0;i<5;i++)polygon(121+i*67,236,29,10,i<c.rating?'#ffda62':'#526f67',i<c.rating?'#ffda62':'#f3f6ed',4);
  headerKing(a.h,590);text(690,236,48,'선수');text(765,236,47,'/');headerKing(a.w,833);text(933,236,48,'승리');
  ctx.shadowColor='transparent';
- ctx.beginPath();ctx.roundRect(65,1494,950,192,22);
- ctx.fillStyle='#1f4037';ctx.fill();ctx.strokeStyle='#e8d596';ctx.lineWidth=2;ctx.stroke();
- const side=a.w?'한':'초';
- text(540,1544,42,solving?'문제 풀이':['도전','힌트 1','힌트 2','마무리'][stage],gold);
- if(solving)text(540,1623,56,turn||'첫 수를 놓아 보세요');
- else if(stage===0)caption([['어떤 수로 '],['외통',gold],['을 낼까요?']],1623,58);
- else if(stage===1)caption([[side+'의 '],[c.moves+'번째 수',gold],['에 외통']],1623,60);
- else if(stage===2)caption([['첫 기물은 '],[c.unit,null,true],[units[c.unit],gold],['입니다']],1623,58);
- else caption([['정답과 해설은 '],['관련 영상',gold],['에서']],1623,54);
+ if(solving){
+  ctx.beginPath();ctx.roundRect(65,1494,950,192,22);
+  ctx.fillStyle='#1f4037';ctx.fill();ctx.strokeStyle='#e8d596';ctx.lineWidth=2;ctx.stroke();
+  text(540,1544,42,'문제 풀이',gold);
+  text(540,1623,56,turn||'첫 수를 놓아 보세요');
+ }else{
+  if(stage<3){
+   ctx.beginPath();ctx.roundRect(424,1512,232,84,32);
+   ctx.fillStyle='#1f4037';ctx.fill();ctx.strokeStyle='#decf96';ctx.lineWidth=2;ctx.stroke();
+   text(540,1550,48,['도전','힌트 1','힌트 2'][stage],gold);
+  }
+  ctx.shadowColor='rgba(16,44,34,.65)';ctx.shadowBlur=6;ctx.shadowOffsetY=4;
+  if(stage===0)caption([['어떤 수로 '],['외통',gold],['을 낼까요?']],1652,58);
+  else if(stage===1)caption([[(a.w?'한':'초')+'의 '],[c.moves+'번째 수',gold],['에 외통']],1656,62);
+  else if(stage===2)caption([['첫 기물은 '],[c.unit,null,true],[units[c.unit],gold],['입니다']],1656,62);
+  else{
+   text(540,1548,54,'정답과 해설은 본편에서');
+   text(540,1640,68,'박보장기 놀이터',gold);
+  }
+ }
  ctx.restore()
 }
+function validRating(n){return Number.isInteger(n)&&n>=1&&n<=5}
 function getConfig(){
  const c=Object.fromEntries(keys.map(k=>[k,$(k).value.trim()]));
  if(+c.num!==+opened)throw Error('문제 열기를 먼저 눌러 주세요.');
@@ -365,6 +378,7 @@ function getConfig(){
  const p=decodeBoard(c.code), err=validation(p.a);if(err)throw Error(err);
  c.code=encodeBoard(p.a,p.h,p.w,p.bikjang);
  for(const k of ['moves','rating','t1','t2','t3'])c[k]=Number(c[k]);
+ if(!validRating(c.rating))throw Error('매니저에서 난이도를 설정한 후 문제를 다시 열어 주세요.');
  if(!Number.isInteger(c.moves)||c.moves<1||c.moves>999)throw Error('외통까지 승리하는 쪽이 두는 횟수를 입력하세요.');
  if(!Object.values(p.a).includes(c.unit)||!(p.h?'prhEACg':'sRmeack').includes(c.unit)||!c.unit)throw Error('선수 진영의 첫 기물을 선택하세요.');
  if(![c.t1,c.t2,c.t3].every(Number.isInteger)||!(0<c.t1&&c.t1<c.t2&&c.t2<c.t3&&c.t3<45))throw Error('힌트와 마무리 시각을 1~44초 사이에 순서대로 입력하세요.');
@@ -505,8 +519,7 @@ function set(c){
  if(solving)solveMode(false);
  opened=c.num;
  $('save').disabled=!opened;
- $('json').disabled=!opened;
- $('export').disabled=!opened;
+ $('json').disabled=$('export').disabled=!opened||!validRating(c.rating);
  elapsed=0;for(const k of keys)if(k!=='unit')$(k).value=c[k]??'';
  unitsForBoard(c.unit);refresh();
  $('moveLabel').firstChild.textContent=position?(position.w?'한':'초')+'의 몇 번째 수에 외통?':'외통까지 착수 횟수';
@@ -565,11 +578,11 @@ $('fetch').onclick=async()=>{
  const match=matchingSettings(local,id,p,data.bikjang!==0)||matchingSettings(initial,id,p,data.bikjang!==0);
  const fullCode=encodeBoard(p.a,p.h,p.w,data.bikjang!==0);
  const base=match||{...initial,num:String(+id).padStart(3,'0'),moves:'',unit:''};
- set({...base,code:fullCode,rating:data.rating??base.rating})
+ set({...base,code:fullCode,rating:validRating(data.rating)?data.rating:null})
  }catch(e){
   const draft=saved(id);
   if(draft&&+draft.num===+id&&typeof draft.code==='string'&&draft.code){
-   set(draft);
+   set({...draft,rating:null});
    $('info').textContent='서버에서 열 수 없어 이 브라우저의 '+draft.num+'번 임시저장본을 불러왔어요. '+$('info').textContent
   }else{
    set({...initial,num:id,code:'',moves:'',unit:''});
@@ -627,12 +640,12 @@ source.onload=()=>{
    const code=encodeBoard(x.a,x.h,x.w,preview.get('bikjang')!=='0');
    const local=id&&saved(id);
    const base=matchingSettings(local,id,x,preview.get('bikjang')!=='0')||{...initial,num:id||'',moves:'',unit:''};
-   set({...base,code,rating:rating>=1&&rating<=5?rating:base.rating});
+   set({...base,code,rating:validRating(rating)?rating:null});
   }catch(e){$('info').textContent=e.message}
   return
  }
- if(hosted&&id){$('num').value=id;$('fetch').click();return}
  try{id=id||localStorage.getItem('bakbo-last-id')}catch{}
+ if(hosted){$('num').value=id||initial.num;$('fetch').click();return}
  set(saved(id)||initial)
 };
 source.onerror=()=>{$('info').textContent='장기판 이미지를 열지 못했어요.'};

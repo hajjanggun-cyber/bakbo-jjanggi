@@ -15,7 +15,7 @@ main{width:100%;min-width:0}
 #board,#board button{touch-action:none;user-select:none;-webkit-user-select:none}
 canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 button{font:inherit;cursor:pointer}
-#board button,#stars button{border:0;background:none;padding:0}
+#board button,#stars span{border:0;background:none;padding:0}
 #board button{position:absolute}
 button:focus-visible{outline:3px solid #ffe593;outline-offset:-3px}
 #identity,#objective{position:absolute;top:4.7%;color:#fffdf2;font-size:2.35cqw;font-weight:750;text-shadow:0 .15cqw .32cqw #132e28;letter-spacing:-.06em}
@@ -26,10 +26,10 @@ button:focus-visible{outline:3px solid #ffe593;outline-offset:-3px}
 .seal{display:block;width:4cqw;height:4cqw;object-fit:contain;flex:none}
 #objective{gap:.6cqw;white-space:nowrap}
 #stars{gap:.24cqw;margin-top:1.05cqw}
-#stars button{color:#ffda62;display:grid;place-items:center;width:3.18cqw;height:3.18cqw;filter:drop-shadow(0 .14cqw .14cqw #173c3570)}
+#stars span{color:#ffda62;display:grid;place-items:center;width:3.18cqw;height:3.18cqw;filter:drop-shadow(0 .14cqw .14cqw #173c3570)}
 #stars svg{width:88%;height:88%;stroke:currentColor;stroke-width:1.4;fill:currentColor;stroke-linejoin:round}
-#stars [aria-pressed=false]{color:#f3f6ed}
-#stars [aria-pressed=false] svg{fill:#526f67}
+#stars .empty{color:#f3f6ed}
+#stars .empty svg{fill:#526f67}
 #dock{height:70px;display:flex;align-items:center;gap:8px;overflow-x:auto;padding:0 12px;white-space:nowrap;color:#eef5ef;scrollbar-width:thin}
 #dock>*{flex:none}
 #dock>:first-child{margin-left:auto}
@@ -61,7 +61,7 @@ button:focus-visible{outline:3px solid #ffe593;outline-offset:-3px}
   const frame=document.createElement("section");
   frame.id="frame";
   frame.innerHTML=`<div id="identity"><div id="headline"><img class="seal" src="assets/title-piece.png" alt="將">박보장기 <b id="episode"></b></div>
-    <div id="stars" role="group" aria-label="난이도"></div></div>
+    <div id="stars" role="img" aria-label="난이도"></div></div>
     <div id="objective"><img id="firstBadge" class="seal" alt="">선수<span>/</span><img id="winBadge" class="seal" alt="">승리</div>`;
   const dock=document.createElement("div");
   dock.id="dock";
@@ -72,27 +72,20 @@ button:focus-visible{outline:3px solid #ffe593;outline-offset:-3px}
   for(const tag of ["header","footer","nav","#help","#soundInfo"])document.querySelector(tag).hidden=true;
   const rating=get("stars"),form=dock.querySelector("form");
   function setRating(n){
-
-    [...rating.children].forEach((b,i)=>b.setAttribute("aria-pressed",String(i<n)));
+    if(!Number.isInteger(n)||n<1||n>5){
+      rating.textContent="매니저에서 난이도를 설정해 주세요.";
+      rating.style.fontSize="1.23cqw";
+      rating.setAttribute("aria-label",rating.textContent);
+      return;
+    }
+    rating.setAttribute("aria-label","난이도 "+n+"점");
+    for(let i=1;i<=5;i++){
+      const star=document.createElement("span");
+      if(i>n)star.className="empty";
+      star.innerHTML='<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 1.7 15 8.3 22.4 9.1 17 14.2 18.5 21.6 12 18 5.5 21.6 7 14.2 1.6 9.1 9 8.3 Z"/></svg>';
+      rating.append(star);
+    }
   }
-  for(let i=1;i<=5;i++){
-    const star=document.createElement("button");
-    star.setAttribute("aria-label","난이도 "+i+"점");
-    star.innerHTML='<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 1.7 15 8.3 22.4 9.1 17 14.2 18.5 21.6 12 18 5.5 21.6 7 14.2 1.6 9.1 9 8.3 Z"/></svg>';
-    star.onclick=()=>{
-      setRating(i);
-      try { localStorage.setItem(ratingKey,String(i)); } catch {}
-      const u=new URL(location.href);
-      u.searchParams.set("stars",i);
-      history.replaceState(null,"",u);
-      star.blur();
-    };
-    rating.append(star);
-  }
-  const ratingKey="bakbo:studio:2026:"+(location.hash.startsWith("#draft=") ? "draft" : puzzleId);
-  let stars=params.get("stars");
-  try { stars=stars || localStorage.getItem(ratingKey); } catch {}
-  setRating(/^[1-5]$/.test(stars)?Number(stars):3);
   const toggle=document.createElement("button");
   toggle.textContent="조작부 숨기기 (H)";
   toggle.onclick=()=>document.body.classList.toggle("clean");
@@ -104,7 +97,7 @@ button:focus-visible{outline:3px solid #ffe593;outline-offset:-3px}
   const loaded=new MutationObserver(()=>{
     if(get("stage").hidden)return;
     loaded.disconnect();
-    if (given.rating >= 1 && given.rating <= 5) setRating(given.rating);
+    setRating(given.rating);
     get("episode").textContent=activeId?"제"+String(activeId).padStart(3,"0")+"문":"";
     form.elements.namedItem("id").value=activeId;
     for(const [id,han] of [["firstBadge",firstHan],["winBadge",winHan]]){

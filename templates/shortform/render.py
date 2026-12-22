@@ -1,4 +1,4 @@
-"""박보장기 숏폼 A · OBS의 정지 문제 화면과 원본 오디오로 9:16 MP4 제작."""
+"""박보장기 숏폼 · OBS의 정지 문제 화면과 원본 오디오로 9:16 MP4 제작."""
 import argparse
 from functools import lru_cache
 from pathlib import Path
@@ -12,7 +12,7 @@ import tempfile
 from PIL import Image, ImageDraw, ImageFont, ImageFilter
 
 ROOT = Path(__file__).resolve().parent
-GOLD, TEXT, PINE = '#ffe58e', '#fffdf2', '#233f38'
+GOLD, TEXT, PINE = '#ffe58e', '#fffdf2', '#1f4037'
 SIDES = {'한': 'han', '초': 'cho'}
 PIECES = dict(zip('병졸차포마상사궁', ('soldier','soldier','rook','cannon','horse','elephant','guard','king')))
 FPS = 30
@@ -81,18 +81,20 @@ def render(board, cfg, stage):
     text(d, 690, 236, '선수', 48)
     text(d, 765, 236, '/', 47)
     text(d, 933, 236, '승리', 48)
-    if stage in (1, 2):
-        d.rounded_rectangle((424, 1520, 656, 1602), 41, fill=PINE, outline=GOLD, width=2)
-        text(d, 540, 1561, 'HINT'+str(stage), 47, GOLD)
-    if stage == 1:
+    if stage < 3:
+        d.rounded_rectangle((423, 1511, 657, 1597), 33, fill=PINE, outline='#decf96', width=2)
+        text(d, 540, 1550, ('도전', '힌트 1', '힌트 2')[stage], 48, GOLD)
+    if stage == 0:
+        line(layer, 1652, 58, [('어떤 수로 ', TEXT), ('외통', GOLD), ('을 낼까요?', TEXT)])
+    elif stage == 1:
         line(layer, 1656, 62, [(winner+'의 ', TEXT), (str(cfg['moves'])+'번째 수', GOLD), ('에 외통', TEXT)])
     elif stage == 2:
         name = cfg['piece']
         mark = SIDES[first]+'-'+PIECES[name]
         line(layer, 1656, 62, [('첫 기물은 ', TEXT), (mark, '@'+first), (name, GOLD), ('입니다', TEXT)])
     elif stage == 3:
-        line(layer, 1551, 56, [('직접 놓아보기', GOLD), ('는 댓글에서', TEXT)])
-        line(layer, 1638, 54, [('정답과 해설은 ', TEXT), ('관련 영상', GOLD), ('에서', TEXT)])
+        text(d, 540, 1548, '정답과 해설은 본편에서', 54)
+        text(d, 540, 1640, '박보장기 놀이터', 68, GOLD)
     shadow = layer.getchannel('A').filter(ImageFilter.GaussianBlur(4)).point(lambda x: x*.48)
     im.paste('#132e28', (0, 5, 1080, 1925), shadow)
     # Keep the header pieces out of the text shadow.
@@ -103,7 +105,7 @@ def render(board, cfg, stage):
 
 
 def validate(c):
-    if not 1 <= int(c['num']) <= 999999999 or c['rating'] not in range(1, 6):
+    if not 1 <= int(c['num']) <= 999999999 or type(c.get('rating')) is not int or c['rating'] not in range(1, 6):
         raise ValueError('문제 번호 또는 난이도 오류')
     if c['first'] not in SIDES or c['winner'] not in SIDES:
         raise ValueError('선수와 승리는 한 또는 초로 지정하세요.')
