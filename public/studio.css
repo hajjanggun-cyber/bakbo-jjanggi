@@ -310,22 +310,42 @@ small {
   border: 1px solid #bed3c6;
   border-radius: 9px;
 }
-#previewLink,
-#longLink,
-#shortLink {
-  background: #19543e;
+.production { flex-wrap: wrap; }
+.production small { font-size: 13px; }
+#previewLink { font-size: 14px; }
+.production-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.production-grid :is(a, button) {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  background: #104d39;
   color: white;
   text-decoration: none;
+  border: 0;
   border-radius: 9px;
   font-weight: 700;
-  display: grid;
-  place-items: center;
-  height: 46px;
+  height: 50px;
+  padding: 0;
 }
-#previewLink {
-  background: #fff3e9;
-  color: #912f20;
-  border: 1px solid #d8b29f;
+.production-grid :is(a,button)::before {
+  content: "";
+  width: 22px;
+  height: 22px;
+  background: center/contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='1.8' stroke-linejoin='round'%3E%3Crect x='2' y='5' width='20' height='15' rx='2'/%3E%3Cpath d='M6 5L8 2h5l2 3M10 9l5 3.5L10 16Z'/%3E%3C/svg%3E");
+}
+.production-grid button::before {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='1.8' stroke-linejoin='round'%3E%3Crect x='2' y='5' width='20' height='15' rx='2'/%3E%3Ccircle cx='8' cy='10' r='1.2'/%3E%3Cpath d='M3 18l5-5 3 3 5-6 6 7'/%3E%3C/svg%3E");
+}
+#longCover { background: #2545a0; }
+#shortCover { background: #542585; }
+.production-grid button:disabled { opacity: .5; cursor: default; }
+@media(max-width: 380px) {
+  .production-grid :is(a,button)::before { display:none; }
 }
 aside a[aria-disabled="true"] {
   opacity: 0.5;

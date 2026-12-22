@@ -115,6 +115,7 @@ let editMove, editTap;
           (!url && rating && name !== "previewLink" ? "&rating=" + rating : "");
       link.setAttribute("aria-disabled", String(!!invalid));
     }
+    $("longCover").disabled = $("shortCover").disabled = !!invalid;
     $("linkHint").textContent = invalid
       ? "코드를 적용하거나 문제를 불러오면 링크가 활성화됩니다."
       : url
@@ -126,6 +127,29 @@ let editMove, editTap;
     else $("openComment").removeAttribute("href");
   }
   const levels = ["미설정", "입문", "초보", "중수", "고수", "초고수"];
+  function openCover(vertical) {
+    if (pending() || validation(draft)) return notify("배치 코드를 먼저 적용해 주세요.");
+    if (!levels[rating] || !rating) return notify("매니저에서 난이도를 먼저 선택해 주세요.");
+    if (!source.naturalWidth) return notify("장기판 이미지가 준비된 후 다시 시도해 주세요.");
+    const tab = window.open("about:blank", "_blank");
+    if (!tab) return notify("팝업을 허용하고 다시 시도해 주세요.");
+    try {
+      tab.opener = null;
+      // Render the initial draft with the manager's painter, independent of play history.
+      const canvas = document.createElement("canvas");
+      paint(draft, canvas);
+      tab.sessionStorage.setItem("bakbo:cover", JSON.stringify({
+        vertical, title: row ? "제" + num(row.id) + "문" : "새 문제",
+        firstHan, rating, level: levels[rating], board: canvas.toDataURL(),
+      }));
+      tab.location.replace("/thumbnail");
+    } catch {
+      tab.close();
+      notify("썸네일을 열 수 없습니다. 브라우저 저장 공간 설정을 확인해 주세요.");
+    }
+  }
+  $("longCover").onclick = () => openCover(false);
+  $("shortCover").onclick = () => openCover(true);
   function renderRating() {
     [...$("ratingStars").children].forEach((star, i) => {
       const active = i < rating;

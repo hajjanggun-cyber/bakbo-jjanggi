@@ -14,7 +14,7 @@
       href="/favicon-admin.svg?v=m1"
     />
     <link rel="stylesheet" href="style.css?v=20261221a" />
-    <link rel="stylesheet" href="studio.css?v=commentLink1" />
+    <link rel="stylesheet" href="studio.css?v=cover1" />
   </head>
   <body data-studio class="editing">
     <form id="loginPane" hidden>
@@ -143,26 +143,15 @@
           </div>
         </section>
         <section class="bx">
-          <div class="hd">
-            미리보기 및 촬영<small>롱폼 · 숏폼 동일 적용</small>
+          <div class="hd production">
+            <div>콘텐츠 제작 <small>(롱폼 16:9 / 숏폼 9:16)</small></div>
+            <a id="previewLink" target="_blank" rel="noopener noreferrer">미리 놓아보기 ↗</a>
           </div>
-          <a id="previewLink" target="_blank" rel="noopener noreferrer"
-            >미리 놓아보기　↗</a
-          >
-          <div class="rw">
-            <a
-              id="longLink"
-              class="grow"
-              target="_blank"
-              rel="noopener noreferrer"
-              >롱폼 촬영　↗</a
-            ><a
-              id="shortLink"
-              class="grow"
-              target="_blank"
-              rel="noopener noreferrer"
-              >숏폼 촬영　↗</a
-            >
+          <div class="production-grid">
+            <a id="longLink" target="_blank" rel="noopener noreferrer">롱폼 촬영</a>
+            <a id="shortLink" target="_blank" rel="noopener noreferrer">숏폼 촬영</a>
+            <button id="longCover" disabled>롱폼 썸네일 생성</button>
+            <button id="shortCover" disabled>숏폼 썸네일 생성</button>
           </div>
           <small id="linkHint"></small>
         </section>
@@ -171,6 +160,6 @@
     <script src="controls.js?v=20261221a"></script>
     <script src="position.js?v=20261221rules1"></script>
     <script src="setup.js?v=20261221a"></script>
-    <script src="boot.js?v=20261222levels1"></script>
+    <script src="boot.js?v=cover1"></script>
   </body>
 </html>

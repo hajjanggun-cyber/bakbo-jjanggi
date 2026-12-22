@@ -1,0 +1,24 @@
+@font-face{font-family:Cover;src:url(/assets/cover.woff) format("woff");font-weight:700}
+*{box-sizing:border-box}
+body{margin:auto;max-width:1500px;padding:20px;background:#f8f4e9;color:#33261e;font:16px system-ui,sans-serif}
+header,main,.downloads{display:flex;gap:16px;align-items:center;justify-content:space-between}
+header{border-bottom:1px solid #d6c7ae;padding-bottom:14px;margin-bottom:20px}
+h1{font-size:23px;margin:0}
+main{align-items:flex-start}
+.stage{flex:1;min-width:0;display:grid;place-items:center}
+canvas{max-width:100%;max-height:calc(100dvh - 125px);box-shadow:0 4px 15px #23160026}
+aside{width:342px;background:#fffdf8;border:1px solid #dccaad;border-radius:15px;padding:18px;display:grid;gap:12px}
+strong{color:#19543e;font-size:18px}
+button,select,textarea{font:inherit;color:inherit;border:1px solid #cdbb9e;border-radius:8px;background:white;padding:10px;min-width:0}
+label,button{font-weight:bold}
+button{cursor:pointer;background:#fffaf1}
+button:disabled{opacity:.55;cursor:default}
+textarea{resize:vertical}
+.downloads{gap:8px}
+.downloads button{flex:1;color:white;border:none;background:#19543e;padding:13px 0}
+#png{background:#514238}
+#status{font-size:14px;color:#785139}
+@media(max-width:780px){
+  main{display:block}aside{width:100%;margin-top:16px}canvas{max-height:60dvh}
+  body{padding:12px}h1{font-size:19px}
+}

@@ -1,0 +1,187 @@
+"use strict";
+(() => {
+  const el = id => document.getElementById(id);
+  const canvas = el("cover"), ctx = canvas.getContext("2d");
+  const preset = el("preset"), custom = el("custom");
+  const message = text => { el("status").textContent = text; };
+  const gold = "#ffdf65", white = "#fffbeb";
+  const layouts = {
+    long: {
+      width: 1280, height: 720, board: [30, 30, 596],
+      number: [821, 104, 52, 215], side: [1022, 104, 75],
+      rating: [766, 613, 60, 52], headline: [952, 367, 523, 295, 124],
+    },
+    short: {
+      width: 1080, height: 1920, board: [70, 535, 835],
+      number: [510, 158, 63, 242], side: [737, 158, 93],
+      rating: [568, 264, 58, 56], headline: [488, 417, 860, 186, 110],
+    },
+  };
+  const cuts = ["당신의", "첫 수,", "외통이", "숨겨진", "이 수가", "어떤 말을", "외통까지"];
+  let data, layout, background, board, busy = false;
+  const image = async src => {
+    const img = new Image();
+    img.src = src;
+    await img.decode();
+    return img;
+  };
+  function measure(text, size) {
+    ctx.font = "700 " + size + "px Cover, sans-serif";
+    return ctx.measureText(text);
+  }
+  function label(text, x, y, size, maxWidth, color = white) {
+    const m = measure(text, size);
+    ctx.fillStyle = color;
+    ctx.fillText(text, x, y + (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2, maxWidth);
+  }
+  function side(x, y, size) {
+    ctx.fillStyle = data.firstHan ? "#b52716" : "#10533e";
+    ctx.beginPath();
+    for (let j = 0; j < 8; j++) {
+      const angle = (j + .5) * Math.PI / 4;
+      ctx.lineTo(x + size * .54 * Math.cos(angle), y + size * .54 * Math.sin(angle));
+    }
+    ctx.closePath();
+    ctx.fill();
+    label(data.firstHan ? "漢" : "楚", x, y, size * .68, size * .73);
+    label("선수", x + size * 1.32, y, size * .65, size * 1.24);
+  }
+  function stars(x, y, step, size) {
+    ctx.lineJoin = "round";
+    ctx.lineWidth = 3.5;
+    for (let i = 0; i < 5; i++) {
+      ctx.beginPath();
+      for (let j = 0; j < 10; j++) {
+        const angle = j * Math.PI / 5, r = step * (j % 2 ? .21 : .46);
+        ctx.lineTo(x + i * step + Math.sin(angle) * r, y - Math.cos(angle) * r);
+      }
+      ctx.closePath();
+      ctx.strokeStyle = i < data.rating ? gold : white;
+      if (i < data.rating) {
+        ctx.fillStyle = gold;
+        ctx.fill();
+      }
+      ctx.stroke();
+    }
+    const w = Math.min(measure(data.level, size).width, 155);
+    label(data.level, x + 4.9 * step + w / 2, y, size, w);
+  }
+  function headline() {
+    const [x, y, width, height, maximum] = layout.headline;
+    const split = cuts[preset.selectedIndex];
+    const text = split ? preset.value : custom.value.trim().normalize("NFC");
+    const lines = split ? [split, text.slice(split.length).trim()] : text.split("\n");
+    // The approved vertical title uses two colors on a single line.
+    if (data.vertical && split) {
+      const words = [split + " ", lines[1]];
+      const size = Math.min(maximum, Math.floor(maximum * width / measure(text, maximum).width));
+      const [a, b] = words.map(w => measure(w, size).width);
+      label(words[0], x - b / 2, y, size, width);
+      label(words[1], x + a / 2, y, size, width, gold);
+      return;
+    }
+    const slot = height / lines.length;
+    lines.forEach((line, i) => {
+      if (!line.trim()) return;
+      const size = Math.min(slot * .93, maximum * (i ? 1.12 : 1), maximum * width / measure(line, maximum).width);
+      label(line, x, y + (i - (lines.length - 1) / 2) * slot, size, width, i === lines.length - 1 ? gold : white);
+    });
+  }
+  function render() {
+    const { width, height, board: [x, y, w] } = layout;
+    ctx.textAlign = "center";
+    ctx.imageSmoothingQuality = "high";
+    ctx.drawImage(background, 0, 0, background.width * height / background.height, height);
+    if (data.vertical) {
+      const tint = ctx.createLinearGradient(0, 0, 0, height);
+      tint.addColorStop(0, "#03242211");
+      tint.addColorStop(1, "#012e28aa");
+      ctx.fillStyle = tint;
+      ctx.fillRect(0, 0, width, height);
+      label("박보장기 놀이터", 488, 1540, 55, 810, "#ffedac");
+    } else {
+      ctx.fillStyle = "#01272280";
+      ctx.fillRect(0, 0, width, height);
+      ctx.fillStyle = "#ebd898";
+      ctx.fillRect(710, 170, 484, 2);
+    }
+    ctx.drawImage(board, x, y, w, Math.round(w * board.height / board.width));
+    label(data.title, ...layout.number, gold);
+    side(...layout.side);
+    stars(...layout.rating);
+    headline();
+    const empty = preset.selectedIndex === cuts.length && !custom.value.trim();
+    el("jpg").disabled = el("png").disabled = empty || busy;
+    message(empty ? "문구를 입력해 주세요." : "문구는 이 창에만 적용됩니다.");
+  }
+  function encode(type, quality) {
+    return new Promise((resolve, reject) =>
+      canvas.toBlob(blob => blob ? resolve(blob) : reject(Error()), type, quality));
+  }
+  async function download(ext) {
+    if (busy) return;
+    busy = true;
+    for (const item of [custom, preset, el("reset"), el("jpg"), el("png")]) item.disabled = true;
+    message("이미지 저장 중…");
+    let failed = false;
+    try {
+      let blob;
+      if (ext === "png") blob = await encode("image/png");
+      else {
+        for (const quality of [.96, .92, .88, .83, .76, .68]) {
+          blob = await encode("image/jpeg", quality);
+          if (blob.size < 2000000) break;
+        }
+      }
+      const link = document.createElement("a");
+      link.href = URL.createObjectURL(blob);
+      link.download = ["박보장기", data.title, data.level, data.vertical ? "숏폼" : "롱폼"].join("_") + "." + ext;
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(link.href), 30000);
+    } catch {
+      failed = true;
+    } finally {
+      busy = false;
+      custom.disabled = preset.disabled = el("reset").disabled = false;
+      render();
+      if (failed) message("이미지를 저장하지 못했습니다. 다시 시도해 주세요.");
+    }
+  }
+  el("close").onclick = () => window.close();
+  async function init() {
+    data = JSON.parse(sessionStorage.getItem("bakbo:cover"));
+    if (!data || !Number.isInteger(data.rating) || data.rating < 1 || data.rating > 5 ||
+        !data.board.startsWith("data:image/png;base64,")) {
+      return message("매니저에서 문제와 난이도를 선택한 뒤 썸네일을 열어 주세요.");
+    }
+    layout = data.vertical ? layouts.short : layouts.long;
+    canvas.width = layout.width;
+    canvas.height = layout.height;
+    document.title = data.title + " · " + (el("format").textContent = data.vertical ? "숏폼 썸네일" : "롱폼 썸네일");
+    el("info").textContent = data.title + " · " + data.level + "　" + layout.width + " × " + layout.height;
+    [background, board] = await Promise.all([
+      image("/assets/mountains.webp"), image(data.board),
+      document.fonts.load("700 56px Cover", "한글漢楚").then(fonts => {
+        if (!fonts.length) throw Error();
+      }),
+    ]);
+    canvas.hidden = false;
+    render();
+    custom.disabled = preset.disabled = el("reset").disabled = false;
+    preset.onchange = () => {
+      if (preset.selectedIndex === cuts.length) custom.focus();
+      render();
+    };
+    custom.oninput = () => {
+      preset.selectedIndex = cuts.length;
+      render();
+    };
+    el("reset").onclick = () => {
+      preset.selectedIndex = 0;
+      custom.value = "";
+      render();
+    };
+    for (const ext of ["jpg", "png"]) el(ext).onclick = () => download(ext);
+  }
+  init().catch(() => message("이미지나 글꼴을 불러오지 못했습니다. 매니저에서 다시 열어 주세요."));
+})();

@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <title>박보장기 썸네일</title>
+  <link rel="icon" href="/favicon-admin.svg">
+  <link rel="stylesheet" href="/thumbnail.css?v=1">
+  <script defer src="/thumbnail.js?v=1"></script>
+</head>
+<body>
+  <header><h1>박보장기 <span id="format">썸네일</span></h1><button id="close">닫기</button></header>
+  <main>
+    <div class="stage"><canvas hidden id="cover" aria-label="썸네일 미리보기"></canvas></div>
+    <aside>
+      <strong id="info"></strong>
+      <label for="preset">문구 선택</label>
+      <select id="preset" disabled>
+        <option>당신의 첫 수는?</option><option>첫 수, 어디에?</option>
+        <option>외통이 보이시나요?</option><option>숨겨진 묘수는?</option>
+        <option>이 수가 보이시나요?</option><option>어떤 말을 둘까요?</option>
+        <option>외통까지 몇 수?</option><option>직접 입력</option>
+      </select>
+      <label for="custom">직접 입력</label>
+      <textarea id="custom" rows="3" maxlength="120" placeholder="줄바꿈은 Enter를 누르세요." disabled></textarea>
+      <button id="reset" disabled>기본값 복원</button>
+      <div class="downloads">
+        <button id="jpg" disabled>JPG 다운로드</button>
+        <button id="png" disabled>PNG 다운로드</button>
+      </div>
+      <div id="status" role="status">이미지와 글꼴을 불러오고 있습니다.</div>
+    </aside>
+  </main>
+</body>
+</html>
