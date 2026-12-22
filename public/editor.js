@@ -125,7 +125,7 @@ let editMove, editTap;
     if (url) $("openComment").href = url;
     else $("openComment").removeAttribute("href");
   }
-  const levels = ["미설정", "입문", "초급", "중급", "고급", "최고급"];
+  const levels = ["미설정", "입문", "초보", "중수", "고수", "초고수"];
   function renderRating() {
     [...$("ratingStars").children].forEach((star, i) => {
       const active = i < rating;

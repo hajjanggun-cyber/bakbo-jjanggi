@@ -44,7 +44,7 @@ async function boot() {
     : ["game.js"]) {
     await new Promise((resolve, reject) => {
       const script = document.createElement("script");
-      script.src = file + (file === "editor.js" ? "?v=commentLink1" : "?v=20261221rules1");
+      script.src = file + (file === "editor.js" ? "?v=20261222levels1" : "?v=20261221rules1");
       script.onload = resolve;
       script.onerror = () => reject(Error("화면을 불러오지 못했습니다."));
       document.body.append(script);
