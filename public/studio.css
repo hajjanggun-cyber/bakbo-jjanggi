@@ -296,6 +296,20 @@ small {
   font-size: 14px;
   font-weight: 400;
 }
+#commentAddress .hd {
+  justify-content: flex-start;
+  gap: 12px;
+}
+#openComment {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  margin-block: -5px;
+  background: #eff6f0;
+  border: 1px solid #bed3c6;
+  border-radius: 9px;
+}
 #previewLink,
 #longLink,
 #shortLink {

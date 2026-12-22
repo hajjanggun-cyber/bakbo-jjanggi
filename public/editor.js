@@ -122,6 +122,8 @@ let editMove, editTap;
         : "현재 배치로 열립니다. 임시 주소에는 배치 코드가 포함되므로 공유하지 마세요.";
     $("commentAddress").hidden = !url;
     $("outLink").value = url;
+    if (url) $("openComment").href = url;
+    else $("openComment").removeAttribute("href");
   }
   const levels = ["미설정", "입문", "초급", "중급", "고급", "최고급"];
   function renderRating() {

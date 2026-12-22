@@ -14,7 +14,7 @@
       href="/favicon-admin.svg?v=m1"
     />
     <link rel="stylesheet" href="style.css?v=20261221a" />
-    <link rel="stylesheet" href="studio.css?v=managerFen1" />
+    <link rel="stylesheet" href="studio.css?v=commentLink1" />
   </head>
   <body data-studio class="editing">
     <form id="loginPane" hidden>
@@ -126,7 +126,16 @@
           <div id="result" role="status"></div>
         </section>
         <section class="bx" id="commentAddress" hidden>
-          <label for="outLink" class="hd">고정댓글 주소</label>
+          <div class="hd">
+            <label for="outLink">고정댓글 주소</label>
+            <a id="openComment" target="_blank" rel="noopener noreferrer"
+               aria-label="고정댓글 주소 새 창에서 열기" title="고정댓글 주소 새 창에서 열기">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                   stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M14 4h6v6M20 4 10 14M10 5H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-5"/>
+              </svg>
+            </a>
+          </div>
           <div class="rw">
             <input readonly id="outLink" /><button id="copyLink" class="dark">
               복사
@@ -162,6 +171,6 @@
     <script src="controls.js?v=20261221a"></script>
     <script src="position.js?v=20261221rules1"></script>
     <script src="setup.js?v=20261221a"></script>
-    <script src="boot.js?v=20261222qa1"></script>
+    <script src="boot.js?v=commentLink1"></script>
   </body>
 </html>
