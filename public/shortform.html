@@ -60,6 +60,7 @@ summary span{float:right}
 #unitArt{position:absolute;width:36px;height:36px;left:8px;top:50%;transform:translateY(-50%);box-shadow:none;pointer-events:none}
 #unitArt:not([hidden])+select{padding-left:50px}
 </style></head><body>
+<img id="titlePiece" hidden alt="將" src="assets/title-piece.png">
 <main><div id="screen"><canvas width="1080" height="1920" id="frame" aria-label="박보장기 숏폼 촬영 화면"></canvas><iframe id="live" title="풀이 장기판" hidden></iframe></div>
 <aside>
 <header><h1>박보장기 숏폼</h1><output id="clock">00:00</output></header>
@@ -230,8 +231,8 @@ const pieces = {
   }
 
 // One sprite and one clipping path for board pieces and the first-move hint.
-function drawPiece(context, code, x, y, size=pieces[code][2]){
-  const [u,v,w]=pieces[code];
+function drawPiece(context, code, x, y, size=pieces[code][2], crop=pieces[code]){
+  const [u,v,w]=crop;
   context.save();
   context.shadowColor='transparent';
   oct(context,x,y,size);
@@ -307,11 +308,12 @@ function paint(a, canvas) {
 const $=id=>document.getElementById(id), screenCanvas=$('frame'),ctx=screenCanvas.getContext('2d');
 const source=new Image(), board=document.createElement('canvas');
 const X=i=>i%9,Y=i=>Math.floor(i/9);
-const gold='#ffe58e',cream='#fffdf2',pine='#233f38',han='#a52c1e',cho='#15583e';
+const gold='#ffe58e',cream='#fffdf2';
 const units={p:'병',C:'포',r:'차',h:'마',E:'상',A:'사',g:'궁',s:'졸',c:'포',R:'차',m:'마',e:'상',a:'사',k:'궁'};
 const initial=JSON.parse($('initial').textContent);
 const hosted=location.protocol.startsWith('http')&&!initial.obs&&!document.getElementById('art');
 const keys=['num','code','moves','unit','rating','t1','t2','t3'];
+const boardCrop=[16,309,1048,1159];
 let config,position,lastCode='',elapsed=0,origin=0,running=false,handle,lastStage=-1;
 function text(x,y,size,value,fill=cream,serif=false){
  ctx.fillStyle=fill;ctx.font='bold '+size+'px '+(serif?'"Noto Serif CJK KR",Batang,serif':'"Noto Sans CJK KR","Malgun Gothic",sans-serif');
@@ -321,8 +323,9 @@ function polygon(x,y,r,n,fill,edge,width=2){
  ctx.beginPath();for(let i=0;i<n;i++){let a=Math.PI*(2*i/n+(n===8?.125:-.5)),d=n===10&&i%2?r*.48:r;ctx.lineTo(x+d*Math.cos(a),y+d*Math.sin(a))}
  ctx.closePath();ctx.fillStyle=fill;ctx.fill();ctx.strokeStyle=edge;ctx.lineWidth=width;ctx.stroke()
 }
-function seal(x,y,r,g,color){
- polygon(x,y,r,8,color,color);ctx.save();ctx.shadowColor='transparent';polygon(x,y,r-5,8,color,'#ffe58e88',1.6);text(x,y+1,r*1.17,g,color===pine?gold:cream,true);ctx.restore()
+// The upper face of 楚 is offset from the board sprite's center.
+function headerKing(isHan,x){
+ drawPiece(ctx,isHan?'g':'k',x,236,80,isHan?pieces.g:[638,967,104]);
 }
 function caption(parts,y,size){
  ctx.font='bold '+size+'px "Noto Sans CJK KR","Malgun Gothic",sans-serif';
@@ -335,11 +338,12 @@ function render(stage,turn=''){
  const c=config, a=position;
  ctx.save();ctx.fillStyle='#829E96';ctx.fillRect(0,0,1080,1920);
  ctx.shadowColor='#132e2877';ctx.shadowBlur=7;ctx.shadowOffsetY=5;ctx.lineJoin='round';
- ctx.drawImage(board,16,309,1048,1159);
+ ctx.drawImage(board,...boardCrop);
  let num=c.num?'제'+c.num+'문':'',shift=(c.num.length-3)*13;
- seal(331-shift,130,46,'將',pine);text(496-shift,130,57,'박보장기');text(711+shift,131,46,num,gold);
+ ctx.save();ctx.shadowColor='transparent';ctx.drawImage($('titlePiece'),285-shift,84,92,92);ctx.restore();
+ text(496-shift,130,57,'박보장기');text(711+shift,131,46,num,gold);
  for(let i=0;i<5;i++)polygon(121+i*67,236,29,10,i<c.rating?'#ffda62':'#526f67',i<c.rating?'#ffda62':'#f3f6ed',4);
- seal(590,236,40,a.h?'漢':'楚',a.h?han:cho);text(690,236,48,'선수');text(765,236,47,'/');seal(833,236,40,a.w?'漢':'楚',a.w?han:cho);text(933,236,48,'승리');
+ headerKing(a.h,590);text(690,236,48,'선수');text(765,236,47,'/');headerKing(a.w,833);text(933,236,48,'승리');
  ctx.shadowColor='transparent';
  ctx.beginPath();ctx.roundRect(65,1494,950,192,22);
  ctx.fillStyle='#1f4037';ctx.fill();ctx.strokeStyle='#e8d596';ctx.lineWidth=2;ctx.stroke();
@@ -527,6 +531,15 @@ $('settings').oninput=e=>{
  refresh()
 };
 function key(id){return 'bakbo-short-1-'+Number(id)}
+// Preserve editing times on a rule change, but require new solution hints.
+function matchingSettings(savedBoard,id,position,bikjang){
+ if(!savedBoard || +savedBoard.num!==+id)return null;
+ try{
+  const old=decodeBoard(savedBoard.code);
+  if(encodeBoard(old.a,old.h,old.w)!==encodeBoard(position.a,position.h,position.w))return null;
+  return (old.bikjang??true)===bikjang?savedBoard:{...savedBoard,moves:'',unit:''};
+ }catch{return null}
+}
 function saved(id){try{return JSON.parse(localStorage.getItem(key(id)))}catch{return null}}
 $('save').onclick=()=>{
  if(!refresh())return;
@@ -548,11 +561,8 @@ $('fetch').onclick=async()=>{
  loading=true;pause();$('settings').disabled=true;$('solve').disabled=$('quiz').disabled=true;$('run').disabled=true;$('info').textContent='불러오는 중…';
  try{
  const r=await fetch('/api/position/'+Number(id),{cache:'no-store'});if(!r.ok)throw Error('문제 번호와 공개 상태를 확인하세요.');
- const data=await r.json(),p=decodeBoard(data.code),code=encodeBoard(p.a,p.h,p.w);
- const match=[local,initial].find(v=>{
-   if(!v||+v.num!==+id)return false;
-   try{const x=decodeBoard(v.code);return encodeBoard(x.a,x.h,x.w)===code}catch{return false}
- });
+ const data=await r.json(),p=decodeBoard(data.code);
+ const match=matchingSettings(local,id,p,data.bikjang!==0)||matchingSettings(initial,id,p,data.bikjang!==0);
  const fullCode=encodeBoard(p.a,p.h,p.w,data.bikjang!==0);
  const base=match||{...initial,num:String(+id).padStart(3,'0'),moves:'',unit:''};
  set({...base,code:fullCode,rating:data.rating??base.rating})
@@ -573,7 +583,7 @@ $('json').onclick=()=>{
  const c=config;
  const settings={num:c.num,rating:c.rating,first:position.h?'한':'초',winner:position.w?'한':'초',
   bikjang:position.bikjang??true,moves:c.moves,piece:units[c.unit],hint1:c.t1,hint2:c.t2,ending:c.t3,duration:45,
-  board_frame:0,board_crop:[0,362,1080,1194]};
+  board_frame:0,board_crop:boardCrop};
  const a=document.createElement('a');a.download=c.num+'.json';
  a.href=URL.createObjectURL(new Blob([JSON.stringify(settings,null,2)],{type:'application/json'}));
  a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000);
@@ -585,6 +595,10 @@ $('export').onclick=()=>{
  if(!copy.querySelector('#art')){
  const temp=document.createElement('canvas');temp.width=source.naturalWidth;temp.height=source.naturalHeight;
  temp.getContext('2d').drawImage(source,0,0);
+ const title=$('titlePiece'), icon=document.createElement('canvas');
+ icon.width=title.naturalWidth;icon.height=title.naturalHeight;
+ icon.getContext('2d').drawImage(title,0,0);
+ copy.querySelector('#titlePiece').src=icon.toDataURL();
  const art=document.createElement('script');art.type='text/plain';art.id='art';art.textContent=temp.toDataURL();copy.querySelector('body').prepend(art)
  }
  copy.querySelector('body').className='clean';copy.querySelector('#settings').removeAttribute('disabled');
@@ -612,13 +626,7 @@ source.onload=()=>{
    const rating=Number(preview.get('rating'));
    const code=encodeBoard(x.a,x.h,x.w,preview.get('bikjang')!=='0');
    const local=id&&saved(id);
-   let base={...initial,num:id||'',moves:'',unit:''};
-   if(local){
-    try{
-     const old=decodeBoard(local.code);
-     if(encodeBoard(old.a,old.h,old.w)===encodeBoard(x.a,x.h,x.w))base=local;
-    }catch{}
-   }
+   const base=matchingSettings(local,id,x,preview.get('bikjang')!=='0')||{...initial,num:id||'',moves:'',unit:''};
    set({...base,code,rating:rating>=1&&rating<=5?rating:base.rating});
   }catch(e){$('info').textContent=e.message}
   return
@@ -628,5 +636,7 @@ source.onload=()=>{
  set(saved(id)||initial)
 };
 source.onerror=()=>{$('info').textContent='장기판 이미지를 열지 못했어요.'};
-source.src=$('art')?.textContent||'assets/p.png?v=20261221a';
+$('titlePiece').decode().then(()=>{
+ source.src=$('art')?.textContent||'assets/p.png?v=20261221a';
+}).catch(()=>{$('info').textContent='제목 장기알 이미지를 열지 못했어요.'});
 </script></body></html>

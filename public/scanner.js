@@ -6,7 +6,7 @@ const sideOf=c=>"grhECAp".includes(c)?"han":"cho";
 const label=c=>c?(sideOf(c)==="han"?"한 ":"초 ")+names[c]:"빈자리";
 const where=i=>(1+Math.floor(i/9))+"행 "+(1+i%9)+"열";
 function remember(){
-  historyList.push([{...board},[...flags],flipped,original]);
+  historyList.push([{...board},[...flags],flipped,original,el("first").value]);
   if(historyList.length>100)historyList.shift();
 }
 // Gulbi FEN always reads from Han's back rank, even on a rotated board.
@@ -298,7 +298,14 @@ for(const c of "grhECApkRmecas"){
   b.onclick=()=>setPiece(c);el("palette").append(b);
 }
 el("erase").onclick=()=>setPiece(null);el("cancel").onclick=()=>el("dlg").close();
-el("undo").onclick=()=>{if(historyList.length){[board,flags,flipped,original]=historyList.pop();render()}};
+el("undo").onclick=()=>{
+ if(!historyList.length)return;
+ let previousFirst;
+ [board,flags,flipped,original,previousFirst]=historyList.pop();
+ // A piece edit alone must never rotate a photo with misidentified kings.
+ if(previousFirst!==el("first").value)orient();
+ render();
+};
 el("clear").onclick=()=>{remember();board={};flags=[];render()};
 for(let b of document.querySelectorAll('.option')) b.onclick=()=>{
  const field=el(b.dataset.group);if(field.value===b.dataset.side)return;
@@ -360,7 +367,7 @@ function scan(rect){
   const result=recognize(im,rect,patterns);
   board=result.board;flags=result.uncertain;original={...board};flipped=false;el("compare").hidden=false;paper(false);
   corners=null;canvas.style.cursor="";ctx.putImageData(im,0,0);
-  info(Object.keys(board).length?"":"기물을 찾지 못했습니다. 판 모서리를 지정하거나 오른쪽 장기판에서 직접 입력하세요.");
+  info(rect[3]>=im.height?"사진 아래쪽이 잘렸습니다. 마지막 줄을 확인하거나 전체 사진을 선택하세요.":Object.keys(board).length?"":"기물을 찾지 못했습니다. 판 모서리를 지정하거나 오른쪽 장기판에서 직접 입력하세요.");
   render();
 }
 el("scan").onclick=()=>scan();

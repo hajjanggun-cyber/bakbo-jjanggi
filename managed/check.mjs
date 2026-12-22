@@ -24,14 +24,15 @@ const env = {
   DB: {
     prepare(q) {
       const s = sql.prepare(q);
+      let args = [];
       return {
-        run: () => s.run(),
-        bind: (...args) => ({
-          first: () => s.get(...args),
-          all: () => ({ results: s.all(...args) }),
-        }),
+        bind(...values) { args = values; return this; },
+        first: () => s.get(...args),
+        all: () => ({ results: s.all(...args) }),
+        run: () => s.run(...args),
       };
     },
+    batch: (queries) => queries.map(q => q.all()),
   },
 };
 const origin = "https://test.invalid";
@@ -44,7 +45,7 @@ const call = (path, opt = {}) =>
     env,
   );
 const post = (data) =>
-  call("/api/manage", {
+  call("/api/manage?series=2026", {
     method: "POST",
     headers: {
       Authorization: "BakboKey " + encodeURIComponent(key),
@@ -52,16 +53,16 @@ const post = (data) =>
     },
     body: JSON.stringify(data),
   });
-assert.equal((await call("/api/manage")).status, 401);
+assert.equal((await call("/api/manage?series=2026")).status, 401);
 for (const candidate of ["abcdefgh", "ABCDEFGH", "12345678", "!@#$%^&*", "한글비밀번호가나"]) {
   env.ADMIN_KEY = candidate;
-  const response = await call("/api/manage", {headers: {Authorization: "BakboKey " + encodeURIComponent(candidate)}});
+  const response = await call("/api/manage?series=2026", {headers: {Authorization: "BakboKey " + encodeURIComponent(candidate)}});
   assert.equal(response.status, 200, candidate);
 }
 env.ADMIN_KEY = "1234567";
-assert.equal((await call("/api/manage", {headers: {Authorization: "BakboKey 1234567"}})).status, 401);
+assert.equal((await call("/api/manage?series=2026", {headers: {Authorization: "BakboKey 1234567"}})).status, 401);
 env.ADMIN_KEY = key;
-assert.equal((await call("/api/manage", {headers: {Authorization: "BakboKey " + encodeURIComponent(key.toLowerCase())}})).status, 401);
+assert.equal((await call("/api/manage?series=2026", {headers: {Authorization: "BakboKey " + encodeURIComponent(key.toLowerCase())}})).status, 401);
 
 const wait = () => new Promise((r) => setTimeout(r, 30));
 async function screen(page) {
@@ -73,6 +74,8 @@ async function screen(page) {
   w.HTMLMediaElement.prototype.play = () => Promise.resolve();
   w.fetch = call;
   w.confirm = () => true;
+  w.HTMLDialogElement.prototype.showModal = function () { this.open = true; };
+  w.HTMLDialogElement.prototype.close = function () { this.open = false; };
   w.Object.hasOwn = undefined;
   w.URL.revokeObjectURL = () => {};
   const load = (file) => {
@@ -81,25 +84,35 @@ async function screen(page) {
     w.document.head.append(el);
   };
   w.document.body.append = (s) => {
-    load(s.getAttribute("src"));
+    load(s.getAttribute("src").split("?")[0]);
     s.onload();
   };
   for (const f of ["controls.js","puzzles.js", "position.js", "setup.js", "boot.js"]) load(f);
   await wait();
   return w;
 }
+assert.equal((await call("/api/manage", {headers: {Authorization:"BakboKey " + encodeURIComponent(key)}})).status,409);
+const han = "HH03k04a14R17C21p24h68s75s77s78C85g";
+const cho = "CC03g04A14r17c21s24m68p75p77p78c85k";
+for (const [i,code] of [han,cho].entries())
+  assert.equal((await post({id:null,expectedId:i+1,code})).status,201);
+assert.equal((await post({id:null,expectedId:2,code:cho})).status,409);
 const initial = await screen("index");
 assert.equal(initial.eval("activeId"), "001");
-assert.equal(initial.eval("Object.keys(draft).length"), 9);
-assert.equal((await screen("index?id=002")).eval("Object.keys(draft).length"), 13);
+assert.equal(initial.eval("Object.keys(draft).length"), 11);
+assert.equal((await screen("index?id=002")).eval("firstHan"),false);
 assert.equal((await screen("index?id=xyz#free")).eval("free && $('notice').hidden && $('pass').hidden"), true);
-assert.equal((await screen("index?id=999")).eval("activeId==='001' && !$('notice').hidden"), true);
+assert.match((await screen("index?id=999")).document.querySelector("#loading").textContent,/공개/);
+const legacy = await screen("play?p=CC0"+cho.slice(2));
+assert.ok(legacy.eval("!firstHan && !bikjangEnabled && activeId===''"));
+assert.equal((await screen("play?id=001&p="+cho)).eval("firstHan"), true);
 for (const a of [{13:"k"}, {13:"k",85:"g",90:"p"}, {13:"k",85:"g",0:"K"},
                  {13:"k",85:"g",86:"g"}, {13:"k",42:"g"}]) assert.ok(initial.validation(a));
 initial.eval('["pass","prev","next","pass","first","pass"].forEach(id=>$(id).click())');
 assert.ok(initial.eval('n===1 && states.length===2 && !hanTurn() && states[0].a===states[1].a'));
-initial.eval('$("first").click(); play(20); play(22); $("pass").click()');
-assert.ok(initial.eval('n===1 && $("pass").disabled && check(states[n].a,false)'));
+const tc = await screen("play?id=002");
+tc.eval('play(78); play(6); $("pass").click()');
+assert.ok(tc.eval('n===1 && $("pass").disabled && check(states[n].a,true)'));
 initial.eval('states=[{a:{13:"k",84:"g",72:"R",40:"R"}}];go(0)');
 assert.ok(initial.eval('!ended && !hasMove(states[0].a,true) && !$("pass").disabled'));
 initial.eval('states[0].a[65]="m";draw()');
@@ -112,37 +125,25 @@ $("loginPane").requestSubmit();
 await wait();
 assert.ok(!w.document.querySelector("main").hidden, $("errorMsg").textContent);
 assert.equal($("board").children.length, 91);
-click("ex1");
-const cell = (i) => $("board").children[i + 1].click();
-cell(32);
-cell(31);
-assert.equal(w.eval("draft")[31], "p");
-click("undo");
-assert.equal(w.eval("draft")[32], "p");
-click("try");
-cell(32);
-cell(31);
-assert.equal(w.eval("n"), 1);
+const input = (value) => {
+  $("inCode").value = value;
+  $("inCode").dispatchEvent(new w.Event("input"));
+};
+input("HH0"+han.slice(2));
+click("apply");
+assert.match($("outFen").value,/빅장:없음$/);
+assert.ok($("inCode").value);
 click("save");
 await wait();
-assert.equal(
-  $("outLink").value,
-  origin + "/play?id=003",
-  $("result").textContent,
-);
+assert.equal($("outLink").value,origin+"/play?id=003",$("result").textContent);
 const game = await screen("play?id=003");
-assert.equal(game.eval("draft")[32], "p");
-assert.equal(game.eval("n"), 0);
-assert.equal(
-  (
-    await post({
-      id: 1,
-      revision: 1,
-      code: w.encodeBoard(w.eval("draft"), true, true),
-    })
-  ).status,
-  400,
-);
+assert.ok(game.eval("!bikjangEnabled && n===0"));
+input(cho);
+assert.ok(!$("longLink").hasAttribute("href"));
+click("save");
+assert.match($("result").textContent,/먼저 적용/);
+input("HH0"+han.slice(2));
+assert.equal((await post({id:1,revision:1,code:han,rating:6})).status,400);
 assert.equal((await post({ id: null, code: "HH00g00k" })).status, 400);
 click("archive");
 await wait();
@@ -166,23 +167,24 @@ click("apply");
 click("save");
 await wait();
 assert.ok($("outLink").value.endsWith("004"));
+click("openCatalog");
 $("numberField").value = "003";
 $("search").requestSubmit();
 await wait();
-$("rows").firstChild.click();
-cell(32);
-cell(31);
+$("rows").querySelector("button").click();
+input("HH03k04a14R17C21p24h67s75s77s78C85g");
+click("apply");
 click("save");
 await wait();
-assert.equal((await screen("play?id=003")).eval("draft")[31], "p");
-assert.equal(w.eval("puzzles")["001"][32], "p");
+assert.equal((await screen("play?id=003")).eval("draft")[67],"s");
+assert.equal((await screen("play?id=001")).eval("draft")[68],"s");
 assert.equal((await screen("play?id=004")).eval("firstHan"), false);
 const viewer = (await import("../public-worker.mjs")).default;
 const view = path => viewer.fetch(new Request(origin+path),env);
 assert.equal((await view("/api/manage")).status,404);
 assert.equal((await view("/api/position/3")).status,200);
 assert.equal((await view("/admin")).status,302);
-const cho = await screen("index?id=004");
-cho.eval('$("pass").click()');
-assert.ok(cho.eval('n===1 && hanTurn()'));
+const choPage = await screen("index?id=004");
+choPage.eval('$("pass").click()');
+assert.ok(choPage.eval('n===1 && hanTurn()'));
 console.log("PASS");

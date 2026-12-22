@@ -10,12 +10,17 @@ function locate({width:w,height:h,data:d},horizontal) {
     }
   }
   let best=0, pair=[.06*n,.94*n];
-  for(let len=Math.floor(n*.43);len<n;len++){
-    for(let start=0;start+len<n;start++){
+  // A photo can omit the last rank. Only extrapolate when the other
+  // lines are stronger than the competing half-step grid.
+  const end=horizontal?Math.ceil(n*1.10):n;
+  for(let len=Math.floor(n*.43);len<end;len++){
+    for(let start=0;start+len<end;start++){
       let score=0;
       for(let j=0;j<=steps;j++){
         let i=start+Math.round(j*len/steps);
-        score+=Math.sqrt(a[i]);
+        if(i>=n)continue;
+        // Allow a one-pixel rounding error on scaled grid lines.
+        score+=Math.sqrt(Math.max(a[i],.85*(a[i-1]||0),.85*(a[i+1]||0)));
       }
       if(score>best){best=score;pair=[start,start+len]}
     }
@@ -49,20 +54,36 @@ function feature({width:w,height:h,data:d},cx,cy,radius){
 }
 function recognize(im,rect,templates){
   let [l,t,r,b]=rect,dx=(r-l)/8,dy=(b-t)/9;
-  const board={},uncertain=[];
-  for(let i=0;i<90;i++){
-    let f=feature(im,l+i%9*dx,t+Math.floor(i/9)*dy,.46*Math.min(dx,dy));
-    if(!f)continue;
-    let scores={};
-    for(let [c,z] of templates){
+  const board={},uncertain=[],matches=[];
+  function rank(f,i,inverted){
+    const scores={};
+    for(const [c,z] of templates){
       if(!z||f.side!==z.side)continue;
-      let score=f.v.reduce((s,x,j)=>s+x*z.v[j],0)/10000;
+      if((c==="k" || c==="g") && (i%9<3 || i%9>5 || (i>=27 && i<63)))continue;
+      const score=f.v.reduce((s,x,j)=>s+x*z.v[inverted?99-j:j],0)/10000;
       scores[c]=Math.max(scores[c]||0,score);
     }
-    let [first,second]=Object.entries(scores).sort((a,b)=>b[1]-a[1]);
-    if(!first)continue;
-    board[i]=first[0];
-    if(first[1]<.78||first[1]-second[1]<.075)uncertain.push(i);
+    return Object.entries(scores).sort((a,b)=>b[1]-a[1]);
+  }
+  for(let i=0;i<90;i++){
+    const f=feature(im,l+i%9*dx,t+Math.floor(i/9)*dy,.46*Math.min(dx,dy));
+    if(!f)continue;
+    const normal=rank(f,i,false);
+    if(!normal.length)continue;
+    const reverse=rank(f,i,true);
+    matches.push({i,side:f.side,normal,reverse,delta:reverse[0][1]-normal[0][1]});
+  }
+  // Some diagrams print opposing armies facing each other. Infer each
+  // side separately and keep all board coordinates in the photo's frame.
+  for(const side of [0,1]){
+    const army=matches.filter(m=>m.side===side);
+    const inverted=army.filter(m=>m.delta>.06).length>=2 &&
+      army.reduce((s,m)=>s+m.delta,0)>.035*army.length;
+    for(const {i,normal,reverse} of army){
+      const [first,second]=inverted?reverse:normal;
+      board[i]=first[0];
+      if(first[1]<.78 || (second && first[1]-second[1]<.075))uncertain.push(i);
+    }
   }
   return {board,uncertain};
 }

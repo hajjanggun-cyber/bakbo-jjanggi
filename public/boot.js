@@ -1,14 +1,16 @@
 async function boot() {
   const num = Number(puzzleId);
   const preview = new URLSearchParams(location.hash.slice(1));
+  const legacy = !params.has("id") && !free && params.has("p") && document.body.hasAttribute("data-viewer");
+  const temporary = preview.has("draft") && document.body.hasAttribute("data-play");
   if (studio) {
     given = { a: {} };
-  } else if (preview.has("draft") && document.body.hasAttribute("data-play")) {
-    given = decodeBoard(preview.get("draft"));
+  } else if (temporary || legacy) {
+    given = decodeBoard(temporary ? preview.get("draft") : params.get("p"));
     const error = validation(given.a);
     if (error) throw Error(error);
-    given.bikjang = preview.get("bikjang") !== "0";
-    given.rating = Number(preview.get("rating"));
+    if (temporary && preview.has("bikjang")) given.bikjang = preview.get("bikjang") !== "0";
+    if (temporary) given.rating = Number(preview.get("rating"));
     firstHan = given.h;
     winHan = given.w;
     hanTop = topHan(given.a);
@@ -42,7 +44,7 @@ async function boot() {
     : ["game.js"]) {
     await new Promise((resolve, reject) => {
       const script = document.createElement("script");
-      script.src = file + (file === "editor.js" ? "?v=managerFen1" : "?v=20261221rules1");
+      script.src = file + (file === "editor.js" ? "?v=managerFen2" : "?v=20261221rules1");
       script.onload = resolve;
       script.onerror = () => reject(Error("화면을 불러오지 못했습니다."));
       document.body.append(script);

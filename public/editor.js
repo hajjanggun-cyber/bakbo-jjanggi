@@ -49,21 +49,26 @@ let editMove, editTap;
       prompt("전체 FEN을 복사하세요.", fen);
     }
   };
+  const pending = () => {
+    const input = $("inCode").value.trim();
+    return !!input && input !== encodeBoard(draft, firstHan, winHan, bikjangEnabled);
+  };
   $("inCode").onfocus = () => $("inCode").select();
   $("inCode").oninput = () => {
     resetCopy();
+    updateAddress();
     $("fenRow").hidden = !$("outFen").value ||
       $("inCode").value.trim() !== encodeBoard(draft, firstHan, winHan, bikjangEnabled);
   };
   const snapshot = () =>
     code() + ":" + Number(bikjangEnabled) + ":" + (rating ?? "");
   const notify = (m) => ($("result").textContent = m);
-  const discard = () =>
-    !original ||
-    original === snapshot() ||
+  const changed = () => !!original && original !== snapshot();
+  const discard = (applying = false) =>
+    (!changed() && (applying || !pending())) ||
     confirm("저장하지 않은 배치를 버릴까요?");
   window.addEventListener("beforeunload", (e) => {
-    if (key && original && original !== snapshot()) {
+    if (key && (changed() || pending())) {
       e.preventDefault();
       e.returnValue = true;
     }
@@ -87,10 +92,10 @@ let editMove, editTap;
   }
   function updateAddress() {
     const url =
-      row && !row.archived && snapshot() === original
+      !pending() && row && !row.archived && snapshot() === original
         ? location.origin + "/play?id=" + num(row.id)
         : "";
-    const invalid = validation(draft);
+    const invalid = pending() || validation(draft);
     const id = row ? "?id=" + num(row.id) : "";
     // Draft fragments stay out of HTTP requests and never include credentials.
     const suffix =
@@ -197,7 +202,7 @@ let editMove, editTap;
     try {
       const x = decodeBoard($("inCode").value);
       if (validation(x.a)) throw Error(validation(x.a));
-      if (!discard()) return;
+      if (!discard(true)) return;
       change(x.a, x.h, x.w, x.bikjang ?? bikjangEnabled);
       if (x.bikjang === undefined)
         notify("기존 코드입니다. 현재 빅장 설정을 유지했습니다.");
@@ -389,7 +394,7 @@ let editMove, editTap;
     }
   };
   async function save(toggle, copyAsNew = false) {
-    if ($("inCode").value.trim())
+    if (pending())
       return notify("입력한 코드를 먼저 적용하세요.");
     if (validation(draft)) return notify(validation(draft));
     if (toggle && snapshot() !== original)

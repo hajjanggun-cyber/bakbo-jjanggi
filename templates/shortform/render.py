@@ -13,8 +13,8 @@ from PIL import Image, ImageDraw, ImageFont, ImageFilter
 
 ROOT = Path(__file__).resolve().parent
 GOLD, TEXT, PINE = '#ffe58e', '#fffdf2', '#233f38'
-SIDES = {'한': ('漢', '#a52c1e'), '초': ('楚', '#15583e')}
-GLYPHS = dict(zip('병졸차포마상사궁', '兵卒車包馬象士宮'))
+SIDES = {'한': 'han', '초': 'cho'}
+PIECES = dict(zip('병졸차포마상사궁', ('soldier','soldier','rook','cannon','horse','elephant','guard','king')))
 FPS = 30
 
 
@@ -41,18 +41,23 @@ def polygon(x, y, r, n):
         yield x + d * math.cos(a), y + d * math.sin(a)
 
 
-def seal(draw, x, y, r, glyph, color):
-    draw.polygon(list(polygon(x, y, r, 8)), color)
-    draw.polygon(list(polygon(x, y, r-5, 8)), outline='#ddbf80', width=1)
-    text(draw, x, y-1, glyph, round(r*1.17), GOLD if color == PINE else TEXT)
+@lru_cache(None)
+def piece_image(name, size):
+    with Image.open(ROOT / 'pieces' / (name + '.png')) as src:
+        return src.convert('RGBA').resize((size, size), Image.Resampling.LANCZOS)
 
 
-def line(draw, y, size, parts):
+def stamp(layer, name, x, y, size):
+    layer.alpha_composite(piece_image(name, size), (round(x-size/2), round(y-size/2)))
+
+
+def line(layer, y, size, parts):
+    draw = ImageDraw.Draw(layer)
     widths = [104 if color.startswith('@') else font(size).getlength(s) for s, color in parts]
     x = (1080 - sum(widths))/2
     for (s, color), width in zip(parts, widths):
         if color.startswith('@'):
-            seal(draw, x+width/2, y, 43, s, SIDES[color[1:]][1])
+            stamp(layer, s, x+width/2, y, 94)
         else:
             text(draw, x+width/2, y, s, size, color)
         x += width
@@ -65,43 +70,44 @@ def render(board, cfg, stage):
     d = ImageDraw.Draw(layer)
     num = str(int(cfg['num'])).zfill(3)
     offset = (len(num)-3)*13
-    seal(d, 331-offset, 130, 46, '將', PINE)
+    stamp(layer, 'title-piece', 331-offset, 130, 92)
     text(d, 496-offset, 130, '박보장기', 57)
-    text(d, 711+offset, 131, '제'+num+'회', 46, GOLD)
+    text(d, 711+offset, 131, '제'+num+'문', 46, GOLD)
     for i in range(5):
         lit = i < cfg['rating']
         d.polygon(list(polygon(121+67*i, 236, 30, 10)), '#ffda62' if lit else '#526f67',
                   outline='#ffda62' if lit else '#f3f6ed', width=4)
     first, winner = cfg['first'], cfg['winner']
-    seal(d, 590, 236, 40, *SIDES[first])
     text(d, 690, 236, '선수', 48)
     text(d, 765, 236, '/', 47)
-    seal(d, 833, 236, 40, *SIDES[winner])
     text(d, 933, 236, '승리', 48)
     if stage in (1, 2):
         d.rounded_rectangle((424, 1520, 656, 1602), 41, fill=PINE, outline=GOLD, width=2)
         text(d, 540, 1561, 'HINT'+str(stage), 47, GOLD)
     if stage == 1:
-        line(d, 1656, 62, [(winner+'의 ', TEXT), (str(cfg['moves'])+'번째 수', GOLD), ('에 외통', TEXT)])
+        line(layer, 1656, 62, [(winner+'의 ', TEXT), (str(cfg['moves'])+'번째 수', GOLD), ('에 외통', TEXT)])
     elif stage == 2:
         name = cfg['piece']
-        mark = SIDES[first][0] if name == '궁' else GLYPHS[name]
-        line(d, 1656, 62, [('첫 기물은 ', TEXT), (mark, '@'+first), (name, GOLD), ('입니다', TEXT)])
+        mark = SIDES[first]+'-'+PIECES[name]
+        line(layer, 1656, 62, [('첫 기물은 ', TEXT), (mark, '@'+first), (name, GOLD), ('입니다', TEXT)])
     elif stage == 3:
-        line(d, 1551, 56, [('직접 놓아보기', GOLD), ('는 댓글에서', TEXT)])
-        line(d, 1638, 54, [('정답과 해설은 ', TEXT), ('관련 영상', GOLD), ('에서', TEXT)])
+        line(layer, 1551, 56, [('직접 놓아보기', GOLD), ('는 댓글에서', TEXT)])
+        line(layer, 1638, 54, [('정답과 해설은 ', TEXT), ('관련 영상', GOLD), ('에서', TEXT)])
     shadow = layer.getchannel('A').filter(ImageFilter.GaussianBlur(4)).point(lambda x: x*.48)
     im.paste('#132e28', (0, 5, 1080, 1925), shadow)
+    # Keep the header pieces out of the text shadow.
+    stamp(layer, SIDES[first]+'-king', 590, 236, 80)
+    stamp(layer, SIDES[winner]+'-king', 833, 236, 80)
     im.paste(layer, mask=layer.getchannel('A'))
     return im
 
 
 def validate(c):
     if not 1 <= int(c['num']) <= 999999999 or c['rating'] not in range(1, 6):
-        raise ValueError('회차 또는 난이도 오류')
+        raise ValueError('문제 번호 또는 난이도 오류')
     if c['first'] not in SIDES or c['winner'] not in SIDES:
         raise ValueError('선수와 승리는 한 또는 초로 지정하세요.')
-    if c['piece'] not in GLYPHS or (c['first'], c['piece']) in [('한','졸'), ('초','병')]:
+    if c['piece'] not in PIECES or (c['first'], c['piece']) in [('한','졸'), ('초','병')]:
         raise ValueError('첫 기물을 확인하세요.')
     if type(c['moves']) is not int or not 1 <= c['moves'] <= 999:
         raise ValueError('승리하는 쪽의 착수 횟수를 확인하세요.')
