@@ -47,7 +47,7 @@ export async function chooseZipFolder(folder,{
 }
 export async function problemFolder(root,title){
   // Only use manager's validated display number (or its explicit unsaved label).
-  const name=/^제[0-9]{3,9}문$/.test(title)?title:'새 문제';
+  const name=/^제([0-9]{3,9})문$/.exec(title)?.[1]??'새 문제';
   return root.getDirectoryHandle(name,{create:true});
 }
 export async function saveFileToFolder(folder,filename,bytes){

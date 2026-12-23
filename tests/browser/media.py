@@ -141,7 +141,7 @@ def verify_folder(page):
     tab.wait_for_function("document.querySelector('#status').textContent.includes('저장 완료')",timeout=180000)
     result=tab.evaluate('''async()=>{
       const root=await (await navigator.storage.getDirectory()).getDirectoryHandle('11 박보장기 OBS');
-      const d=await root.getDirectoryHandle('제001문');
+      const d=await root.getDirectoryHandle('001');
       const f=await (await d.getFileHandle('박보장기_제001문_롱폼.zip')).getFile();
       return {bytes:await new Promise(resolve=>{const r=new FileReader();r.onload=()=>resolve(r.result.split(',')[1]);r.readAsDataURL(f)}), picks:window.pickCalls}
     }''')
@@ -155,7 +155,7 @@ def verify_folder(page):
         tab.wait_for_function("document.querySelector('#status').textContent.includes('저장 완료')")
     assert tab.evaluate('''async()=>{
       const root=await (await navigator.storage.getDirectory()).getDirectoryHandle('11 박보장기 OBS');
-      const d=await root.getDirectoryHandle('제001문');
+      const d=await root.getDirectoryHandle('001');
       const names=[];for await(const name of d.keys())names.push(name);
       return names.filter(n=>n.endsWith('.png')).length===3&&names.filter(n=>n.endsWith('.mp4')).length===1;
     }''')
@@ -168,14 +168,14 @@ def verify_folder(page):
     assert tab.evaluate('window.pickCalls')==0
     assert tab.evaluate('''async()=>{
       const root=await (await navigator.storage.getDirectory()).getDirectoryHandle('11 박보장기 OBS');
-      const d=await root.getDirectoryHandle('제001문');
+      const d=await root.getDirectoryHandle('001');
       const names=[];for await(const name of d.keys())names.push(name);
       return names.includes('박보장기_제001문_롱폼.zip')&&names.includes('박보장기_제001문_롱폼 (1).zip')
     }''')
     # Deleted directory: choose an alternative folder without regenerating video.
     tab.evaluate("async()=>{const r=await navigator.storage.getDirectory();await r.removeEntry('11 박보장기 OBS',{recursive:true});window.pickMode='alternate'}")
     tab.click('#zip')
-    tab.wait_for_function("document.querySelector('#status').textContent.includes('다른 폴더 / 제001문 저장 완료')",timeout=180000)
+    tab.wait_for_function("document.querySelector('#status').textContent.includes('다른 폴더 / 001 저장 완료')",timeout=180000)
     assert tab.evaluate('window.pickCalls')==1
     tab.close()
     page.evaluate("localStorage.removeItem('test:folder-picker')")

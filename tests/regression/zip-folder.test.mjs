@@ -51,6 +51,11 @@ test('문제별 하위 폴더 생성·재사용, 미저장 문제 안전한 폴�
   const second=await problemFolder(root,'제002문');
   assert.notEqual(first,second);
   assert.equal(await problemFolder(root,'제001문'),first);
+  assert.deepEqual([...dirs.keys()],['001','002']);
+  for(const n of ['999','1000','1001','1002','10001','10002','999999999']){
+    await problemFolder(root,'제'+n+'문');
+    assert.ok(dirs.has(n),'숫자 폴더 '+n);
+  }
   assert.equal(await problemFolder(root,'../escape'),await problemFolder(root,'새 문제'));
   const data=new Uint8Array([1]);
   assert.equal(await saveFileToFolder(first,'test.png',data),'test.png');

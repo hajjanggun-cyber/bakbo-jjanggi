@@ -1,5 +1,5 @@
 import {clock} from './clock.js';
-import {recallZipFolder,rememberZipFolder,chooseZipFolder,problemFolder,saveFileToFolder} from './zip-folder.js?v=2';
+import {recallZipFolder,rememberZipFolder,chooseZipFolder,problemFolder,saveFileToFolder} from './zip-folder.js?v=3';
 const $=id=>document.getElementById(id);
 $('close').onclick=()=>window.close();
 async function image(src){
