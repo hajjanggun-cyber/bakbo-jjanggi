@@ -63,3 +63,34 @@ test('문제별 하위 폴더 생성·재사용, 미저장 문제 안전한 폴�
   assert.equal(await saveFileToFolder(second,'test.mp4',data),'test.mp4');
   assert.equal(await saveFileToFolder(second,'test.mp4',data),'test (1).mp4');
 });
+
+
+test('숏폼은 같은 문제 폴더 아래 short에만 저장하고 롱폼과 격리',async()=>{
+  function nested(name){
+    const {dir,contents}=directory();
+    dir.name=name;
+    const children=new Map();
+    dir.getDirectoryHandle=async(name,{create})=>{
+      assert.equal(create,true);
+      if(!children.has(name))children.set(name,nested(name));
+      return children.get(name).dir;
+    };
+    return {dir,contents,children};
+  }
+  const root=nested('11 박보장기 OBS');
+  const long=await problemFolder(root.dir,'제001문',false);
+  const short=await problemFolder(root.dir,'제001문',true);
+  assert.equal(long.name,'001');assert.equal(short.name,'short');
+  assert.notEqual(long,short);
+  assert.equal(await problemFolder(root.dir,'제001문',true),short);
+  assert.deepEqual([...root.children.keys()],['001']);
+  assert.deepEqual([...root.children.get('001').children.keys()],['short']);
+  const a=new Uint8Array([1]),b=new Uint8Array([2]);
+  await saveFileToFolder(long,'썸네일.jpg',a);
+  await saveFileToFolder(short,'썸네일.jpg',b);
+  assert.deepEqual(root.children.get('001').contents.get('썸네일.jpg'),a);
+  assert.deepEqual(root.children.get('001').children.get('short').contents.get('썸네일.jpg'),b);
+  assert.equal(await saveFileToFolder(short,'썸네일.jpg',b),'썸네일 (1).jpg');
+  assert.equal((await problemFolder(root.dir,'제10001문',true)).name,'short');
+  assert.ok(root.children.has('10001'));
+});

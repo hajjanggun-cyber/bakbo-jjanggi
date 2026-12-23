@@ -18,7 +18,7 @@ class Handler(SimpleHTTPRequestHandler):
         super().__init__(*args, directory=str(ROOT), **kwargs)
 
     def do_GET(self):
-        if self.path.split('?')[0] in ['/admin', '/media', '/longform', '/shortform', '/play']:
+        if self.path.split('?')[0] in ['/admin', '/media', '/thumbnail', '/longform', '/shortform', '/play']:
             self.path = self.path.split('?')[0] + '.html'
         super().do_GET()
 
@@ -172,6 +172,53 @@ def verify_folder(page):
       const names=[];for await(const name of d.keys())names.push(name);
       return names.includes('박보장기_제001문_롱폼.zip')&&names.includes('박보장기_제001문_롱폼 (1).zip')
     }''')
+    # The same remembered root is shared by both thumbnail formats and
+    # shortform editing materials; none should open the picker again.
+    for fmt in ['long','short']:
+        with page.expect_popup() as cover_popup:
+            page.click('#'+fmt+'Cover')
+        cover=cover_popup.value
+        cover.wait_for_selector('#cover')
+        for ext in ['jpg','png']:
+            cover.click('#'+ext)
+            cover.wait_for_function("document.querySelector('#status').textContent.includes('저장 완료')")
+        assert cover.evaluate('window.pickCalls')==0
+        assert cover.evaluate('''async fmt=>{
+          let d=await (await navigator.storage.getDirectory()).getDirectoryHandle('11 박보장기 OBS');
+          d=await d.getDirectoryHandle('001');
+          if(fmt==='short')d=await d.getDirectoryHandle('short');
+          const label=fmt==='long'?'롱폼':'숏폼';
+          for(const ext of ['jpg','png']){
+            const f=await (await d.getFileHandle('박보장기_제001문_중수_'+label+'.'+ext)).getFile();
+            const bitmap=await createImageBitmap(f);
+            if(bitmap.width!==(fmt==='long'?1280:1080)||bitmap.height!==(fmt==='long'?720:1920))return false;
+            bitmap.close();
+          }
+          return true;
+        }''',fmt)
+        cover.close()
+    with page.expect_popup() as short_popup:
+        page.click('#shortMedia')
+    short=short_popup.value
+    short.wait_for_selector('#zip')
+    short.select_option('#duration','5')
+    short.click('#zip')
+    short.wait_for_function("document.querySelector('#status').textContent.includes('001 / short 저장 완료')",timeout=180000)
+    for i in [0,1,2,3]:
+        short.locator('.item').nth(i).locator('button').last.click()
+        short.wait_for_function("document.querySelector('#status').textContent.includes('저장 완료')",timeout=180000)
+    assert short.evaluate('window.pickCalls')==0
+    assert short.evaluate('''async()=>{
+      const root=await (await navigator.storage.getDirectory()).getDirectoryHandle('11 박보장기 OBS');
+      const problem=await root.getDirectoryHandle('001');
+      const short=await problem.getDirectoryHandle('short');
+      const names=[];for await(const name of short.keys())names.push(name);
+      const longNames=[];for await(const name of problem.keys())longNames.push(name);
+      return names.includes('박보장기_제001문_숏폼.zip')&&names.includes('박보장기_제001문_숏폼_카운트다운.mp4')
+        &&names.filter(n=>n.endsWith('.png')).length===4&&names.filter(n=>n.endsWith('.jpg')).length===1
+        &&!longNames.some(n=>n.includes('숏폼'));
+    }''')
+    short.close()
     # Deleted directory: choose an alternative folder without regenerating video.
     tab.evaluate("async()=>{const r=await navigator.storage.getDirectory();await r.removeEntry('11 박보장기 OBS',{recursive:true});window.pickMode='alternate'}")
     tab.click('#zip')

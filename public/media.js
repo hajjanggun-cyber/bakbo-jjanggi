@@ -1,5 +1,5 @@
 import {clock} from './clock.js';
-import {recallZipFolder,rememberZipFolder,chooseZipFolder,problemFolder,saveFileToFolder} from './zip-folder.js?v=3';
+import {recallZipFolder,rememberZipFolder,chooseZipFolder,problemFolder,folderLabel,saveFileToFolder} from './zip-folder.js?v=4';
 const $=id=>document.getElementById(id);
 $('close').onclick=()=>window.close();
 async function image(src){
@@ -135,7 +135,7 @@ async function init(){
   $('size').textContent=W+' × '+H+' px';
   $('details').textContent='외통까지 '+(moves?moves+'수':'미설정')+'　·　첫 기물 '+(name||'미설정');
   let selected=0,raf,cache;
-  const folderSupported=!v&&typeof window.showDirectoryPicker==='function';
+  const folderSupported=typeof window.showDirectoryPicker==='function';
   let zipFolder=folderSupported?await recallZipFolder():null;
   const total=()=>Number($('duration').value)*30;
   const seek=$('seek');
@@ -189,9 +189,9 @@ async function init(){
     try{
       if(folderSave){
         status('저장 폴더 확인 중 · 바탕화면의 11 박보장기 OBS 폴더를 선택해 주세요.');
-        zipFolder=await chooseZipFolder(zipFolder);
+        zipFolder=await chooseZipFolder(await recallZipFolder()||zipFolder);
         saving=true;
-        destination=await problemFolder(zipFolder,title);
+        destination=await problemFolder(zipFolder,title,v);
         saving=false;
       }
       status('파일 준비 중…');
@@ -211,7 +211,7 @@ async function init(){
       if(folderSave){
         saving=true;
         const filename=await saveFileToFolder(destination,a.download,bytes);
-        status(zipFolder.name+' / '+destination.name+' 저장 완료 · '+filename);
+        status(folderLabel(zipFolder,title,v)+' 저장 완료 · '+filename);
         return;
       }
       a.href=URL.createObjectURL(new Blob([bytes],{type:all?'application/zip':which?'image/png':'video/mp4'}));

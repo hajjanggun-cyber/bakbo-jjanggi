@@ -1,3 +1,4 @@
+import {recallZipFolder,rememberZipFolder,chooseZipFolder,problemFolder,folderLabel,saveFileToFolder} from './zip-folder.js?v=4';
 "use strict";
 (() => {
   const el = id => document.getElementById(id);
@@ -19,6 +20,8 @@
   };
   const cuts = ["당신의", "첫 수,", "외통이", "숨겨진", "이 수가", "어떤 말을", "외통까지"];
   let data, layout, background, board, busy = false;
+  const folderSupported=typeof window.showDirectoryPicker==='function';
+  let zipFolder=null;
   const image = async src => {
     const img = new Image();
     img.src = src;
@@ -123,8 +126,17 @@
     busy = true;
     for (const item of [custom, preset, el("reset"), el("jpg"), el("png")]) item.disabled = true;
     message("이미지 저장 중…");
-    let failed = false;
+    let result, saving=false;
     try {
+      let destination;
+      if(folderSupported){
+        message("저장 폴더 확인 중 · 바탕화면의 11 박보장기 OBS 폴더를 선택해 주세요.");
+        zipFolder=await chooseZipFolder(await recallZipFolder()||zipFolder);
+        saving=true;
+        destination=await problemFolder(zipFolder,data.title,data.vertical);
+        saving=false;
+        message("이미지 저장 중…");
+      }
       let blob;
       if (ext === "png") blob = await encode("image/png");
       else {
@@ -134,17 +146,31 @@
         }
       }
       const link = document.createElement("a");
-      link.href = URL.createObjectURL(blob);
       link.download = ["박보장기", data.title, data.level, data.vertical ? "숏폼" : "롱폼"].join("_") + "." + ext;
-      link.click();
-      setTimeout(() => URL.revokeObjectURL(link.href), 30000);
-    } catch {
-      failed = true;
+      if(folderSupported){
+        saving=true;
+        const filename=await saveFileToFolder(destination,link.download,blob);
+        result=folderLabel(zipFolder,data.title,data.vertical)+" 저장 완료 · "+filename;
+      }else{
+        link.href = URL.createObjectURL(blob);
+        link.click();
+        setTimeout(() => URL.revokeObjectURL(link.href), 30000);
+      }
+    } catch(e) {
+      if(folderSupported&&saving){
+        zipFolder=null;await rememberZipFolder(null);
+        result="폴더 저장 실패 · 다운로드 버튼을 다시 눌러 저장 폴더를 선택해 주세요.";
+      }else if(folderSupported&&e.name==="AbortError"){
+        result="폴더 선택이 취소되었습니다. 다시 눌러 선택해 주세요.";
+      }else if(folderSupported&&["NotAllowedError","SecurityError","NotFoundError"].includes(e.name)){
+        zipFolder=null;await rememberZipFolder(null);
+        result="폴더 접근 실패 · 다운로드 버튼을 다시 눌러 폴더를 선택해 주세요.";
+      }else result="이미지를 저장하지 못했습니다. 다시 시도해 주세요.";
     } finally {
       busy = false;
       custom.disabled = preset.disabled = el("reset").disabled = false;
       render();
-      if (failed) message("이미지를 저장하지 못했습니다. 다시 시도해 주세요.");
+      if (result) message(result);
     }
   }
   el("close").onclick = () => window.close();
@@ -165,6 +191,7 @@
         if (!fonts.length) throw Error();
       }),
     ]);
+    if(folderSupported)zipFolder=await recallZipFolder();
     canvas.hidden = false;
     render();
     custom.disabled = preset.disabled = el("reset").disabled = false;

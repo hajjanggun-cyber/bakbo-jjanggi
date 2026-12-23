@@ -45,10 +45,16 @@ export async function chooseZipFolder(folder,{
   await remember(chosen);
   return chosen;
 }
-export async function problemFolder(root,title){
+export function problemFolderName(title){
   // Only use manager's validated display number (or its explicit unsaved label).
-  const name=/^제([0-9]{3,9})문$/.exec(title)?.[1]??'새 문제';
-  return root.getDirectoryHandle(name,{create:true});
+  return /^제([0-9]{3,9})문$/.exec(title)?.[1]??'새 문제';
+}
+export async function problemFolder(root,title,vertical=false){
+  const problem=await root.getDirectoryHandle(problemFolderName(title),{create:true});
+  return vertical?problem.getDirectoryHandle('short',{create:true}):problem;
+}
+export function folderLabel(root,title,vertical){
+  return root.name+' / '+problemFolderName(title)+(vertical?' / short':'');
 }
 export async function saveFileToFolder(folder,filename,bytes){
   // Match ordinary browser downloads: keep existing files, suffix duplicates.
