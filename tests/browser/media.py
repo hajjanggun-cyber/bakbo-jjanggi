@@ -41,6 +41,50 @@ def verify(page, name):
     tab.wait_for_selector('#zip')
     assert tab.is_disabled('nav button')
     assert '5수' in tab.inner_text('#details')
+    # Capture canvas text calls and verify rendering, not just menu labels.
+    tab.evaluate("""() => {
+      window.drawn=[];
+      const ctx=document.querySelector('#preview').getContext('2d');
+      const draw=ctx.fillText.bind(ctx);
+      ctx.fillText=(...args)=>{window.drawn.push(args[0]); draw(...args)};
+    }""")
+    tab.locator('.item').nth(1).locator('button').first.click()
+    assert ('[HINT1]' if name=='long' else '힌트 1') in tab.evaluate('window.drawn')
+    # The center of the top edge of the shortform badge matches its fill,
+    # with no yellow stroke. Longform retains its existing outline.
+    if name == 'short':
+        px = tab.locator('#preview').evaluate('(c)=>Array.from(c.getContext("2d").getImageData(540,1512,1,1).data)')
+        assert px[:3] == [31,64,55], px
+    tab.locator('.item').nth(2).locator('button').first.click()
+    assert ('[HINT2]' if name=='long' else '힌트 2') in tab.evaluate('window.drawn')
+    assert tab.locator('#endingPhrase option').all_text_contents() == [
+        '더 많은 박보 문제는?', '더 많은 문제를 만나보세요', '다음 문제에 도전하세요',
+        '재미있는 박보장기가 가득한 곳', '날마다 새로운 장기 문제',
+        '장기 실력을 키우고 싶다면?', '또 다른 묘수가 궁금하다면?',
+        '구독하고 다음 문제도 만나보세요', '직접 입력']
+    tab.click('#endingReset')
+    assert tab.input_value('#endingPhrase') == '0'
+    tab.select_option('#endingPhrase', '6')
+    assert '또다른묘수가궁금하다면?' in ''.join(tab.evaluate('window.drawn')).replace(' ','')
+    tab.select_option('#endingPhrase', 'custom')
+    tab.fill('#endingCustom', '장기문제'*15)
+    assert tab.locator('#preview').evaluate('(c)=>c.width') in (1920,1080)
+    tab.fill('#endingCustom', '오늘도 함께 도전하세요!')
+    assert '오늘도함께도전하세요!' in ''.join(tab.evaluate('window.drawn')).replace(' ','')
+    tab.reload()
+    tab.wait_for_selector('#zip')
+    assert tab.input_value('#endingPhrase') == 'custom'
+    assert tab.input_value('#endingCustom') == '오늘도 함께 도전하세요!'
+    tab.locator('.item').nth(3).locator('button').first.click()
+    ending=tab.locator('#preview').evaluate('(c)=>c.toDataURL()')
+    tab.select_option('#endingPhrase','0')
+    assert tab.locator('#preview').evaluate('(c)=>c.toDataURL()') != ending
+    tab.select_option('#endingPhrase','custom')
+    assert tab.locator('#preview').evaluate('(c)=>c.toDataURL()') == ending
+    # A thin gold separator at the selected B-design position.
+    px=tab.locator('#preview').evaluate("""(c)=>Array.from(c.getContext('2d').getImageData(
+        c.width===1920?247:540,c.width===1920?523:1600,1,1).data)""")
+    assert px[:3] == [255,229,142], px
     tab.select_option('#duration', '5')
     tab.click('#play')
     tab.wait_for_function("Number(document.querySelector('#seek').value)>0")
@@ -50,6 +94,9 @@ def verify(page, name):
     with zipfile.ZipFile(download.value.path()) as archive:
         assert len(archive.namelist()) == 4 and archive.testzip() is None
         for i in range(4):
+            if i == 3:
+                tab.locator('.item').nth(3).locator('button').first.click()
+                assert tab.locator('#preview').evaluate('(c)=>c.toDataURL()') == ending
             with tab.expect_download() as single:
                 tab.locator('.item').nth(i).locator('button').last.click()
             path = single.value.path()
@@ -88,6 +135,7 @@ with ThreadingHTTPServer(('127.0.0.1', 0), Handler) as server, sync_playwright()
     page.goto(f'http://127.0.0.1:{server.server_port}/admin')
     page.fill('#keyField', 'test-only')
     page.click('#loginPane button')
+    page.wait_for_selector('#commentAddress')
     assert page.is_visible('#commentAddress') and page.is_disabled('#copyLink')
     assert page.get_attribute('#openComment','href') is None
     assert not page.locator('#previewLink').count()

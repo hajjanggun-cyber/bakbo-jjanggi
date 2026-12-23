@@ -47,22 +47,67 @@ async function init(){
     bg.strokeStyle=i<rating?'#ffda62':milk;bg.fillStyle=i<rating?'#ffda62':'#526f67';bg.fill();bg.stroke();
   }
   const labels=['카운트다운','힌트 1','힌트 2','마무리 화면'];
+  const phrases=['더 많은 박보 문제는?','더 많은 문제를 만나보세요','다음 문제에 도전하세요',
+    '재미있는 박보장기가 가득한 곳','날마다 새로운 장기 문제','장기 실력을 키우고 싶다면?',
+    '또 다른 묘수가 궁금하다면?','구독하고 다음 문제도 만나보세요'];
+  const phrase=$('endingPhrase'), custom=$('endingCustom'), storageKey='bakbo:ending:'+(v?'short':'long');
+  phrases.forEach((value,i)=>phrase.add(new Option(value,String(i))));
+  phrase.add(new Option('직접 입력','custom'));
+  let saved;
+  try{saved=JSON.parse(localStorage.getItem(storageKey));}catch{}
+  if(saved && [...phrase.options].some(o=>o.value===saved.choice))phrase.value=saved.choice;
+  if(typeof saved?.custom==='string')custom.value=saved.custom.slice(0,60);
+  custom.hidden=phrase.value!=='custom';
+  function endingPhrase(){
+    return phrase.value==='custom' ? custom.value.replace(/\s+/g,' ').trim() || phrases[0] : phrases[Number(phrase.value)];
+  }
+  function updateEnding(){
+    custom.hidden=phrase.value!=='custom';
+    try{localStorage.setItem(storageKey,JSON.stringify({choice:phrase.value,custom:custom.value.slice(0,60)}));}catch{}
+    select(3);
+  }
+  phrase.onchange=updateEnding;custom.oninput=updateEnding;
+  $('endingReset').onclick=()=>{phrase.value='0';custom.value='';updateEnding();};
+  function endingText(x){
+    const value=endingPhrase(), width=v?890:425, size=v?54:39;
+    ctx.save();ctx.font='700 '+size+'px Bakbo';
+    const measured=ctx.measureText(value).width;
+    if(measured<=width){
+      ctx.restore();text(ctx,value,x,v?1548:469,size,milk,width);return;
+    }
+    // Split close to the middle, preferring a nearby space. Fit both lines
+    // without changing the board, separator or channel name.
+    const chars=Array.from(value);
+    let mid=Math.ceil(chars.length/2),split=mid;
+    for(let d=0;d<=Math.min(8,mid-1);d++){
+      if(chars[mid-d]===' '){split=mid-d;break;}
+      if(chars[mid+d]===' '){split=mid+d;break;}
+    }
+    const lines=[chars.slice(0,split).join('').trim(),chars.slice(split).join('').trim()];
+    const longest=Math.max(...lines.map(s=>ctx.measureText(s).width));
+    const fitted=Math.min(size,Math.floor(size*width/Math.max(1,longest)));
+    ctx.restore();
+    const center=v?1543:469,step=Math.min(v?58:43,fitted+5);
+    lines.forEach((s,i)=>text(ctx,s,x,center+(i-.5)*step,fitted,milk,width));
+  }
   const enabled=[true,!!moves,!!piece,true];
   function panel(x,y,w,h,r){
     ctx.beginPath();ctx.roundRect(x-w/2,y-h/2,w,h,r);ctx.fillStyle='#1f4037';ctx.fill();
-    ctx.lineWidth=2;ctx.strokeStyle='#decf96';ctx.stroke();
+    if(!v){ctx.lineWidth=2;ctx.strokeStyle='#decf96';ctx.stroke();}
   }
   function render(i,frame=0){
     ctx.drawImage(base,0,0);
     if(!i)return clock(ctx,v,frame,total());
     const x=v?540:247;
     if(i===3){
-      text(ctx,'정답과 해설은 본편에서',x,v?1548:492,v?54:41,milk,v?890:435);
-      text(ctx,'박보장기 놀이터',x,v?1640:568,v?68:52,gold,v?900:434);
+      endingText(x);
+      ctx.save();ctx.strokeStyle=gold;ctx.lineWidth=v?3:2;
+      ctx.beginPath();ctx.moveTo(x-(v?300:168),v?1600:523);ctx.lineTo(x+(v?300:168),v?1600:523);ctx.stroke();ctx.restore();
+      text(ctx,'박보장기 놀이터',x,v?1659:582,v?68:57,gold,v?900:432);
       return;
     }
     if(v)panel(x,1554,232,84,32);else panel(x,540,402,298,26);
-    text(ctx,labels[i],x,v?1550:452,v?48:41,gold);
+    text(ctx,v?labels[i]:'[HINT'+i+']',x,v?1550:452,v?48:41,gold);
     if(i===1){
       const who=winHan?'한':'초';
       if(v){

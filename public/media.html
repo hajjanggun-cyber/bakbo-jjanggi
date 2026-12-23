@@ -4,7 +4,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>박보장기 영상 편집</title>
 <link rel="icon" href="/favicon-studio.svg">
-<link rel="stylesheet" href="/media.css">
+<link rel="stylesheet" href="/media.css?v=ending1">
 <header><h1 id="title">박보장기 영상 편집</h1><div id="meta"></div><button id="close">닫기</button></header>
 <nav><strong>편집 소재 개별 생성</strong><button disabled>템플릿 영상 생성　·　준비 중</button></nav>
 <main hidden>
@@ -14,9 +14,15 @@
 <div class="details"><span id="details"></span><label>카운트다운 <select id="duration"><option value="5">5초</option><option value="10" selected>10초</option><option value="15">15초</option><option value="20">20초</option></select></label></div>
 </section>
 <aside><h2>편집 소재 다운로드</h2><small id="size"></small><div id="items"></div>
+<div class="ending-settings">
+<label for="endingPhrase">마무리 문구</label>
+<select id="endingPhrase"></select>
+<textarea id="endingCustom" rows="2" maxlength="60" placeholder="마무리 문구를 입력하세요" aria-label="직접 입력 마무리 문구" hidden></textarea>
+<button type="button" id="endingReset">기본 문구 복원</button>
+</div>
 <button id="zip">전체 ZIP 다운로드 ↓</button>
 <p id="status" role="status"></p></aside></main>
 <p id="error" role="alert">문제와 장기판을 불러오고 있습니다.</p>
 <script src="/vendor/fflate.js"></script>
-<script type="module" src="/media.js"></script>
+<script type="module" src="/media.js?v=ending1"></script>
 </html>
