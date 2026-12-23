@@ -5,6 +5,24 @@ import {JSDOM} from 'jsdom';
 import {screen} from './screen.mjs';
 import {local,code} from './local.mjs';
 
+test('콘텐츠 제작 버튼 3행 2열: 촬영·MP4/PNG·썸네일과 기존 위치별 색상',t=>{
+  const read=path=>readFileSync(new URL('../../public/'+path,import.meta.url),'utf8');
+  const {window:w}=new JSDOM(read('admin.html'));
+  t.after(()=>w.close());
+  const grid=w.document.querySelector('.production-grid');
+  const buttons=[...grid.children];
+  assert.deepEqual(buttons.map(el=>[el.id,el.textContent.trim()]),[
+    ['longLink','롱폼 촬영'],['shortLink','숏폼 촬영'],
+    ['longMedia','롱폼 MP4/PNG'],['shortMedia','숏폼 MP4/PNG'],
+    ['longCover','롱폼 썸네일 생성'],['shortCover','숏폼 썸네일 생성']
+  ]);
+  const style=w.document.createElement('style');
+  style.textContent=read('studio.css');w.document.head.append(style);
+  assert.deepEqual(buttons.slice(2).map(el=>w.getComputedStyle(el).backgroundColor),
+    ['rgb(37, 69, 160)','rgb(84, 37, 133)','rgb(81, 68, 57)','rgb(81, 68, 57)']);
+  assert.ok(buttons.slice(2).every(el=>el.disabled));
+});
+
 test('대조 썸네일 새 창에 현재 문제 배치와 수동 난이도를 격리 전달', async t=>{
   const {w,get,run}=await screen(t,local(t),'','admin');
   w.HTMLDialogElement.prototype.showModal=function(){this.open=true};

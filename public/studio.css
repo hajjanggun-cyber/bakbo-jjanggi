@@ -358,8 +358,8 @@ small {
 .production-grid button::before {
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='1.8' stroke-linejoin='round'%3E%3Crect x='2' y='5' width='20' height='15' rx='2'/%3E%3Ccircle cx='8' cy='10' r='1.2'/%3E%3Cpath d='M3 18l5-5 3 3 5-6 6 7'/%3E%3C/svg%3E");
 }
-#longCover { background: #2545a0; }
-#shortCover { background: #542585; }
+#longMedia { background: #2545a0; }
+#shortMedia { background: #542585; }
 .production-grid button:disabled { opacity: .5; cursor: default; }
 @media(max-width: 380px) {
   .production-grid :is(a,button)::before { display:none; }
@@ -605,5 +605,5 @@ em.private {
 #hintOptions button:is(:hover,:focus-visible,[aria-pressed="true"]){background:#edf4ec;color:#18543e}
 #hintOptions button:focus-visible{outline:2px solid #387c61;outline-offset:-2px}
 .hintPiece::after{content:"";position:absolute;right:12px;top:calc(50% - 4px);width:7px;height:7px;border-right:1.5px solid #352b22;border-bottom:1.5px solid #352b22;transform:rotate(45deg);pointer-events:none}
-#longMedia,#shortMedia{background:#514439}
+#longCover,#shortCover{background:#514439}
 .production-grid :is(#longMedia,#shortMedia)::before{content:"✂︎";background:none;font:24px/22px sans-serif}
