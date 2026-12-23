@@ -38,8 +38,12 @@ test('매니저 힌트 저장·새 이름·불러오기·미저장 전달과 초
  get('apply').click();
  get('ratingStars').children[2].click();
  get('hintMoves').value='5';
- get('hintUnit').value='h';
- get('hintUnit').onchange();
+ get('hintPickerButton').click();
+ assert.equal(get('hintOptions').hidden,false);
+ assert.deepEqual([...get('hintOptions').children].map(b=>b.dataset.piece),[...get('hintUnit').options].map(o=>o.value));
+ get('hintOptions').querySelector('[data-piece="h"]').click();
+ assert.equal(get('hintOptions').hidden,true);
+ assert.equal(get('hintUnit').value,'h');
  for(const link of ['longLink','shortLink']){
    const fragment=new URLSearchParams(get(link).hash.slice(1));
    assert.equal(fragment.get('unit'),'h');
@@ -74,4 +78,9 @@ test('매니저 힌트 저장·새 이름·불러오기·미저장 전달과 초
  get('inCode').value='CC03k46m57p84g';get('apply').click();
  assert.deepEqual([get('hintMoves').value,get('hintUnit').value],['','']);
  assert.deepEqual([...get('hintUnit').options].map(o=>o.value),['','k','m']);
+ get('hintPickerButton').click();
+ assert.deepEqual([...get('hintOptions').children].map(b=>b.dataset.piece),['','k','m']);
+ assert.ok(get('hintOptions').querySelector('[data-piece="m"] img').src.startsWith('data:image/png'));
+ get('hintOptions').querySelector('[data-piece="m"]').click();
+ assert.equal(get('hintUnit').value,'m');
 });

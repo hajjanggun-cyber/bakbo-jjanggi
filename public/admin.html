@@ -14,7 +14,7 @@
       href="/favicon-admin.svg?v=m1"
     />
     <link rel="stylesheet" href="style.css?v=20261221a" />
-    <link rel="stylesheet" href="studio.css?v=media2" />
+    <link rel="stylesheet" href="studio.css?v=media3" />
   </head>
   <body data-studio class="editing">
     <form id="loginPane" hidden>
@@ -124,9 +124,16 @@
               <label>외통까지 착수 횟수 <small>힌트 1</small>
                 <span class="hintField hintCount"><input id="hintMoves" type="number" min="1" max="999" placeholder="미설정"><b id="hintSuffix" aria-hidden="true">수</b></span>
               </label>
-              <label>첫 번째 기물 <small>힌트 2</small>
-                <span class="hintField hintPiece"><span class="hintPieceValue" aria-hidden="true"><img id="hintArt" alt="" hidden><b id="hintUnitName">미설정</b></span><select id="hintUnit"></select></span>
-              </label>
+              <div class="hintPicker">
+                <span id="hintPickerLabel">첫 번째 기물 <small>힌트 2</small></span>
+                <div class="hintField hintPiece">
+                  <button type="button" id="hintPickerButton" aria-labelledby="hintPickerLabel hintUnitName" aria-expanded="false" aria-controls="hintOptions">
+                    <span class="hintPieceValue"><img id="hintArt" alt="" hidden><b id="hintUnitName">미설정</b></span>
+                  </button>
+                  <select id="hintUnit" hidden aria-hidden="true" tabindex="-1"></select>
+                  <div id="hintOptions" role="group" aria-labelledby="hintPickerLabel" hidden></div>
+                </div>
+              </div>
             </div>
           </div>
           <div class="rw">
@@ -172,6 +179,6 @@
     <script src="controls.js?v=20261221a"></script>
     <script src="position.js?v=20261222qa2"></script>
     <script src="setup.js?v=20261221a"></script>
-    <script src="boot.js?v=20261223media2"></script>
+    <script src="boot.js?v=20261223media3"></script>
   </body>
 </html>

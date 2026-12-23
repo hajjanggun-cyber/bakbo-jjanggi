@@ -8,6 +8,63 @@ let editMove, editTap;
     rating = null;
   const code = () => encodeBoard(draft, firstHan, winHan);
   const moves = $("hintMoves"), unit = $("hintUnit");
+  const picker = $("hintPickerButton"), options = $("hintOptions");
+  function closePicker(focus=false){
+    options.hidden=true;
+    picker.setAttribute("aria-expanded","false");
+    if(focus) picker.focus();
+  }
+  function renderOptions(){
+    options.replaceChildren();
+    for(const item of unit.options){
+      const button=document.createElement("button");
+      button.type="button";
+      button.dataset.piece=item.value;
+      button.setAttribute("aria-pressed",String(item.value===unit.value));
+      const art=pieceArt(item.value);
+      if(art){
+        const img=document.createElement("img");
+        img.src=art;img.alt="";
+        button.append(img);
+      }
+      button.append(document.createTextNode(item.textContent));
+      button.onclick=()=>{
+        unit.value=item.value;
+        closePicker(true);
+        unit.dispatchEvent(new Event("change",{bubbles:true}));
+      };
+      options.append(button);
+    }
+  }
+  function openPicker(){
+    if(picker.disabled)return;
+    renderOptions();
+    picker.setAttribute("aria-expanded","true");
+    options.hidden=false;
+    (options.querySelector('[aria-pressed="true"]')||options.firstElementChild)?.focus();
+  }
+  picker.onclick=()=>{if(options.hidden)openPicker();else closePicker(true);};
+  picker.onkeydown=e=>{
+    if(e.key==="ArrowDown"||e.key==="ArrowUp"){
+      e.preventDefault();openPicker();
+    }
+  };
+  options.onkeydown=e=>{
+    const list=[...options.children], index=list.indexOf(document.activeElement);
+    if(e.key==="Escape"){e.preventDefault();closePicker(true);}
+    else if(["ArrowDown","ArrowUp","Home","End"].includes(e.key)){
+      e.preventDefault();
+      const next=e.key==="Home"?0:e.key==="End"?list.length-1:
+        (index+(e.key==="ArrowDown"?1:-1)+list.length)%list.length;
+      list[next]?.focus();
+    }
+  };
+  document.addEventListener("pointerdown",e=>{
+    if(!options.hidden&&!picker.parentElement.contains(e.target))closePicker();
+  });
+  picker.parentElement.addEventListener("focusout",e=>{
+    if(!picker.parentElement.contains(e.relatedTarget))closePicker();
+  });
   const hints = () => ({ moves: moves.value ? Number(moves.value) : null, unit: unit.value || null });
   function pieceArt(c) {
     if (!c || !source.naturalWidth) return "";
@@ -30,14 +87,15 @@ let editMove, editTap;
     $("hintArt").hidden=!art;
     if(art) $("hintArt").src=art;
   }
-  source.addEventListener("load",showUnit);
+  source.addEventListener("load",()=>{showUnit();if(!options.hidden)renderOptions();});
   function setHints(record){
     moves.value=record?.moves??"";
     unit.replaceChildren(new Option("미설정",""));
     for(const c of (firstHan?"grhECAp":"kRmecas"))
       if(Object.values(draft).includes(c)) unit.add(new Option(nameOf(c),c));
     unit.value=record?.unit||"";
-    moves.disabled=unit.disabled=!!validation(draft);
+    moves.disabled=unit.disabled=picker.disabled=!!validation(draft);
+    closePicker();
     showUnit();
   }
   moves.oninput=unit.onchange=()=>{showUnit();updateAddress();notify(moves.validationMessage);};

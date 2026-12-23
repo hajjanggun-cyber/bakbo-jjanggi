@@ -461,7 +461,7 @@ function solveMode(on){
    applyAudio();update();frame.hidden=false;
  };
  const hash=new URLSearchParams({draft:$('code').value,bikjang:position.bikjang===false?'0':'1'});
- frame.src='shortboard.html?v=20261223media2#'+hash;
+ frame.src='shortboard.html?v=20261223media3#'+hash;
  previous.replaceWith(frame);
 }
 $('quiz').onclick=()=>{if(solving)solveMode(false)};

@@ -96,6 +96,19 @@ with ThreadingHTTPServer(('127.0.0.1', 0), Handler) as server, sync_playwright()
         elements = [page.locator(selector).bounding_box() for selector in selectors]
         center = (min(el['x'] for el in elements) + max(el['x'] + el['width'] for el in elements)) / 2
         assert abs(center - (box['x'] + box['width'] / 2)) < 2
+    page.click('#hintPickerButton')
+    assert page.locator('#hintOptions button').evaluate_all(
+        '(els)=>els.map(el=>el.dataset.piece)') == ['', 'g', 'r', 'C', 'p']
+    assert page.locator('#hintOptions img').count() == 4
+    page.wait_for_function("Array.from(document.querySelectorAll('#hintOptions img')).every(i=>i.complete&&i.naturalWidth===120)")
+    assert page.locator('#hintOptions img').evaluate_all(
+        '(els)=>els.every(el=>el.width===32 && el.height===32 && el.naturalWidth===120)')
+    page.keyboard.press('Escape')
+    assert page.locator('#hintOptions').is_hidden()
+    page.click('#hintPickerButton')
+    page.click('#hintOptions [data-piece="r"]')
+    assert page.input_value('#hintUnit') == 'r'
+    assert page.locator('#hintOptions').is_hidden()
     for layout in ['long', 'short']:
         verify(page, layout)
     browser.close()
