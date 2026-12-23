@@ -284,6 +284,7 @@ with ThreadingHTTPServer(('127.0.0.1', 0), Handler) as server, sync_playwright()
     page.click('#rows button')
     page.wait_for_function("document.querySelector('#board canvas').width>400")
     page.wait_for_function("document.querySelector('#hintArt').naturalWidth>0")
+    assert page.locator('#hintUnitName').is_hidden()
     page.wait_for_function("Array.from(document.querySelectorAll('.stats strong img')).length===3 && Array.from(document.querySelectorAll('.stats strong img')).every(i=>i.complete&&i.naturalWidth===110)")
     assert page.locator('.stats strong img').evaluate_all(
         '(els)=>els.every(el=>el.width===26 && el.height===26 && el.alt==="한" && el.src.endsWith("/han-king.png"))')
@@ -305,6 +306,8 @@ with ThreadingHTTPServer(('127.0.0.1', 0), Handler) as server, sync_playwright()
     assert page.locator('#hintOptions button').evaluate_all(
         '(els)=>els.map(el=>el.dataset.piece)') == ['', 'g', 'r', 'C', 'p']
     assert page.locator('#hintOptions img').count() == 4
+    assert page.locator('#hintOptions button').evaluate_all(
+        '(els)=>els.every(el=>el.dataset.piece ? el.textContent==="" && !!el.getAttribute("aria-label") : el.textContent==="미설정")')
     page.wait_for_function("Array.from(document.querySelectorAll('#hintOptions img')).every(i=>i.complete&&i.naturalWidth===120)")
     assert page.locator('#hintOptions img').evaluate_all(
         '(els)=>els.every(el=>el.width===32 && el.height===32 && el.naturalWidth===120)')
@@ -313,6 +316,7 @@ with ThreadingHTTPServer(('127.0.0.1', 0), Handler) as server, sync_playwright()
     page.click('#hintPickerButton')
     page.click('#hintOptions [data-piece="r"]')
     assert page.input_value('#hintUnit') == 'r'
+    assert page.locator('#hintUnitName').is_hidden()
     assert page.locator('#hintOptions').is_hidden()
     for layout in ['long', 'short']:
         verify(page, layout)

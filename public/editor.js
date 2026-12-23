@@ -21,13 +21,14 @@ let editMove, editTap;
       button.type="button";
       button.dataset.piece=item.value;
       button.setAttribute("aria-pressed",String(item.value===unit.value));
+      button.setAttribute("aria-label",item.textContent);
       const art=pieceArt(item.value);
       if(art){
         const img=document.createElement("img");
         img.src=art;img.alt="";
         button.append(img);
       }
-      button.append(document.createTextNode(item.textContent));
+      if(!item.value)button.append(document.createTextNode(item.textContent));
       button.onclick=()=>{
         unit.value=item.value;
         closePicker(true);
@@ -83,6 +84,7 @@ let editMove, editTap;
     moves.style.width=moves.value ? Math.max(1,moves.value.length)+"ch" : "4em";
     $("hintSuffix").hidden=!moves.value;
     $("hintUnitName").textContent=unit.selectedOptions[0]?.textContent || "미설정";
+    $("hintUnitName").hidden=!!unit.value;
     const art=pieceArt(unit.value);
     $("hintArt").hidden=!art;
     if(art) $("hintArt").src=art;

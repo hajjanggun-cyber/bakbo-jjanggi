@@ -106,4 +106,19 @@ test('매니저 힌트 저장·새 이름·불러오기·미저장 전달과 초
  assert.ok(get('hintOptions').querySelector('[data-piece="m"] img').src.startsWith('data:image/png'));
  get('hintOptions').querySelector('[data-piece="m"]').click();
  assert.equal(get('hintUnit').value,'m');
+ assert.equal(get('hintUnitName').hidden,true);
+ assert.equal(get('hintUnitName').textContent,'마'); // Accessible name remains.
+ assert.equal(get('hintArt').hidden,false);
+ // Every available piece is icon-only; an unselected value retains its text.
+ get('hintPickerButton').click();
+ for(const button of get('hintOptions').children){
+   const item=[...get('hintUnit').options].find(o=>o.value===button.dataset.piece);
+   assert.equal(button.getAttribute('aria-label'),item.textContent);
+   assert.equal(button.textContent,item.value?'':'미설정');
+   assert.equal(button.querySelectorAll('img').length,item.value?1:0);
+ }
+ get('hintOptions').querySelector('[data-piece=""]').click();
+ assert.equal(get('hintUnitName').hidden,false);
+ assert.equal(get('hintUnitName').textContent,'미설정');
+ assert.equal(get('hintArt').hidden,true);
 });
