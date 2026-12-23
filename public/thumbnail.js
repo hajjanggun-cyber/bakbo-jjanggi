@@ -1,4 +1,4 @@
-import {recallZipFolder,rememberZipFolder,chooseZipFolder,problemFolder,folderLabel,saveFileToFolder} from './zip-folder.js?v=4';
+import {recallZipFolder,rememberZipFolder,chooseZipFolder,problemFolder,folderLabel,saveFileToFolder,thumbnailFilename} from './zip-folder.js?v=5';
 "use strict";
 (() => {
   const el = id => document.getElementById(id);
@@ -146,7 +146,7 @@ import {recallZipFolder,rememberZipFolder,chooseZipFolder,problemFolder,folderLa
         }
       }
       const link = document.createElement("a");
-      link.download = ["박보장기", data.title, data.level, data.vertical ? "숏폼" : "롱폼"].join("_") + "." + ext;
+      link.download = thumbnailFilename(data,ext);
       if(folderSupported){
         saving=true;
         const filename=await saveFileToFolder(destination,link.download,blob);

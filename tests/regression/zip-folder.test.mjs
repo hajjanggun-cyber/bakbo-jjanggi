@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { chooseZipFolder, problemFolder, saveFileToFolder } from '../../public/zip-folder.js';
+import { chooseZipFolder, problemFolder, saveFileToFolder, mediaFilename, thumbnailFilename } from '../../public/zip-folder.js';
 
 function missing(){return Object.assign(new Error('missing'),{name:'NotFoundError'})}
 function directory({permission='granted',exists=true,files=[]}={}){
@@ -93,4 +93,18 @@ test('숏폼은 같은 문제 폴더 아래 short에만 저장하고 롱폼과 �
   assert.equal(await saveFileToFolder(short,'썸네일.jpg',b),'썸네일 (1).jpg');
   assert.equal((await problemFolder(root.dir,'제10001문',true)).name,'short');
   assert.ok(root.children.has('10001'));
+});
+
+test('롱폼 개별 소재와 ZIP 내부 파일명은 고정, 숏폼은 기존 파일명 유지',()=>{
+  const labels=['카운트다운','힌트 1','힌트 2','마무리 화면'];
+  const expected=['10초.mp4','힌트1.png','힌트2.png','마무리.png'];
+  for(const title of ['제001문','제10001문','새 문제']){
+    assert.deepEqual(labels.map((label,i)=>mediaFilename(title,false,i,label)),expected);
+    assert.deepEqual(labels.map((label,i)=>mediaFilename(title,true,i,label)),
+      ['카운트다운.mp4','힌트1.png','힌트2.png','마무리화면.png'].map(name=>'박보장기_'+title+'_숏폼_'+name));
+    for(const ext of ['png','jpg']){
+      assert.equal(thumbnailFilename({title,level:'중수',vertical:false},ext),'썸네일.'+ext);
+      assert.equal(thumbnailFilename({title,level:'중수',vertical:true},ext),'박보장기_'+title+'_중수_숏폼.'+ext);
+    }
+  }
 });

@@ -1,5 +1,5 @@
 import {clock} from './clock.js';
-import {recallZipFolder,rememberZipFolder,chooseZipFolder,problemFolder,folderLabel,saveFileToFolder} from './zip-folder.js?v=4';
+import {recallZipFolder,rememberZipFolder,chooseZipFolder,problemFolder,folderLabel,saveFileToFolder,mediaFilename} from './zip-folder.js?v=5';
 const $=id=>document.getElementById(id);
 $('close').onclick=()=>window.close();
 async function image(src){
@@ -197,7 +197,7 @@ async function init(){
       status('파일 준비 중…');
       const files={};
       for(const i of all?[0,1,2,3]:[which]){
-        const filename=['박보장기',title,format,labels[i].replaceAll(' ','')].join('_')+(i?'.png':'.mp4');
+        const filename=mediaFilename(title,v,i,labels[i]);
         if(!i)files[filename]=await video();
         else{
           render(i);

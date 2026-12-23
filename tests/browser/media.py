@@ -91,7 +91,10 @@ def verify(page, name):
     with tab.expect_download(timeout=180000) as download:
         tab.click('#zip')
     size = (1920, 1080) if name == 'long' else (1080, 1920)
+    expected = ['10초.mp4','힌트1.png','힌트2.png','마무리.png'] if name=='long' else [
+        '박보장기_제001문_숏폼_'+n for n in ['카운트다운.mp4','힌트1.png','힌트2.png','마무리화면.png']]
     with zipfile.ZipFile(download.value.path()) as archive:
+        assert archive.namelist() == expected
         assert len(archive.namelist()) == 4 and archive.testzip() is None
         for i in range(4):
             if i == 3:
@@ -99,6 +102,7 @@ def verify(page, name):
                 assert tab.locator('#preview').evaluate('(c)=>c.toDataURL()') == ending
             with tab.expect_download() as single:
                 tab.locator('.item').nth(i).locator('button').last.click()
+            assert single.value.suggested_filename == expected[i]
             path = single.value.path()
             assert path.read_bytes() == archive.read(single.value.suggested_filename)
             streams = json.loads(subprocess.check_output(
@@ -148,7 +152,7 @@ def verify_folder(page):
     assert result['picks']==2
     import io, base64
     with zipfile.ZipFile(io.BytesIO(base64.b64decode(result['bytes']))) as archive:
-        assert len(archive.namelist())==4 and archive.testzip() is None
+        assert archive.namelist()==['10초.mp4','힌트1.png','힌트2.png','마무리.png'] and archive.testzip() is None
     # All four individually downloaded materials go to the same problem folder.
     for i in range(4):
         tab.locator('.item').nth(i).locator('button').last.click()
@@ -157,7 +161,8 @@ def verify_folder(page):
       const root=await (await navigator.storage.getDirectory()).getDirectoryHandle('11 박보장기 OBS');
       const d=await root.getDirectoryHandle('001');
       const names=[];for await(const name of d.keys())names.push(name);
-      return names.filter(n=>n.endsWith('.png')).length===3&&names.filter(n=>n.endsWith('.mp4')).length===1;
+      return ['10초.mp4','힌트1.png','힌트2.png','마무리.png'].every(n=>names.includes(n))
+        &&names.filter(n=>n.endsWith('.png')).length===3&&names.filter(n=>n.endsWith('.mp4')).length===1;
     }''')
     # A reload proves the actual handle is persisted in IndexedDB.
     tab.reload()
@@ -189,7 +194,7 @@ def verify_folder(page):
           if(fmt==='short')d=await d.getDirectoryHandle('short');
           const label=fmt==='long'?'롱폼':'숏폼';
           for(const ext of ['jpg','png']){
-            const f=await (await d.getFileHandle('박보장기_제001문_중수_'+label+'.'+ext)).getFile();
+            const f=await (await d.getFileHandle((fmt==='long'?'썸네일':'박보장기_제001문_중수_'+label)+'.'+ext)).getFile();
             const bitmap=await createImageBitmap(f);
             if(bitmap.width!==(fmt==='long'?1280:1080)||bitmap.height!==(fmt==='long'?720:1920))return false;
             bitmap.close();
