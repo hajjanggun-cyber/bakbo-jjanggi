@@ -80,7 +80,7 @@ test('롱폼 해설 B안·마무리 C안 위치·개별 다운로드·ZIP 순서
           assert.ok(calls.some(c=>c[0]==='text'&&c[1]==='해설'&&c[2]===240&&c[3]===540&&c[5]==='#fffdf2'));
         }
         // Ending settings must still select the final row after inserting explanation.
-        // The approved C panel is longform-only; its outer bottom edge aligns with the board.
+        // The approved C panel is longform-only; its outer bottom edge aligns with the bottom-row Cho king octagon.
         calls.length=0;
         get('endingReset').click();
         if(vertical){
@@ -88,13 +88,15 @@ test('롱폼 해설 B안·마무리 C안 위치·개별 다운로드·ZIP 순서
           assert.ok(calls.some(c=>c[0]==='text'&&c[1]==='더 많은 박보 문제는?'&&c[3]===1548));
           assert.ok(calls.some(c=>c[0]==='text'&&c[1]==='박보장기 놀이터'&&c[3]===1659));
         }else{
-          assert.ok(calls.some(c=>c[0]==='roundRect'&&c[1]===19&&c[2]===829&&c[3]===456&&c[4]===222&&c[5]===20));
+          assert.ok(calls.some(c=>c[0]==='roundRect'&&c[1]===19&&c[2]===798&&c[3]===456&&c[4]===222&&c[5]===20));
           assert.ok(calls.some(c=>c[0]==='fill'&&c[1]==='#496e64'));
           assert.ok(calls.some(c=>c[0]==='stroke'&&c[1]==='#f1dfa3'&&c[2]===4));
-          assert.ok(calls.some(c=>c[0]==='text'&&c[1]==='더 많은 박보 문제는?'&&c[3]===886&&c[4]===425));
-          assert.ok(calls.some(c=>c[0]==='text'&&c[1]==='박보장기 놀이터'&&c[3]===999&&c[4]===432));
-          assert.ok(calls.some(c=>c[0]==='move'&&c[2]===940));
-          assert.equal(829+222+4/2,27+1026);
+          assert.ok(calls.some(c=>c[0]==='text'&&c[1]==='더 많은 박보 문제는?'&&c[3]===855&&c[4]===425));
+          assert.ok(calls.some(c=>c[0]==='text'&&c[1]==='박보장기 놀이터'&&c[3]===968&&c[4]===432));
+          assert.ok(calls.some(c=>c[0]==='move'&&c[2]===909));
+          // game.js paint(): margin=97, step=135, Cho king=109, octagon radius=.54*w.
+          const kingBottom=Math.round(27+(97+9*135+109*.54*Math.cos(Math.PI/8))*1026/(2*97+9*135));
+          assert.equal(798+222+4/2,kingBottom);
         }
         assert.equal(rows.at(-1).firstElementChild.getAttribute('aria-pressed'),'true');
         const expected=vertical?['카운트다운.mp4','힌트1.png','힌트2.png','마무리화면.png'].map(n=>'박보장기_제002문_숏폼_'+n):

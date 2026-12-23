@@ -117,10 +117,11 @@ async function init(){
     if(i===4)return explanation();
     const x=v?540:247;
     if(i===3){
-      // C안: 롱폼만 청록색 패널을 추가하고 외곽선 밑변을 장기판 하단(1053px)에 정렬한다.
-      const offset=v?0:417;
+      // C안: 롱폼만 청록색 패널을 추가하고 외곽선 밑변을 맨 아래 줄 초 궁의 팔각형 밑변(1022px)에 정렬한다.
+      // game.js paint(): y=97+9*135, radius=109*.54, octagon bottom=radius*cos(π/8).
+      const offset=v?0:386;
       if(!v){
-        ctx.save();ctx.beginPath();ctx.roundRect(19,829,456,222,20);
+        ctx.save();ctx.beginPath();ctx.roundRect(19,798,456,222,20);
         ctx.fillStyle='#496e64';ctx.fill();ctx.strokeStyle='#f1dfa3';ctx.lineWidth=4;ctx.stroke();ctx.restore();
       }
       endingText(x,offset);

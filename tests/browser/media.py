@@ -73,11 +73,11 @@ def verify(page, name):
     tab.click('#endingReset')
     assert tab.input_value('#endingPhrase') == '0'
     if name=='long':
-        # C panel fill and lower outer border, aligned with the board (y=1053).
+        # C panel fill and lower outer border, aligned with the bottom-row Cho king (y=1022).
         pixel=lambda x,y: tab.locator('#preview').evaluate('(c,p)=>Array.from(c.getContext("2d").getImageData(p[0],p[1],1,1).data)',[x,y])[:3]
-        assert pixel(40,900)==[73,110,100]
-        assert pixel(247,1051)==[241,223,163]
-        assert pixel(247,1054)==[130,158,150]
+        assert pixel(40,869)==[73,110,100]
+        assert pixel(247,1020)==[241,223,163]
+        assert pixel(247,1023)==[130,158,150]
     tab.select_option('#endingPhrase', '6')
     assert '또다른묘수가궁금하다면?' in ''.join(tab.evaluate('window.drawn')).replace(' ','')
     tab.select_option('#endingPhrase', 'custom')
