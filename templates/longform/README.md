@@ -1,6 +1,8 @@
-# 박보장기 롱폼 도입부 편집 템플릿 v1
+# 박보장기 롱폼 도입부 편집 템플릿 1.2
 
-기존 박보장기_편집템플릿_v1.zip의 이름만 Bakbo_Longform_v1.zip으로 바꾼 원본입니다. 1920×1080 도입부와 힌트, 카운트다운을 만듭니다.
+기존 다운로드 경로를 유지하기 위해 파일명은 Bakbo_Longform_v1.zip을 사용합니다. 내부 버전은 1.2입니다. 1920×1080 도입부와 힌트, 카운트다운을 만듭니다.
+
+기존 ZIP이 있으면 새 폴더에서 복원하세요. 두 분할 파일과 Join.cmd는 같은 버전으로 받으세요.
 
 ## Windows에서 복원
 
@@ -15,5 +17,5 @@ cat Bakbo_Longform_v1.zip.001 Bakbo_Longform_v1.zip.002 > Bakbo_Longform_v1.zip
 shasum -a 256 Bakbo_Longform_v1.zip
 ```
 
-원본 크기 16,171,770바이트  
-SHA-256 `bc9d5b8394e88c5a7706c0e1bb2b3231a4439facbad40f16a6fe049c8beb1836`
+합본 크기 16,212,587바이트  
+SHA-256 `0edbd2a9e012d24d961b7928173040bf0ab72f56b37e0dc3c9ca0b5447ee0ba9`

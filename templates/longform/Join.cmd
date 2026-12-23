@@ -7,7 +7,7 @@ if not exist "%out%.001" goto error
 if not exist "%out%.002" goto error
 copy /b "%out%.001"+"%out%.002" "%out%" >nul || goto error
 :verify
-powershell.exe -NoProfile -Command "if ((Get-FileHash -LiteralPath $env:out -Algorithm SHA256).Hash -ne 'bc9d5b8394e88c5a7706c0e1bb2b3231a4439facbad40f16a6fe049c8beb1836') { exit 1 }" || goto error
+powershell.exe -NoProfile -Command "if ((Get-FileHash -LiteralPath $env:out -Algorithm SHA256).Hash -ne '0edbd2a9e012d24d961b7928173040bf0ab72f56b37e0dc3c9ca0b5447ee0ba9') { exit 1 }" || goto error
 echo Verified: %out%
 goto end
 :error
