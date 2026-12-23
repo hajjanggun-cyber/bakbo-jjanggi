@@ -1,5 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {JSDOM} from 'jsdom';
 import {screen} from './screen.mjs';
 import {local,code} from './local.mjs';
 
@@ -38,7 +40,7 @@ test('대조 썸네일 새 창에 현재 문제 배치와 수동 난이도를 �
     for (const vertical of [false,true]){
       get(vertical?'shortCover':'longCover').click();
       assert.equal(key,'bakbo:cover');
-      assert.equal(destination,'/thumbnail');
+      assert.equal(destination,'/thumbnail?v=savedstatus2');
       assert.deepEqual(received,{vertical,title:'새 문제',firstHan:true,rating:i+1,level,board:'data:image/png;base64,fixture'});
       assert.equal(run('encodeBoard(window.painted,firstHan,winHan)'),code);
     }
@@ -49,4 +51,60 @@ test('대조 썸네일 새 창에 현재 문제 배치와 수동 난이도를 �
   get('inCode').dispatchEvent(new w.Event('input'));
   assert.equal(get('longCover').disabled,true);
   assert.equal(get('shortCover').disabled,true);
+});
+
+
+test('썸네일 JPG·PNG 다운로드 완료 B안과 중복 저장 경로',async t=>{
+  function directory(name){
+    const files=new Map(),children=new Map();
+    return {name,kind:'directory',files,children,
+      async queryPermission(){return 'granted'},
+      async *values(){},
+      async getDirectoryHandle(name,{create}={}){
+        if(!children.has(name)){assert.equal(create,true);children.set(name,directory(name))}
+        return children.get(name);
+      },
+      async getFileHandle(name,{create}={}){
+        if(!files.has(name)&&!create)throw Object.assign(Error('missing'),{name:'NotFoundError'});
+        return {async createWritable(){return {async write(blob){files.set(name,blob)},async close(){}}}};
+      }
+    };
+  }
+  const root=directory('11 박보장기 OBS 녹화');
+  const data={title:'제001문',level:'중수',firstHan:true,rating:3,board:'data:image/png;base64,fixture'};
+  for(const vertical of [false,true]){
+    const dom=new JSDOM(readFileSync(new URL('../../public/thumbnail.html',import.meta.url),'utf8'),{url:'https://test.invalid/thumbnail',runScripts:'outside-only'});
+    const w=dom.window,get=id=>w.document.getElementById(id);
+    t.after(()=>w.close());
+    const nop=()=>{};
+    const ctx=new Proxy({
+      measureText:s=>({width:s.length*20,actualBoundingBoxAscent:15,actualBoundingBoxDescent:4}),
+      createLinearGradient:()=>({addColorStop:nop})
+    },{get:(o,k)=>o[k]??nop});
+    w.HTMLCanvasElement.prototype.getContext=()=>ctx;
+    w.HTMLCanvasElement.prototype.toBlob=fn=>fn(new Blob([new Uint8Array([1,2,3])]));
+    w.HTMLImageElement.prototype.decode=async()=>{};
+    Object.defineProperty(w.document,'fonts',{value:{load:async()=>[{}]}});
+    w.sessionStorage.setItem('bakbo:cover',JSON.stringify({...data,vertical}));
+    w.showDirectoryPicker=async()=>root;
+    for(const [key,value] of Object.entries({window:w,document:w.document,sessionStorage:w.sessionStorage,Image:w.Image})){
+      const previous=Object.getOwnPropertyDescriptor(globalThis,key);
+      Object.defineProperty(globalThis,key,{value,configurable:true,writable:true});
+      t.after(()=>previous?Object.defineProperty(globalThis,key,previous):delete globalThis[key]);
+    }
+    await import('../../public/thumbnail.js?status-test='+vertical);
+    for(let i=0;i<100&&get('png').disabled;i++)await new Promise(r=>setTimeout(r,5));
+    assert.equal(get('png').disabled,false,get('status').textContent);
+    const base=vertical?'박보장기_제001문_중수_숏폼':'썸네일';
+    for(const [ext,suffix] of [['jpg',''],['png',''],['png',' (1)']]){
+      await get(ext).onclick();
+      const filename=base+suffix+'.'+ext;
+      const parts=['Desktop',root.name,'001',...(vertical?['short']:[]),filename];
+      assert.ok(get('status').classList.contains('saved'),get('status').textContent);
+      assert.equal(get('status').querySelector('.saved-heading').textContent,'✓ 다운로드 완료');
+      assert.equal(get('status').querySelector('.saved-path').textContent,parts.join(String.fromCharCode(92)));
+      const problem=root.children.get('001'),target=vertical?problem.children.get('short'):problem;
+      assert.ok(target.files.has(filename));
+    }
+  }
 });

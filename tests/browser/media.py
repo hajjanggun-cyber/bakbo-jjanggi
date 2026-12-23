@@ -189,6 +189,9 @@ def verify_folder(page):
         for ext in ['jpg','png']:
             cover.click('#'+ext)
             cover.wait_for_function("document.querySelector('#status').classList.contains('saved')")
+            filename=('썸네일' if fmt=='long' else '박보장기_제001문_중수_숏폼')+'.'+ext
+            parts=['Desktop','11 박보장기 OBS','001']+(['short'] if fmt=='short' else [])+[filename]
+            assert cover.inner_text('#status .saved-path') == chr(92).join(parts)
         assert cover.evaluate('window.pickCalls')==0
         assert cover.evaluate('''async fmt=>{
           let d=await (await navigator.storage.getDirectory()).getDirectoryHandle('11 박보장기 OBS');

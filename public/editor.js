@@ -269,7 +269,7 @@ let editMove, editTap;
         firstHan, rating, level: levels[rating], board: canvas.toDataURL(),
         ...(media ? {...hints(),winHan,art:pieceArt(unit.value),name:unit.value?nameOf(unit.value):""} : {}),
       }));
-      tab.location.replace(media?"/media":"/thumbnail");
+      tab.location.replace(media?"/media":"/thumbnail?v=savedstatus2");
     } catch {
       tab.close();
       notify("제작 화면을 열 수 없습니다. 브라우저 저장 공간 설정을 확인해 주세요.");
