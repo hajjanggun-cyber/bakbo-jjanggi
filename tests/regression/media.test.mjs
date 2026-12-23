@@ -1,0 +1,103 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {JSDOM} from 'jsdom';
+
+const read=path=>readFileSync(new URL('../../public/'+path,import.meta.url),'utf8');
+function dir(name){
+  const contents=new Map(),children=new Map();
+  const missing=()=>Object.assign(Error('missing'),{name:'NotFoundError'});
+  return {name,kind:'directory',contents,children,
+    async queryPermission(){return 'granted'},
+    async *values(){},
+    async getDirectoryHandle(name,{create}={}){
+      if(!children.has(name)){assert.equal(create,true);children.set(name,dir(name))}
+      return children.get(name);
+    },
+    async getFileHandle(name,{create}={}){
+      if(!contents.has(name)&&!create)throw missing();
+      return {async createWritable(){return {async write(bytes){contents.set(name,bytes)},async close(){}}}};
+    }
+  };
+}
+
+test('롱폼 해설 B안 위치·개별 다운로드·ZIP 순서와 숏폼 보호',async()=>{
+  const root=dir('11 박보장기 OBS 녹화');
+  const savedGlobals=new Map();
+  const expose=(key,value)=>{
+    if(!savedGlobals.has(key))savedGlobals.set(key,Object.getOwnPropertyDescriptor(globalThis,key));
+    Object.defineProperty(globalThis,key,{value,configurable:true,writable:true});
+  };
+  try{
+    for(const vertical of [false,true]){
+      const dom=new JSDOM(read('media.html'),{url:'https://test.invalid/media',runScripts:'outside-only'});
+      const w=dom.window,get=id=>w.document.getElementById(id),calls=[];
+      try{
+        const nop=()=>{};
+        const context=new Proxy({
+          measureText:s=>({width:s.length*20}),
+          fillText(...args){calls.push(['text',...args,this.fillStyle,this.font])},
+          arc(...args){calls.push(['arc',...args])},
+          fill(){calls.push(['fill',this.fillStyle])},
+          stroke(){calls.push(['stroke',this.strokeStyle,this.lineWidth])},
+          moveTo(...args){calls.push(['move',...args])},
+          lineTo(...args){calls.push(['line',...args])}
+        },{get:(o,k)=>o[k]??nop});
+        w.HTMLCanvasElement.prototype.getContext=()=>context;
+        w.HTMLCanvasElement.prototype.toBlob=fn=>fn(new Blob([new Uint8Array([1,2,3])]));
+        w.HTMLImageElement.prototype.decode=async()=>{};
+        Object.defineProperty(w.document,'fonts',{value:{load:async()=>[{}]}});
+        w.sessionStorage.setItem('bakbo:media',JSON.stringify({
+          vertical,title:'제002문',firstHan:true,winHan:true,moves:13,name:'병',rating:3,level:'중수',
+          board:'data:image/png;base64,fixture',art:'data:image/png;base64,fixture'
+        }));
+        w.showDirectoryPicker=async()=>root;
+        for(const [key,value] of Object.entries({window:w,document:w.document,sessionStorage:w.sessionStorage,
+          localStorage:w.localStorage,Image:w.Image,Option:w.Option,cancelAnimationFrame:nop,
+          createImageBitmap:async()=>({}),Worker:class {
+            postMessage(){this.onmessage({data:{bytes:new Uint8Array([4,5,6])}})}
+            terminate(){}
+          }}))expose(key,value);
+        w.eval(read('vendor/fflate.js'));expose('fflate',w.fflate);
+        await import('../../public/media.js?intro-test='+vertical);
+        for(let i=0;i<100&&w.document.querySelector('main').hidden;i++)await new Promise(r=>setTimeout(r,5));
+        assert.equal(w.document.querySelector('main').hidden,false,get('error').textContent);
+        const rows=[...w.document.querySelectorAll('.item')];
+        assert.deepEqual(rows.map(r=>r.firstElementChild.textContent),[
+          '카운트다운','힌트 1','힌트 2',...(vertical?[]:['해설']),'마무리 화면']);
+        assert.equal(get('preview').width,vertical?1080:1920);
+        assert.equal(get('preview').height,vertical?1920:1080);
+        if(!vertical){
+          calls.length=0;rows[3].firstElementChild.click();
+          assert.equal(rows[3].firstElementChild.getAttribute('aria-pressed'),'true');
+          assert.equal(rows[4].firstElementChild.getAttribute('aria-pressed'),'false');
+          assert.ok(calls.some(c=>c[0]==='arc'&&c[1]===240&&c[2]===540&&c[3]===169));
+          assert.ok(calls.some(c=>c[0]==='arc'&&c[1]===240&&c[2]===540&&c[3]===155));
+          assert.ok(calls.some(c=>c[0]==='fill'&&c[1]==='#1f4037'));
+          assert.ok(calls.some(c=>c[0]==='text'&&c[1]==='해설'&&c[2]===240&&c[3]===540&&c[5]==='#fffdf2'));
+        }
+        // Ending settings must still select the final row after inserting explanation.
+        get('endingReset').click();
+        assert.equal(rows.at(-1).firstElementChild.getAttribute('aria-pressed'),'true');
+        const expected=vertical?['카운트다운.mp4','힌트1.png','힌트2.png','마무리화면.png'].map(n=>'박보장기_제002문_숏폼_'+n):
+          ['10초.mp4','힌트1.png','힌트2.png','인트로해설.png','마무리.png'];
+        for(let i=0;i<rows.length;i++){
+          await rows[i].lastElementChild.onclick();
+          assert.ok(get('status').classList.contains('saved'),get('status').textContent);
+          assert.equal(get('status').querySelector('.saved-path').textContent,
+            ['Desktop',root.name,'002',...(vertical?['short']:[]),expected[i]].join(String.fromCharCode(92)));
+        }
+        await get('zip').onclick();
+        assert.ok(get('status').classList.contains('saved'),get('status').textContent);
+        const problem=root.children.get('002'),dest=vertical?problem.children.get('short'):problem;
+        const zip='박보장기_제002문_'+(vertical?'숏폼':'롱폼')+'.zip';
+        assert.deepEqual([...dest.contents.keys()],[...expected,zip]);
+        const archive=w.fflate.unzipSync(dest.contents.get(zip));
+        assert.deepEqual(Object.keys(archive),expected);
+        for(const name of expected)assert.deepEqual(Array.from(archive[name]),Array.from(dest.contents.get(name)));
+      }finally{w.close()}
+    }
+  }finally{
+    for(const [key,descriptor] of savedGlobals)if(descriptor)Object.defineProperty(globalThis,key,descriptor);else delete globalThis[key];
+  }
+});

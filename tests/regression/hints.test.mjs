@@ -92,7 +92,7 @@ test('매니저 힌트 저장·새 이름·불러오기·미저장 전달과 초
  w.HTMLCanvasElement.prototype.toDataURL=()=>'data:image/png;base64,piece';
  let payload;
  w.open=()=>({sessionStorage:{setItem(k,v){assert.equal(k,'bakbo:media');payload=JSON.parse(v)}},
-   location:{replace(url){assert.equal(url,'/media')}},close(){assert.fail()}});
+   location:{replace(url){assert.equal(url,'/media?v=intro1')}},close(){assert.fail()}});
  for(const vertical of [true,false]){
    get(vertical?'shortMedia':'longMedia').click();
    assert.deepEqual([payload.moves,payload.unit,payload.vertical,payload.name,payload.rating],[7,'h',vertical,'마',3]);

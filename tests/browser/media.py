@@ -41,6 +41,9 @@ def verify(page, name):
     tab.wait_for_selector('#zip')
     assert tab.is_disabled('nav button')
     assert '5수' in tab.inner_text('#details')
+    ending_index=4 if name=='long' else 3
+    expected_labels=['카운트다운','힌트 1','힌트 2']+(['해설'] if name=='long' else [])+['마무리 화면']
+    assert tab.locator('.item button:first-child').all_text_contents()==expected_labels
     # Capture canvas text calls and verify rendering, not just menu labels.
     tab.evaluate("""() => {
       window.drawn=[];
@@ -57,6 +60,11 @@ def verify(page, name):
         assert px[:3] == [31,64,55], px
     tab.locator('.item').nth(2).locator('button').first.click()
     assert ('[HINT2]' if name=='long' else '힌트 2') in tab.evaluate('window.drawn')
+    if name=='long':
+        tab.locator('.item').nth(3).locator('button').first.click()
+        assert '해설' in tab.evaluate('window.drawn')
+        assert tab.locator('#preview').evaluate('(c)=>Array.from(c.getContext("2d").getImageData(240,410,1,1).data)')[:3]==[31,64,55]
+        assert tab.locator('.item').nth(3).locator('button').first.get_attribute('aria-pressed')=='true'
     assert tab.locator('#endingPhrase option').all_text_contents() == [
         '더 많은 박보 문제는?', '더 많은 문제를 만나보세요', '다음 문제에 도전하세요',
         '재미있는 박보장기가 가득한 곳', '날마다 새로운 장기 문제',
@@ -75,7 +83,7 @@ def verify(page, name):
     tab.wait_for_selector('#zip')
     assert tab.input_value('#endingPhrase') == 'custom'
     assert tab.input_value('#endingCustom') == '오늘도 함께 도전하세요!'
-    tab.locator('.item').nth(3).locator('button').first.click()
+    tab.locator('.item').nth(ending_index).locator('button').first.click()
     ending=tab.locator('#preview').evaluate('(c)=>c.toDataURL()')
     tab.select_option('#endingPhrase','0')
     assert tab.locator('#preview').evaluate('(c)=>c.toDataURL()') != ending
@@ -91,14 +99,14 @@ def verify(page, name):
     with tab.expect_download(timeout=180000) as download:
         tab.click('#zip')
     size = (1920, 1080) if name == 'long' else (1080, 1920)
-    expected = ['10초.mp4','힌트1.png','힌트2.png','마무리.png'] if name=='long' else [
+    expected = ['10초.mp4','힌트1.png','힌트2.png','인트로해설.png','마무리.png'] if name=='long' else [
         '박보장기_제001문_숏폼_'+n for n in ['카운트다운.mp4','힌트1.png','힌트2.png','마무리화면.png']]
     with zipfile.ZipFile(download.value.path()) as archive:
         assert archive.namelist() == expected
-        assert len(archive.namelist()) == 4 and archive.testzip() is None
-        for i in range(4):
-            if i == 3:
-                tab.locator('.item').nth(3).locator('button').first.click()
+        assert len(archive.namelist()) == len(expected) and archive.testzip() is None
+        for i in range(len(expected)):
+            if i == ending_index:
+                tab.locator('.item').nth(ending_index).locator('button').first.click()
                 assert tab.locator('#preview').evaluate('(c)=>c.toDataURL()') == ending
             with tab.expect_download() as single:
                 tab.locator('.item').nth(i).locator('button').last.click()
@@ -152,10 +160,10 @@ def verify_folder(page):
     assert result['picks']==2
     import io, base64
     with zipfile.ZipFile(io.BytesIO(base64.b64decode(result['bytes']))) as archive:
-        assert archive.namelist()==['10초.mp4','힌트1.png','힌트2.png','마무리.png'] and archive.testzip() is None
+        assert archive.namelist()==['10초.mp4','힌트1.png','힌트2.png','인트로해설.png','마무리.png'] and archive.testzip() is None
     assert tab.inner_text('#status .saved-path') == '\\'.join(['Desktop','11 박보장기 OBS','001','박보장기_제001문_롱폼.zip'])
-    # All four individually downloaded materials go to the same problem folder.
-    for i,filename in enumerate(['10초.mp4','힌트1.png','힌트2.png','마무리.png']):
+    # All five individually downloaded materials go to the same problem folder.
+    for i,filename in enumerate(['10초.mp4','힌트1.png','힌트2.png','인트로해설.png','마무리.png']):
         tab.locator('.item').nth(i).locator('button').last.click()
         tab.wait_for_function("document.querySelector('#status').classList.contains('saved')")
         assert tab.inner_text('#status .saved-path') == '\\'.join(['Desktop','11 박보장기 OBS','001',filename])
@@ -163,8 +171,8 @@ def verify_folder(page):
       const root=await (await navigator.storage.getDirectory()).getDirectoryHandle('11 박보장기 OBS');
       const d=await root.getDirectoryHandle('001');
       const names=[];for await(const name of d.keys())names.push(name);
-      return ['10초.mp4','힌트1.png','힌트2.png','마무리.png'].every(n=>names.includes(n))
-        &&names.filter(n=>n.endsWith('.png')).length===3&&names.filter(n=>n.endsWith('.mp4')).length===1;
+      return ['10초.mp4','힌트1.png','힌트2.png','인트로해설.png','마무리.png'].every(n=>names.includes(n))
+        &&names.filter(n=>n.endsWith('.png')).length===4&&names.filter(n=>n.endsWith('.mp4')).length===1;
     }''')
     # A reload proves the actual handle is persisted in IndexedDB.
     tab.reload()

@@ -101,6 +101,7 @@ test('롱폼 개별 소재와 ZIP 내부 파일명은 고정, 숏폼은 기존 �
   const expected=['10초.mp4','힌트1.png','힌트2.png','마무리.png'];
   for(const title of ['제001문','제10001문','새 문제']){
     assert.deepEqual(labels.map((label,i)=>mediaFilename(title,false,i,label)),expected);
+    assert.equal(mediaFilename(title,false,4,'해설'),'인트로해설.png');
     assert.deepEqual(labels.map((label,i)=>mediaFilename(title,true,i,label)),
       ['카운트다운.mp4','힌트1.png','힌트2.png','마무리화면.png'].map(name=>'박보장기_'+title+'_숏폼_'+name));
     for(const ext of ['png','jpg']){

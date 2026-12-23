@@ -1,5 +1,5 @@
 import {clock} from './clock.js';
-import {recallZipFolder,rememberZipFolder,chooseZipFolder,problemFolder,savedFolderPath,showSavedStatus,showPlainStatus,saveFileToFolder,mediaFilename} from './zip-folder.js?v=6';
+import {recallZipFolder,rememberZipFolder,chooseZipFolder,problemFolder,savedFolderPath,showSavedStatus,showPlainStatus,saveFileToFolder,mediaFilename} from './zip-folder.js?v=7';
 const $=id=>document.getElementById(id);
 $('close').onclick=()=>window.close();
 async function image(src){
@@ -47,7 +47,8 @@ async function init(){
     bg.closePath();bg.lineJoin='round';bg.lineWidth=4;
     bg.strokeStyle=i<rating?'#ffda62':milk;bg.fillStyle=i<rating?'#ffda62':'#526f67';bg.fill();bg.stroke();
   }
-  const labels=['카운트다운','힌트 1','힌트 2','마무리 화면'];
+  const labels=['카운트다운','힌트 1','힌트 2','마무리 화면','해설'];
+  const order=v?[0,1,2,3]:[0,1,2,4,3];
   const phrases=['더 많은 박보 문제는?','더 많은 문제를 만나보세요','다음 문제에 도전하세요',
     '재미있는 박보장기가 가득한 곳','날마다 새로운 장기 문제','장기 실력을 키우고 싶다면?',
     '또 다른 묘수가 궁금하다면?','구독하고 다음 문제도 만나보세요'];
@@ -91,7 +92,21 @@ async function init(){
     const center=v?1543:469,step=Math.min(v?58:43,fitted+5);
     lines.forEach((s,i)=>text(ctx,s,x,center+(i-.5)*step,fitted,milk,width));
   }
-  const enabled=[true,!!moves,!!piece,true];
+  const enabled=[true,!!moves,!!piece,true,true];
+  function explanation(){
+    // Approved B design: same center and diameter as the longform clock.
+    const x=240,y=540;
+    ctx.save();
+    ctx.beginPath();ctx.arc(x,y,169,0,2*Math.PI);
+    ctx.fillStyle='#1f4037';ctx.fill();ctx.strokeStyle='#e2c77f';ctx.lineWidth=5;ctx.stroke();
+    ctx.beginPath();ctx.arc(x,y,155,0,2*Math.PI);
+    ctx.strokeStyle='#b9a473';ctx.lineWidth=2;ctx.stroke();
+    ctx.beginPath();
+    for(const line of [y-83,y+83]){ctx.moveTo(x-63,line);ctx.lineTo(x+63,line);}
+    ctx.strokeStyle='#d5b86b';ctx.lineWidth=3;ctx.stroke();
+    ctx.font='700 112px Bakbo';ctx.fillStyle=milk;ctx.textAlign='center';ctx.textBaseline='middle';
+    ctx.fillText('해설',x,y,235);ctx.restore();
+  }
   function panel(x,y,w,h,r){
     ctx.beginPath();ctx.roundRect(x-w/2,y-h/2,w,h,r);ctx.fillStyle='#1f4037';ctx.fill();
     if(!v){ctx.lineWidth=2;ctx.strokeStyle='#decf96';ctx.stroke();}
@@ -99,6 +114,7 @@ async function init(){
   function render(i,frame=0){
     ctx.drawImage(base,0,0);
     if(!i)return clock(ctx,v,frame,total());
+    if(i===4)return explanation();
     const x=v?540:247;
     if(i===3){
       endingText(x);
@@ -147,7 +163,7 @@ async function init(){
   }
   function select(i){
     pause();selected=i;
-    document.querySelectorAll('.item button:first-child').forEach((el,j)=>el.setAttribute('aria-pressed',String(i===j)));
+    document.querySelectorAll('.item button:first-child').forEach((el,j)=>el.setAttribute('aria-pressed',String(i===order[j])));
     $('player').hidden=i!==0;seek.max=total();show(0);
   }
   seek.oninput=()=>{pause();show(+seek.value)};
@@ -181,7 +197,7 @@ async function init(){
     }finally{worker.terminate()}
   }
   async function download(which){
-    const all=which===4;
+    const all=which===undefined;
     if(!all)select(which);
     pause();document.querySelector('main').inert=true;
     const folderSave=folderSupported;
@@ -196,7 +212,7 @@ async function init(){
       }
       status('파일 준비 중…');
       const files={};
-      for(const i of all?[0,1,2,3]:[which]){
+      for(const i of all?order:[which]){
         const filename=mediaFilename(title,v,i,labels[i]);
         if(!i)files[filename]=await video();
         else{
@@ -229,7 +245,8 @@ async function init(){
     }
     finally{show(+seek.value);document.querySelector('main').inert=false}
   }
-  labels.forEach((label,i)=>{
+  order.forEach(i=>{
+    const label=labels[i];
     const row=document.createElement('div');row.className='item';
     const view=document.createElement('button'),save=document.createElement('button');
     view.textContent=label;save.textContent=i?'PNG ↓':'MP4 ↓';
@@ -239,7 +256,7 @@ async function init(){
   });
   $('zip').disabled=enabled.includes(false);
   if($('zip').disabled)status('전체 ZIP을 받으려면 매니저에서 두 힌트를 입력하세요.');
-  $('zip').onclick=()=>download(4);
+  $('zip').onclick=()=>download();
   select(0);$('error').hidden=true;document.querySelector('main').hidden=false;
 }
 init().catch(e=>{$('error').textContent=e.message});

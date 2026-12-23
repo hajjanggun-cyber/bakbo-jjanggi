@@ -21,3 +21,10 @@
   Cache-Control: no-store
 /thumbnail.html
   Cache-Control: no-store
+
+/media
+  Cache-Control: no-store
+/media/
+  Cache-Control: no-store
+/media.html
+  Cache-Control: no-store
