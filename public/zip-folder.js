@@ -1,0 +1,69 @@
+// Keep the user's permissioned directory handle, never a local absolute path.
+const dbName='bakbo-downloads', storeName='folders', key='longform-root';
+const mode={mode:'readwrite'};
+async function storedFolder(update,folder){
+  const db=await new Promise((resolve,reject)=>{
+    const r=indexedDB.open(dbName,1);
+    r.onupgradeneeded=()=>r.result.createObjectStore(storeName);
+    r.onsuccess=()=>resolve(r.result);
+    r.onerror=()=>reject(r.error);
+    r.onblocked=()=>reject(Error('저장 폴더 설정을 열 수 없습니다.'));
+  });
+  try{
+    return await new Promise((resolve,reject)=>{
+      const tx=db.transaction(storeName,update?'readwrite':'readonly');
+      const store=tx.objectStore(storeName);
+      const request=update?(folder?store.put(folder,key):store.delete(key)):store.get(key);
+      tx.oncomplete=()=>resolve(request.result);
+      tx.onerror=tx.onabort=()=>reject(tx.error);
+    });
+  }finally{db.close()}
+}
+export async function recallZipFolder(){
+  try{return await storedFolder(false)}catch{return null}
+}
+export async function rememberZipFolder(folder){
+  try{await storedFolder(true,folder)}catch{/* This session can still use the chosen folder. */}
+}
+
+// Called directly from the download click, before any rendering or encoding.
+export async function chooseZipFolder(folder,{
+  pick=options=>window.showDirectoryPicker(options),remember=rememberZipFolder
+}={}){
+  if(folder?.kind==='directory'){
+    try{
+      let permission=await folder.queryPermission(mode);
+      if(permission==='prompt')permission=await folder.requestPermission(mode);
+      if(permission==='granted'){
+        // A stale handle can still report granted after the folder was removed.
+        await folder.values().next();
+        return folder;
+      }
+    }catch{/* Ask the user to select an available folder again. */}
+  }
+  const chosen=await pick({id:'bakbo-longform-root',startIn:'desktop',mode:'readwrite'});
+  await remember(chosen);
+  return chosen;
+}
+export async function problemFolder(root,title){
+  // Only use manager's validated display number (or its explicit unsaved label).
+  const name=/^제[0-9]{3,9}문$/.test(title)?title:'새 문제';
+  return root.getDirectoryHandle(name,{create:true});
+}
+export async function saveFileToFolder(folder,filename,bytes){
+  // Match ordinary browser downloads: keep existing files, suffix duplicates.
+  let name=filename;
+  for(let n=1;;n++){
+    try{await folder.getFileHandle(name)}
+    catch(e){
+      if(e.name==='NotFoundError')break;
+      if(e.name!=='TypeMismatchError')throw e;
+    }
+    name=filename.replace(/(\.[^.]+)$/,' ('+n+')$1');
+  }
+  const file=await folder.getFileHandle(name,{create:true});
+  const writer=await file.createWritable();
+  try{await writer.write(bytes);await writer.close()}
+  catch(e){try{await writer.abort()}catch{}throw e}
+  return name;
+}

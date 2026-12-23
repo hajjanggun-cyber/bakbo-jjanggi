@@ -1,4 +1,5 @@
 import {clock} from './clock.js';
+import {recallZipFolder,rememberZipFolder,chooseZipFolder,problemFolder,saveFileToFolder} from './zip-folder.js?v=2';
 const $=id=>document.getElementById(id);
 $('close').onclick=()=>window.close();
 async function image(src){
@@ -134,6 +135,8 @@ async function init(){
   $('size').textContent=W+' × '+H+' px';
   $('details').textContent='외통까지 '+(moves?moves+'수':'미설정')+'　·　첫 기물 '+(name||'미설정');
   let selected=0,raf,cache;
+  const folderSupported=!v&&typeof window.showDirectoryPicker==='function';
+  let zipFolder=folderSupported?await recallZipFolder():null;
   const total=()=>Number($('duration').value)*30;
   const seek=$('seek');
   function pause(){cancelAnimationFrame(raf);raf=null;$('play').textContent='▶ 재생'}
@@ -181,7 +184,16 @@ async function init(){
     const all=which===4;
     if(!all)select(which);
     pause();document.querySelector('main').inert=true;
+    const folderSave=folderSupported;
+    let saving=false, destination;
     try{
+      if(folderSave){
+        status('저장 폴더 확인 중 · 바탕화면의 11 박보장기 OBS 폴더를 선택해 주세요.');
+        zipFolder=await chooseZipFolder(zipFolder);
+        saving=true;
+        destination=await problemFolder(zipFolder,title);
+        saving=false;
+      }
       status('파일 준비 중…');
       const files={};
       for(const i of all?[0,1,2,3]:[which]){
@@ -196,9 +208,25 @@ async function init(){
       const a=document.createElement('a');
       a.download=all?'박보장기_'+title+'_'+format+'.zip':Object.keys(files)[0];
       const bytes=all?fflate.zipSync(files,{level:0}):Object.values(files)[0];
+      if(folderSave){
+        saving=true;
+        const filename=await saveFileToFolder(destination,a.download,bytes);
+        status(zipFolder.name+' / '+destination.name+' 저장 완료 · '+filename);
+        return;
+      }
       a.href=URL.createObjectURL(new Blob([bytes],{type:all?'application/zip':which?'image/png':'video/mp4'}));
       a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000);status('다운로드를 시작했습니다.');
-    }catch(e){status('생성 실패 · '+e.message)}
+    }catch(e){
+      if(folderSave&&saving){
+        zipFolder=null;await rememberZipFolder(null);
+        status('폴더 저장 실패 · 다운로드 버튼을 다시 눌러 저장 폴더를 선택해 주세요.');
+      }else if(folderSave&&e.name==='AbortError'){
+        status('폴더 선택이 취소되었습니다. 다시 눌러 선택해 주세요.');
+      }else if(folderSave&&['NotAllowedError','SecurityError','NotFoundError'].includes(e.name)){
+        zipFolder=null;await rememberZipFolder(null);
+        status('폴더 접근 실패 · 다운로드 버튼을 다시 눌러 폴더를 선택해 주세요.');
+      }else status('생성 실패 · '+e.message);
+    }
     finally{show(+seek.value);document.querySelector('main').inert=false}
   }
   labels.forEach((label,i)=>{

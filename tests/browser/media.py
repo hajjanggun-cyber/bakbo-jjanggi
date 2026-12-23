@@ -124,10 +124,83 @@ def verify(page, name):
     tab.close()
 
 
+def verify_folder(page):
+    # Native OS picker cannot be automated headlessly; use real browser
+    # file handles backed by isolated origin storage, never the host Desktop.
+    page.evaluate("localStorage.setItem('test:folder-picker','1')")
+    with page.expect_popup() as popup:
+        page.click('#longMedia')
+    tab=popup.value
+    tab.wait_for_selector('#zip')
+    tab.select_option('#duration','5')
+    tab.evaluate("window.pickMode='cancel'")
+    tab.click('#zip')
+    tab.wait_for_function("document.querySelector('#status').textContent.includes('취소')")
+    tab.evaluate("window.pickMode='default'")
+    tab.click('#zip')
+    tab.wait_for_function("document.querySelector('#status').textContent.includes('저장 완료')",timeout=180000)
+    result=tab.evaluate('''async()=>{
+      const root=await (await navigator.storage.getDirectory()).getDirectoryHandle('11 박보장기 OBS');
+      const d=await root.getDirectoryHandle('제001문');
+      const f=await (await d.getFileHandle('박보장기_제001문_롱폼.zip')).getFile();
+      return {bytes:await new Promise(resolve=>{const r=new FileReader();r.onload=()=>resolve(r.result.split(',')[1]);r.readAsDataURL(f)}), picks:window.pickCalls}
+    }''')
+    assert result['picks']==2
+    import io, base64
+    with zipfile.ZipFile(io.BytesIO(base64.b64decode(result['bytes']))) as archive:
+        assert len(archive.namelist())==4 and archive.testzip() is None
+    # All four individually downloaded materials go to the same problem folder.
+    for i in range(4):
+        tab.locator('.item').nth(i).locator('button').last.click()
+        tab.wait_for_function("document.querySelector('#status').textContent.includes('저장 완료')")
+    assert tab.evaluate('''async()=>{
+      const root=await (await navigator.storage.getDirectory()).getDirectoryHandle('11 박보장기 OBS');
+      const d=await root.getDirectoryHandle('제001문');
+      const names=[];for await(const name of d.keys())names.push(name);
+      return names.filter(n=>n.endsWith('.png')).length===3&&names.filter(n=>n.endsWith('.mp4')).length===1;
+    }''')
+    # A reload proves the actual handle is persisted in IndexedDB.
+    tab.reload()
+    tab.wait_for_selector('#zip')
+    tab.select_option('#duration','5')
+    tab.click('#zip')
+    tab.wait_for_function("document.querySelector('#status').textContent.includes('저장 완료')",timeout=180000)
+    assert tab.evaluate('window.pickCalls')==0
+    assert tab.evaluate('''async()=>{
+      const root=await (await navigator.storage.getDirectory()).getDirectoryHandle('11 박보장기 OBS');
+      const d=await root.getDirectoryHandle('제001문');
+      const names=[];for await(const name of d.keys())names.push(name);
+      return names.includes('박보장기_제001문_롱폼.zip')&&names.includes('박보장기_제001문_롱폼 (1).zip')
+    }''')
+    # Deleted directory: choose an alternative folder without regenerating video.
+    tab.evaluate("async()=>{const r=await navigator.storage.getDirectory();await r.removeEntry('11 박보장기 OBS',{recursive:true});window.pickMode='alternate'}")
+    tab.click('#zip')
+    tab.wait_for_function("document.querySelector('#status').textContent.includes('다른 폴더 / 제001문 저장 완료')",timeout=180000)
+    assert tab.evaluate('window.pickCalls')==1
+    tab.close()
+    page.evaluate("localStorage.removeItem('test:folder-picker')")
+
+
 with ThreadingHTTPServer(('127.0.0.1', 0), Handler) as server, sync_playwright() as pw:
     threading.Thread(target=server.serve_forever, daemon=True).start()
     browser = pw.chromium.launch(executable_path=os.getenv('CHROMIUM'))
     context = browser.new_context(accept_downloads=True)
+    context.add_init_script("""(()=>{
+      // Existing download tests exercise the unsupported-browser fallback.
+      let folderTest;try{folderTest=localStorage.getItem('test:folder-picker')}catch{return}
+      if(folderTest!=='1'){
+        Object.defineProperty(window,'showDirectoryPicker',{value:undefined,configurable:true});
+        return;
+      }
+      window.pickCalls=0;window.pickMode='default';
+      window.showDirectoryPicker=async options=>{
+        window.pickCalls++;
+        if(options.startIn!=='desktop'||options.mode!=='readwrite')throw Error('picker options');
+        if(window.pickMode==='cancel')throw new DOMException('cancel','AbortError');
+        const root=await navigator.storage.getDirectory();
+        return root.getDirectoryHandle(window.pickMode==='alternate'?'다른 폴더':'11 박보장기 OBS',{create:true});
+      };
+    })()""")
     errors = []
     context.on('page', lambda tab: tab.on('pageerror', lambda error: errors.append(str(error))))
     context.route('**/api/**', api)
@@ -184,6 +257,7 @@ with ThreadingHTTPServer(('127.0.0.1', 0), Handler) as server, sync_playwright()
     assert page.locator('#hintOptions').is_hidden()
     for layout in ['long', 'short']:
         verify(page, layout)
+    verify_folder(page)
     browser.close()
     server.shutdown()
     assert not errors, errors
