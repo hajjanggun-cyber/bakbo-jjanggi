@@ -103,31 +103,45 @@ em {
   grid-template-columns: repeat(4, 1fr);
   background: #f8f3e9;
   border-radius: 10px;
-  padding: 13px 0;
+  height: 47px;
+  padding: 3px 0;
+  align-items: center;
   text-align: center;
   color: #776653;
   font-weight: 600;
-  font-size: 14px;
+  font-size: 13px;
+}
+.stats div {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  line-height: 14px;
 }
 .stats div + div {
   border-left: 1px solid #e0d4be;
 }
 .stats strong {
-  display: block;
-  font: 700 25px/32px "Noto Serif CJK KR";
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 26px;
+  font: 700 25px/26px "Noto Serif CJK KR";
   color: #952e20;
-  margin-top: 4px;
 }
 .stats div:last-child strong {
   color: #17533f;
-  font: 700 19px/32px "Noto Sans CJK KR";
+  font: 700 17px/26px "Noto Sans CJK KR";
+}
+.stats strong img {
+  display: block;
+  width: 26px;
+  height: 26px;
+  object-fit: contain;
 }
 aside .bx {
   padding: 14px 18px;
   gap: 9px;
-}
-aside .stats {
-  padding: 9px 0;
 }
 .rank {
   display: flex;
@@ -312,7 +326,10 @@ small {
 }
 .production { flex-wrap: wrap; }
 .production small { font-size: 13px; }
-#previewLink { font-size: 14px; }
+#openComment:focus-visible {
+  outline: 2px solid #17533f;
+  outline-offset: 2px;
+}
 .production-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

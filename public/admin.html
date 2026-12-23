@@ -14,7 +14,7 @@
       href="/favicon-admin.svg?v=m1"
     />
     <link rel="stylesheet" href="style.css?v=20261221a" />
-    <link rel="stylesheet" href="studio.css?v=media3" />
+    <link rel="stylesheet" href="studio.css?v=manager4" />
   </head>
   <body data-studio class="editing">
     <form id="loginPane" hidden>
@@ -142,7 +142,7 @@
           </div>
           <div id="result" role="status"></div>
         </section>
-        <section class="bx" id="commentAddress" hidden>
+        <section class="bx" id="commentAddress">
           <div class="hd">
             <label for="outLink">고정댓글 주소</label>
             <a id="openComment" target="_blank" rel="noopener noreferrer"
@@ -154,7 +154,7 @@
             </a>
           </div>
           <div class="rw">
-            <input readonly id="outLink" /><button id="copyLink" class="dark">
+            <input readonly id="outLink" /><button id="copyLink" class="dark" disabled>
               복사
             </button>
           </div>
@@ -162,7 +162,6 @@
         <section class="bx">
           <div class="hd production">
             <div>콘텐츠 제작 <small>(롱폼 16:9 / 숏폼 9:16)</small></div>
-            <a id="previewLink" target="_blank" rel="noopener noreferrer">미리 놓아보기 ↗</a>
           </div>
           <div class="production-grid">
             <a id="longLink" target="_blank" rel="noopener noreferrer">롱폼 촬영</a>
@@ -179,6 +178,6 @@
     <script src="controls.js?v=20261221a"></script>
     <script src="position.js?v=20261222qa2"></script>
     <script src="setup.js?v=20261221a"></script>
-    <script src="boot.js?v=20261223media3"></script>
+    <script src="boot.js?v=20261223manager4"></script>
   </body>
 </html>

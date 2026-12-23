@@ -219,12 +219,12 @@ let editMove, editTap;
       id +
       (url ? "" : "#draft=" + code() + "&bikjang=" + Number(bikjangEnabled));
     for (const [name, path] of [
-      ["previewLink", "/play"],
+      ["openComment", "/play"],
       ["longLink", "/longform"],
       ["shortLink", "/shortform"],
     ]) {
       const link = $(name);
-      const filming = name !== "previewLink";
+      const filming = name !== "openComment";
       const withHints = filming && (name === "shortLink" || moves.value || unit.value);
       const capture = new URLSearchParams({draft:code(),bikjang:Number(bikjangEnabled),
         rating:rating??"", moves:moves.value,unit:unit.value});
@@ -242,10 +242,15 @@ let editMove, editTap;
       : url
         ? ""
         : "현재 배치로 열립니다. 임시 주소에는 배치 코드가 포함되므로 공유하지 마세요.";
-    $("commentAddress").hidden = !url;
+    const open = $("openComment");
+    open.title = invalid ? "배치를 먼저 적용해 주세요." :
+      url ? "고정댓글 주소 새 창에서 열기" : "현재 배치 미리 놓아보기 (임시)";
+    open.setAttribute("aria-label", open.title);
     $("outLink").value = url;
-    if (url) $("openComment").href = url;
-    else $("openComment").removeAttribute("href");
+    $("outLink").placeholder = pending() ? "배치 코드를 먼저 적용하세요." :
+      invalid ? "미설정" : row?.archived ? "비공개 문제입니다." :
+      "저장하고 공개하면 주소가 표시됩니다.";
+    $("copyLink").disabled = !url;
   }
   const levels = ["미설정", "입문", "초보", "중수", "고수", "초고수"];
   function openCover(vertical, media=false) {
@@ -315,7 +320,15 @@ let editMove, editTap;
     ];
     document.querySelectorAll(".stats strong").forEach((el, i) => {
       el.textContent = invalid ? "—" : values[i];
-      el.classList.toggle("cho", el.textContent === "楚");
+      const cho = values[i] === "楚";
+      el.classList.toggle("cho", !invalid && cho);
+      if (!invalid && i < 3) {
+        const img = document.createElement("img");
+        img.src = cho ? "/assets/cho-king.png" : "/assets/han-king.png";
+        img.alt = cho ? "초" : "한";
+        img.width = img.height = 26;
+        el.replaceChildren(img);
+      }
     });
     renderRating();
     $("status").textContent = row ? "제" + num(row.id) + "문" : "새 문제";

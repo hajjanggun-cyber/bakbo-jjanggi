@@ -36,6 +36,14 @@ test('매니저 힌트 저장·새 이름·불러오기·미저장 전달과 초
  await get('loginPane').onsubmit({preventDefault(){},currentTarget:get('loginPane')});
  get('inCode').value=code;
  get('apply').click();
+ const sides=()=>[...w.document.querySelectorAll('.stats strong img')].map(img=>[img.getAttribute('src'),img.alt]);
+ assert.deepEqual(sides(),Array(3).fill(['/assets/han-king.png','한']));
+ get('inCode').value='HC0'+code.slice(2);
+ get('apply').click();
+ assert.deepEqual(sides(),[['/assets/han-king.png','한'],['/assets/han-king.png','한'],['/assets/cho-king.png','초']]);
+ assert.equal(w.document.querySelector('.stats div:last-child strong').textContent,'미적용');
+ get('inCode').value=code;
+ get('apply').click();
  get('ratingStars').children[2].click();
  get('hintMoves').value='5';
  get('hintPickerButton').click();
@@ -49,12 +57,26 @@ test('매니저 힌트 저장·새 이름·불러오기·미저장 전달과 초
    assert.equal(fragment.get('unit'),'h');
    assert.equal(fragment.get('moves'),'5');
  }
- assert.doesNotMatch(get('previewLink').href,/moves|unit/);
+ assert.match(get('openComment').hash,/^#draft=/);
+ assert.doesNotMatch(get('openComment').href,/moves|unit/);
+ assert.equal(get('copyLink').disabled,true);
  await get('save').onclick();
  assert.match(get('outLink').value,/play\?id=001$/);
+ assert.equal(get('openComment').href,get('outLink').value);
+ assert.equal(get('copyLink').disabled,false);
+ await get('archive').onclick();
+ assert.equal(get('outLink').value,'');
+ assert.match(get('outLink').placeholder,/비공개/);
+ assert.equal(get('copyLink').disabled,true);
+ assert.match(get('openComment').hash,/^#draft=/);
+ await get('archive').onclick();
  await get('saveAs').onclick();
  assert.match(get('outLink').value,/play\?id=002$/);
  get('create').click();
+ assert.equal(get('commentAddress').hidden,false);
+ assert.equal(get('openComment').hasAttribute('href'),false);
+ assert.equal(get('copyLink').disabled,true);
+ assert.equal(get('previewLink'),null);
  assert.equal(get('hintMoves').value,'');
  const loaded=new Promise(resolve=>{
    const obs=new w.MutationObserver(()=>{if(get('rows').children.length===2){obs.disconnect();resolve()}});
@@ -78,6 +100,7 @@ test('매니저 힌트 저장·새 이름·불러오기·미저장 전달과 초
  get('inCode').value='CC03k46m57p84g';get('apply').click();
  assert.deepEqual([get('hintMoves').value,get('hintUnit').value],['','']);
  assert.deepEqual([...get('hintUnit').options].map(o=>o.value),['','k','m']);
+ assert.deepEqual(sides(),[['/assets/han-king.png','한'],['/assets/cho-king.png','초'],['/assets/cho-king.png','초']]);
  get('hintPickerButton').click();
  assert.deepEqual([...get('hintOptions').children].map(b=>b.dataset.piece),['','k','m']);
  assert.ok(get('hintOptions').querySelector('[data-piece="m"] img').src.startsWith('data:image/png'));

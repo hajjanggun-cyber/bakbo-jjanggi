@@ -18,7 +18,7 @@ class Handler(SimpleHTTPRequestHandler):
         super().__init__(*args, directory=str(ROOT), **kwargs)
 
     def do_GET(self):
-        if self.path.split('?')[0] in ['/admin', '/media', '/longform', '/shortform']:
+        if self.path.split('?')[0] in ['/admin', '/media', '/longform', '/shortform', '/play']:
             self.path = self.path.split('?')[0] + '.html'
         super().do_GET()
 
@@ -28,6 +28,8 @@ def api(route):
         route.fulfill(json={'id': 1})
     elif 'page=' in route.request.url:
         route.fulfill(json={'rows': [record], 'total': 1, 'hidden': 0})
+    elif '/api/position/1' in route.request.url:
+        route.fulfill(json={'code': record['code'], 'bikjang': record['bikjang']})
     else:
         route.abort()
 
@@ -86,10 +88,33 @@ with ThreadingHTTPServer(('127.0.0.1', 0), Handler) as server, sync_playwright()
     page.goto(f'http://127.0.0.1:{server.server_port}/admin')
     page.fill('#keyField', 'test-only')
     page.click('#loginPane button')
+    assert page.is_visible('#commentAddress') and page.is_disabled('#copyLink')
+    assert page.get_attribute('#openComment','href') is None
+    assert not page.locator('#previewLink').count()
+    page.fill('#inCode', record['code'])
+    page.click('#apply')
+    assert page.is_disabled('#copyLink') and not page.input_value('#outLink')
+    with page.expect_popup() as draft:
+        page.click('#openComment')
+    draft.value.wait_for_selector('#board canvas')
+    assert '#draft=' in draft.value.url
+    draft.value.close()
+    page.on('dialog', lambda dialog: dialog.accept())
     page.click('#openCatalog')
     page.click('#rows button')
     page.wait_for_function("document.querySelector('#board canvas').width>400")
     page.wait_for_function("document.querySelector('#hintArt').naturalWidth>0")
+    page.wait_for_function("Array.from(document.querySelectorAll('.stats strong img')).length===3 && Array.from(document.querySelectorAll('.stats strong img')).every(i=>i.complete&&i.naturalWidth===110)")
+    assert page.locator('.stats strong img').evaluate_all(
+        '(els)=>els.every(el=>el.width===26 && el.height===26 && el.alt==="한" && el.src.endsWith("/han-king.png"))')
+    assert page.locator('.stats').bounding_box()['height'] == page.locator('#fenRow').bounding_box()['height'] == 47
+    assert page.is_enabled('#copyLink') and page.input_value('#outLink').endswith('/play?id=001')
+    with page.expect_popup() as preview:
+        page.click('#openComment')
+    tab = preview.value
+    tab.wait_for_selector('#board canvas')
+    assert '/play?id=001' in tab.url
+    tab.close()
     for field, selectors in [('.hintCount', ['#hintMoves', '#hintSuffix']),
                              ('.hintPiece', ['.hintPieceValue'])]:
         box = page.locator(field).bounding_box()
