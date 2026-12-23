@@ -21,7 +21,7 @@ function dir(name){
   };
 }
 
-test('롱폼 해설 B안 위치·개별 다운로드·ZIP 순서와 숏폼 보호',async()=>{
+test('롱폼 해설 B안·마무리 C안 위치·개별 다운로드·ZIP 순서와 숏폼 보호',async()=>{
   const root=dir('11 박보장기 OBS 녹화');
   const savedGlobals=new Map();
   const expose=(key,value)=>{
@@ -38,6 +38,8 @@ test('롱폼 해설 B안 위치·개별 다운로드·ZIP 순서와 숏폼 보�
           measureText:s=>({width:s.length*20}),
           fillText(...args){calls.push(['text',...args,this.fillStyle,this.font])},
           arc(...args){calls.push(['arc',...args])},
+          roundRect(...args){calls.push(['roundRect',...args])},
+          drawImage(...args){calls.push(['image',...args])},
           fill(){calls.push(['fill',this.fillStyle])},
           stroke(){calls.push(['stroke',this.strokeStyle,this.lineWidth])},
           moveTo(...args){calls.push(['move',...args])},
@@ -68,6 +70,7 @@ test('롱폼 해설 B안 위치·개별 다운로드·ZIP 순서와 숏폼 보�
         assert.equal(get('preview').width,vertical?1080:1920);
         assert.equal(get('preview').height,vertical?1920:1080);
         if(!vertical){
+          assert.ok(calls.some(c=>c[0]==='image'&&c.slice(2).join(',')==='496,27,928,1026'));
           calls.length=0;rows[3].firstElementChild.click();
           assert.equal(rows[3].firstElementChild.getAttribute('aria-pressed'),'true');
           assert.equal(rows[4].firstElementChild.getAttribute('aria-pressed'),'false');
@@ -77,7 +80,22 @@ test('롱폼 해설 B안 위치·개별 다운로드·ZIP 순서와 숏폼 보�
           assert.ok(calls.some(c=>c[0]==='text'&&c[1]==='해설'&&c[2]===240&&c[3]===540&&c[5]==='#fffdf2'));
         }
         // Ending settings must still select the final row after inserting explanation.
+        // The approved C panel is longform-only; its outer bottom edge aligns with the board.
+        calls.length=0;
         get('endingReset').click();
+        if(vertical){
+          assert.ok(!calls.some(c=>c[0]==='roundRect'));
+          assert.ok(calls.some(c=>c[0]==='text'&&c[1]==='더 많은 박보 문제는?'&&c[3]===1548));
+          assert.ok(calls.some(c=>c[0]==='text'&&c[1]==='박보장기 놀이터'&&c[3]===1659));
+        }else{
+          assert.ok(calls.some(c=>c[0]==='roundRect'&&c[1]===19&&c[2]===829&&c[3]===456&&c[4]===222&&c[5]===20));
+          assert.ok(calls.some(c=>c[0]==='fill'&&c[1]==='#496e64'));
+          assert.ok(calls.some(c=>c[0]==='stroke'&&c[1]==='#f1dfa3'&&c[2]===4));
+          assert.ok(calls.some(c=>c[0]==='text'&&c[1]==='더 많은 박보 문제는?'&&c[3]===886&&c[4]===425));
+          assert.ok(calls.some(c=>c[0]==='text'&&c[1]==='박보장기 놀이터'&&c[3]===999&&c[4]===432));
+          assert.ok(calls.some(c=>c[0]==='move'&&c[2]===940));
+          assert.equal(829+222+4/2,27+1026);
+        }
         assert.equal(rows.at(-1).firstElementChild.getAttribute('aria-pressed'),'true');
         const expected=vertical?['카운트다운.mp4','힌트1.png','힌트2.png','마무리화면.png'].map(n=>'박보장기_제002문_숏폼_'+n):
           ['10초.mp4','힌트1.png','힌트2.png','인트로해설.png','마무리.png'];

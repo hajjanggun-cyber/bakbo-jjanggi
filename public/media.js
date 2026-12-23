@@ -70,12 +70,12 @@ async function init(){
   }
   phrase.onchange=updateEnding;custom.oninput=updateEnding;
   $('endingReset').onclick=()=>{phrase.value='0';custom.value='';updateEnding();};
-  function endingText(x){
+  function endingText(x,offset=0){
     const value=endingPhrase(), width=v?890:425, size=v?54:39;
     ctx.save();ctx.font='700 '+size+'px Bakbo';
     const measured=ctx.measureText(value).width;
     if(measured<=width){
-      ctx.restore();text(ctx,value,x,v?1548:469,size,milk,width);return;
+      ctx.restore();text(ctx,value,x,v?1548:469+offset,size,milk,width);return;
     }
     // Split close to the middle, preferring a nearby space. Fit both lines
     // without changing the board, separator or channel name.
@@ -89,7 +89,7 @@ async function init(){
     const longest=Math.max(...lines.map(s=>ctx.measureText(s).width));
     const fitted=Math.min(size,Math.floor(size*width/Math.max(1,longest)));
     ctx.restore();
-    const center=v?1543:469,step=Math.min(v?58:43,fitted+5);
+    const center=v?1543:469+offset,step=Math.min(v?58:43,fitted+5);
     lines.forEach((s,i)=>text(ctx,s,x,center+(i-.5)*step,fitted,milk,width));
   }
   const enabled=[true,!!moves,!!piece,true,true];
@@ -117,10 +117,16 @@ async function init(){
     if(i===4)return explanation();
     const x=v?540:247;
     if(i===3){
-      endingText(x);
+      // C안: 롱폼만 청록색 패널을 추가하고 외곽선 밑변을 장기판 하단(1053px)에 정렬한다.
+      const offset=v?0:417;
+      if(!v){
+        ctx.save();ctx.beginPath();ctx.roundRect(19,829,456,222,20);
+        ctx.fillStyle='#496e64';ctx.fill();ctx.strokeStyle='#f1dfa3';ctx.lineWidth=4;ctx.stroke();ctx.restore();
+      }
+      endingText(x,offset);
       ctx.save();ctx.strokeStyle=gold;ctx.lineWidth=v?3:2;
-      ctx.beginPath();ctx.moveTo(x-(v?300:168),v?1600:523);ctx.lineTo(x+(v?300:168),v?1600:523);ctx.stroke();ctx.restore();
-      text(ctx,'박보장기 놀이터',x,v?1659:582,v?68:57,gold,v?900:432);
+      ctx.beginPath();ctx.moveTo(x-(v?300:168),v?1600:523+offset);ctx.lineTo(x+(v?300:168),v?1600:523+offset);ctx.stroke();ctx.restore();
+      text(ctx,'박보장기 놀이터',x,v?1659:582+offset,v?68:57,gold,v?900:432);
       return;
     }
     if(v)panel(x,1554,232,84,32);else panel(x,540,402,298,26);

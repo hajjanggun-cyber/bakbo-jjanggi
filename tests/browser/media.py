@@ -72,6 +72,12 @@ def verify(page, name):
         '구독하고 다음 문제도 만나보세요', '직접 입력']
     tab.click('#endingReset')
     assert tab.input_value('#endingPhrase') == '0'
+    if name=='long':
+        # C panel fill and lower outer border, aligned with the board (y=1053).
+        pixel=lambda x,y: tab.locator('#preview').evaluate('(c,p)=>Array.from(c.getContext("2d").getImageData(p[0],p[1],1,1).data)',[x,y])[:3]
+        assert pixel(40,900)==[73,110,100]
+        assert pixel(247,1051)==[241,223,163]
+        assert pixel(247,1054)==[130,158,150]
     tab.select_option('#endingPhrase', '6')
     assert '또다른묘수가궁금하다면?' in ''.join(tab.evaluate('window.drawn')).replace(' ','')
     tab.select_option('#endingPhrase', 'custom')
