@@ -1,10 +1,10 @@
-import {recallZipFolder,rememberZipFolder,chooseZipFolder,problemFolder,folderLabel,saveFileToFolder,thumbnailFilename} from './zip-folder.js?v=5';
+import {recallZipFolder,rememberZipFolder,chooseZipFolder,problemFolder,savedFolderPath,showSavedStatus,showPlainStatus,saveFileToFolder,thumbnailFilename} from './zip-folder.js?v=6';
 "use strict";
 (() => {
   const el = id => document.getElementById(id);
   const canvas = el("cover"), ctx = canvas.getContext("2d");
   const preset = el("preset"), custom = el("custom");
-  const message = text => { el("status").textContent = text; };
+  const message = text => showPlainStatus(el("status"),text);
   const gold = "#ffdf65", white = "#fffbeb";
   const layouts = {
     long: {
@@ -126,7 +126,7 @@ import {recallZipFolder,rememberZipFolder,chooseZipFolder,problemFolder,folderLa
     busy = true;
     for (const item of [custom, preset, el("reset"), el("jpg"), el("png")]) item.disabled = true;
     message("이미지 저장 중…");
-    let result, saving=false;
+    let result, savedPath, saving=false;
     try {
       let destination;
       if(folderSupported){
@@ -150,7 +150,7 @@ import {recallZipFolder,rememberZipFolder,chooseZipFolder,problemFolder,folderLa
       if(folderSupported){
         saving=true;
         const filename=await saveFileToFolder(destination,link.download,blob);
-        result=folderLabel(zipFolder,data.title,data.vertical)+" 저장 완료 · "+filename;
+        savedPath=savedFolderPath(zipFolder,data.title,data.vertical,filename);
       }else{
         link.href = URL.createObjectURL(blob);
         link.click();
@@ -170,7 +170,8 @@ import {recallZipFolder,rememberZipFolder,chooseZipFolder,problemFolder,folderLa
       busy = false;
       custom.disabled = preset.disabled = el("reset").disabled = false;
       render();
-      if (result) message(result);
+      if (savedPath) showSavedStatus(el("status"),savedPath);
+      else if (result) message(result);
     }
   }
   el("close").onclick = () => window.close();

@@ -142,7 +142,7 @@ def verify_folder(page):
     tab.wait_for_function("document.querySelector('#status').textContent.includes('취소')")
     tab.evaluate("window.pickMode='default'")
     tab.click('#zip')
-    tab.wait_for_function("document.querySelector('#status').textContent.includes('저장 완료')",timeout=180000)
+    tab.wait_for_function("document.querySelector('#status').classList.contains('saved')",timeout=180000)
     result=tab.evaluate('''async()=>{
       const root=await (await navigator.storage.getDirectory()).getDirectoryHandle('11 박보장기 OBS');
       const d=await root.getDirectoryHandle('001');
@@ -153,10 +153,12 @@ def verify_folder(page):
     import io, base64
     with zipfile.ZipFile(io.BytesIO(base64.b64decode(result['bytes']))) as archive:
         assert archive.namelist()==['10초.mp4','힌트1.png','힌트2.png','마무리.png'] and archive.testzip() is None
+    assert tab.inner_text('#status .saved-path') == '\\'.join(['Desktop','11 박보장기 OBS','001','박보장기_제001문_롱폼.zip'])
     # All four individually downloaded materials go to the same problem folder.
-    for i in range(4):
+    for i,filename in enumerate(['10초.mp4','힌트1.png','힌트2.png','마무리.png']):
         tab.locator('.item').nth(i).locator('button').last.click()
-        tab.wait_for_function("document.querySelector('#status').textContent.includes('저장 완료')")
+        tab.wait_for_function("document.querySelector('#status').classList.contains('saved')")
+        assert tab.inner_text('#status .saved-path') == '\\'.join(['Desktop','11 박보장기 OBS','001',filename])
     assert tab.evaluate('''async()=>{
       const root=await (await navigator.storage.getDirectory()).getDirectoryHandle('11 박보장기 OBS');
       const d=await root.getDirectoryHandle('001');
@@ -169,7 +171,7 @@ def verify_folder(page):
     tab.wait_for_selector('#zip')
     tab.select_option('#duration','5')
     tab.click('#zip')
-    tab.wait_for_function("document.querySelector('#status').textContent.includes('저장 완료')",timeout=180000)
+    tab.wait_for_function("document.querySelector('#status').classList.contains('saved')",timeout=180000)
     assert tab.evaluate('window.pickCalls')==0
     assert tab.evaluate('''async()=>{
       const root=await (await navigator.storage.getDirectory()).getDirectoryHandle('11 박보장기 OBS');
@@ -186,7 +188,7 @@ def verify_folder(page):
         cover.wait_for_selector('#cover')
         for ext in ['jpg','png']:
             cover.click('#'+ext)
-            cover.wait_for_function("document.querySelector('#status').textContent.includes('저장 완료')")
+            cover.wait_for_function("document.querySelector('#status').classList.contains('saved')")
         assert cover.evaluate('window.pickCalls')==0
         assert cover.evaluate('''async fmt=>{
           let d=await (await navigator.storage.getDirectory()).getDirectoryHandle('11 박보장기 OBS');
@@ -208,10 +210,11 @@ def verify_folder(page):
     short.wait_for_selector('#zip')
     short.select_option('#duration','5')
     short.click('#zip')
-    short.wait_for_function("document.querySelector('#status').textContent.includes('001 / short 저장 완료')",timeout=180000)
+    short.wait_for_function("document.querySelector('#status').classList.contains('saved')",timeout=180000)
+    assert short.inner_text('#status .saved-path') == '\\'.join(['Desktop','11 박보장기 OBS','001','short','박보장기_제001문_숏폼.zip'])
     for i in [0,1,2,3]:
         short.locator('.item').nth(i).locator('button').last.click()
-        short.wait_for_function("document.querySelector('#status').textContent.includes('저장 완료')",timeout=180000)
+        short.wait_for_function("document.querySelector('#status').classList.contains('saved')",timeout=180000)
     assert short.evaluate('window.pickCalls')==0
     assert short.evaluate('''async()=>{
       const root=await (await navigator.storage.getDirectory()).getDirectoryHandle('11 박보장기 OBS');
@@ -227,7 +230,8 @@ def verify_folder(page):
     # Deleted directory: choose an alternative folder without regenerating video.
     tab.evaluate("async()=>{const r=await navigator.storage.getDirectory();await r.removeEntry('11 박보장기 OBS',{recursive:true});window.pickMode='alternate'}")
     tab.click('#zip')
-    tab.wait_for_function("document.querySelector('#status').textContent.includes('다른 폴더 / 001 저장 완료')",timeout=180000)
+    tab.wait_for_function("document.querySelector('#status').classList.contains('saved')",timeout=180000)
+    assert tab.inner_text('#status .saved-path') == '\\'.join(['다른 폴더','001','박보장기_제001문_롱폼.zip'])
     assert tab.evaluate('window.pickCalls')==1
     tab.close()
     page.evaluate("localStorage.removeItem('test:folder-picker')")

@@ -1,5 +1,5 @@
 import {clock} from './clock.js';
-import {recallZipFolder,rememberZipFolder,chooseZipFolder,problemFolder,folderLabel,saveFileToFolder,mediaFilename} from './zip-folder.js?v=5';
+import {recallZipFolder,rememberZipFolder,chooseZipFolder,problemFolder,savedFolderPath,showSavedStatus,showPlainStatus,saveFileToFolder,mediaFilename} from './zip-folder.js?v=6';
 const $=id=>document.getElementById(id);
 $('close').onclick=()=>window.close();
 async function image(src){
@@ -162,7 +162,7 @@ async function init(){
     }
     raf=requestAnimationFrame(loop);
   };
-  const status=s=>$('status').textContent=s;
+  const status=s=>showPlainStatus($('status'),s);
   async function video(){
     if(cache)return cache;
     const bitmap=await createImageBitmap(base);
@@ -211,7 +211,7 @@ async function init(){
       if(folderSave){
         saving=true;
         const filename=await saveFileToFolder(destination,a.download,bytes);
-        status(folderLabel(zipFolder,title,v)+' 저장 완료 · '+filename);
+        showSavedStatus($('status'),savedFolderPath(zipFolder,title,v,filename));
         return;
       }
       a.href=URL.createObjectURL(new Blob([bytes],{type:all?'application/zip':which?'image/png':'video/mp4'}));

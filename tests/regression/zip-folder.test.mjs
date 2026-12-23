@@ -1,6 +1,7 @@
 import test from 'node:test';
+import {JSDOM} from 'jsdom';
 import assert from 'node:assert/strict';
-import { chooseZipFolder, problemFolder, saveFileToFolder, mediaFilename, thumbnailFilename } from '../../public/zip-folder.js';
+import { chooseZipFolder, problemFolder, saveFileToFolder, mediaFilename, thumbnailFilename, savedFolderPath, showSavedStatus, showPlainStatus } from '../../public/zip-folder.js';
 
 function missing(){return Object.assign(new Error('missing'),{name:'NotFoundError'})}
 function directory({permission='granted',exists=true,files=[]}={}){
@@ -107,4 +108,22 @@ test('롱폼 개별 소재와 ZIP 내부 파일명은 고정, 숏폼은 기존 �
       assert.equal(thumbnailFilename({title,level:'중수',vertical:true},ext),'박보장기_'+title+'_중수_숏폼.'+ext);
     }
   }
+});
+
+test('다운로드 완료 B안은 실제 저장 파일명과 문제별 경로를 표시하고 일반 상태로 복원',()=>{
+  const root={name:'11 박보장기 OBS 녹화'};
+  assert.equal(savedFolderPath(root,'제001문',false,'힌트1.png'),['Desktop',root.name,'001','힌트1.png'].join(String.fromCharCode(92)));
+  assert.equal(savedFolderPath(root,'제10001문',true,'힌트1 (1).png'),['Desktop',root.name,'10001','short','힌트1 (1).png'].join(String.fromCharCode(92)));
+  assert.equal(savedFolderPath({name:'다른 폴더'},'제001문',false,'10초.mp4'),['다른 폴더','001','10초.mp4'].join(String.fromCharCode(92)));
+  const dom=new JSDOM('<p id="status" role="status"></p>');
+  const status=dom.window.document.getElementById('status');
+  const path=savedFolderPath(root,'제001문',false,'힌트1 (1).png');
+  showSavedStatus(status,path);
+  assert.equal(status.classList.contains('saved'),true);
+  assert.equal(status.querySelector('.saved-heading').textContent,'✓ 다운로드 완료');
+  assert.equal(status.querySelector('.saved-path').textContent,path);
+  showPlainStatus(status,'파일 준비 중…');
+  assert.equal(status.classList.contains('saved'),false);
+  assert.equal(status.textContent,'파일 준비 중…');
+  dom.window.close();
 });

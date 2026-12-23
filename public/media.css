@@ -35,3 +35,8 @@ small,#status{color:#6e624f}
 #meta b{color:#cc8b0b}
 @media(max-width:850px){main:not([hidden]){grid-template-columns:1fr}header{flex-wrap:wrap}#meta{order:3;width:100%}body{padding:12px;font-size:14px}nav>*{padding:10px 4px}aside{padding:16px}}
 [hidden]{display:none!important}
+
+#status.saved{display:grid;gap:5px;background:#eaf2eb;border-radius:8px;padding:10px 12px;color:#365447;min-width:0}
+#status .saved-heading{display:flex;align-items:center;gap:6px;color:#15513f;font-size:14px;font-weight:700}
+#status .saved-icon{display:inline-grid;place-items:center;border:1.5px solid currentColor;border-radius:50%;width:17px;height:17px;font-size:12px;line-height:1;flex:none}
+#status .saved-path{font-size:12px;line-height:1.55;overflow-wrap:anywhere;word-break:normal;user-select:text}

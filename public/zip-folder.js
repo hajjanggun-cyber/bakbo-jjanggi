@@ -53,8 +53,28 @@ export async function problemFolder(root,title,vertical=false){
   const problem=await root.getDirectoryHandle(problemFolderName(title),{create:true});
   return vertical?problem.getDirectoryHandle('short',{create:true}):problem;
 }
-export function folderLabel(root,title,vertical){
-  return root.name+' / '+problemFolderName(title)+(vertical?' / short':'');
+export function savedFolderPath(root,title,vertical,filename){
+  // Directory handles expose a name, not an absolute Windows path.
+  // Desktop is the agreed display prefix for the standard OBS folder.
+  const parts=/^11 박보장기 OBS(?: 녹화)?$/.test(root.name)?['Desktop',root.name]:[root.name];
+  parts.push(problemFolderName(title));
+  if(vertical)parts.push('short');
+  parts.push(filename);
+  return parts.join('\\');
+}
+export function showPlainStatus(status,message){
+  status.classList.remove('saved');
+  status.textContent=message;
+}
+export function showSavedStatus(status,path){
+  const doc=status.ownerDocument;
+  const heading=doc.createElement('span'),icon=doc.createElement('span'),detail=doc.createElement('span');
+  heading.className='saved-heading';
+  icon.className='saved-icon';icon.setAttribute('aria-hidden','true');icon.textContent='✓';
+  heading.append(icon,' 다운로드 완료');
+  detail.className='saved-path';detail.textContent=path;
+  status.replaceChildren(heading,detail);
+  status.classList.add('saved');
 }
 export async function saveFileToFolder(folder,filename,bytes){
   // Match ordinary browser downloads: keep existing files, suffix duplicates.
