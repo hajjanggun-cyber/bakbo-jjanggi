@@ -69,3 +69,25 @@ document.getElementById("stage").innerHTML = `<header>
         ><span id="soundLabel">소리 확인</span>
       </button>
       <span id="soundInfo" role="status"></span>`;
+
+// Only the public viewer gets the responsive two-row toolbar. The studio
+// pages still receive the original footer/nav and audio controls.
+if (document.body.hasAttribute("data-viewer")) {
+  const toolbar = document.createElement("div");
+  toolbar.id = "viewerToolbar";
+  const footer = document.querySelector("#stage > footer");
+  const nav = document.querySelector("#stage > nav");
+  footer.id = "viewerControls";
+  footer.before(toolbar);
+  toolbar.append(footer);
+  const voice = document.createElement("div");
+  voice.id = "viewerVoice";
+  const picker = document.getElementById("voicePicker");
+  picker.before(voice);
+  voice.append(picker);
+  const mute = document.createElement("label");
+  mute.id = "muteLabel";
+  mute.innerHTML = '<input type="checkbox" id="muteSound">무음';
+  voice.append(mute);
+  footer.append(nav);
+}

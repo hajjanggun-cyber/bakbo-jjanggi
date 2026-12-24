@@ -183,3 +183,55 @@ test('기물 이동 대조 · 궁성 대각선, 마와 상의 길목, 포다리�
     assert.equal(run(probe),expected,probe);
   }
 });
+
+test('시청자 전용 두 줄 조작부와 실제 선수·승리 궁 이미지',async t=>{
+  for(const [page,suffix] of [['play','#draft=HC03k57p84g'],['index','?p=CH03k57p84g']]){
+    const {w,get,run}=await screen(t,local(t),suffix,page);
+    const images=[...get('condition').querySelectorAll('img')];
+    assert.deepEqual(images.map(img=>img.getAttribute('src')),suffix.includes('HC')?['/assets/han-king.png','/assets/cho-king.png']:['/assets/cho-king.png','/assets/han-king.png']);
+    assert.deepEqual(images.map(img=>img.alt),suffix.includes('HC')?['한','초']:['초','한']);
+    assert.ok(get('viewerToolbar').contains(get('pass')));
+    assert.ok(get('viewerControls').contains(w.document.querySelector('nav')));
+    assert.equal(get('muteSound').type,'checkbox');
+    assert.equal(get('muteSound').checked,false);
+    assert.ok(get('viewerVoice').contains(get('voicePicker')));
+    assert.ok(get('viewerVoice').contains(get('muteSound')));
+    assert.equal(run('W/H'),1274/1409);
+  }
+  const admin=await screen(t,local(t),'','admin');
+  assert.equal(admin.get('muteSound'),null);
+  assert.equal(admin.get('viewerToolbar'),null);
+});
+
+test('무음은 모든 음성·착수·포획을 차단하고 진행 중 소리도 중단',async t=>{
+  const {w,get,run}=await game(t);
+  const plays=[],pauses=[];
+  w.HTMLMediaElement.prototype.play=function(){plays.push(this.src);return Promise.resolve()};
+  w.HTMLMediaElement.prototype.pause=function(){pauses.push(this.src)};
+  await run('sound([stone,capture,voiceTracks().check])');
+  assert.equal(plays.length,1);
+  get('muteSound').click();
+  assert.equal(run('sounds.every(track=>track.muted)'),true);
+  assert.ok(pauses.length>=10);
+  const before=plays.length;
+  for(const voice of ['male','female']){
+    w.document.querySelector('[data-voice="'+voice+'"]').click();
+    await run('sound([stone,capture,...Object.values(voiceTracks())])');
+  }
+  assert.equal(plays.length,before);
+  get('muteSound').click();
+  assert.equal(run('sounds.every(track=>!track.muted&&trackGain(track)===0.05)'),true);
+  await run('sound([capture])');
+  assert.equal(plays.at(-1),run('capture.src'));
+  // In-flight WebAudio decoding must not start after mute, and active nodes stop immediately.
+  run('window.stopped=0;playing=[{stop(){window.stopped++}}]');
+  get('muteSound').click();
+  assert.equal(run('window.stopped'),1);
+  assert.equal(run('playing.length'),0);
+  get('muteSound').click();
+  run('window.started=0; ctx={state:"running",currentTime:0,createBufferSource(){window.started++;return{} }}; buffers.set(stone,new Promise(resolve=>window.resolveAudio=resolve)); window.waiting=sound([stone])');
+  get('muteSound').click();
+  run('window.resolveAudio({duration:1})');
+  await run('window.waiting');
+  assert.equal(run('window.started'),0);
+});

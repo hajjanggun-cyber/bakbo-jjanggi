@@ -38,6 +38,11 @@ function showTitle() {
     (winHan ? "<b>漢</b>" : "<b style='color:#15583e'>楚</b>") +
     " 승리)";
 
+  if (document.body.hasAttribute("data-viewer")) {
+    const king = han => '<img class="viewer-king" src="/assets/' +
+      (han ? 'han' : 'cho') + '-king.png" alt="' + (han ? '한' : '초') + '">';
+    $("condition").innerHTML = '(' + king(firstHan) + ' 선수 / ' + king(winHan) + ' 승리)';
+  }
   $("condition").hidden = free;
   if (!studio && !document.body.hasAttribute("data-play")) {
     document.title = "박보장기 · " + (free ? "자유 놓기" : "제" + activeId + "문");
@@ -377,6 +382,12 @@ function trackGain(track) {
 }
 const buffers = new Map();
 let voice = "male";
+const muteControl = $("muteSound");
+const viewerMuted = () => !!muteControl?.checked;
+if (muteControl) muteControl.onchange = () => {
+  stopSound();
+  for (const track of sounds) track.muted = viewerMuted();
+};
 function voiceTracks() {
   return voice === "male"
     ? { check: callCheckMale, reply: replyMale, mate: clipMale, bikjang: bikjangMale }
@@ -401,6 +412,7 @@ function soundLabel(on) {
   $("soundLabel").textContent = on ? "재생 중…" : "소리 확인";
 }
 function unlock() {
+  if (viewerMuted()) return;
   try {
     const Audio = window.AudioContext || window.webkitAudioContext;
     if (!Audio) return;
@@ -453,6 +465,7 @@ function stopSound() {
 }
 async function sound(tracks, test = false) {
   stopSound();
+  if (viewerMuted()) return;
   unlock();
   const id = serial;
   if (test) soundLabel(true);
@@ -680,7 +693,9 @@ function draw() {
     free && sel === null
       ? "자유 놓기"
       : mate
-        ? mateMessage + " · " + mark + " 승리"
+        ? document.body.hasAttribute("data-viewer")
+          ? '<span class="viewer-mate-message">' + mateMessage + ' · </span><b>' + mark + '</b> 승리'
+          : mateMessage + " · " + mark + " 승리"
         : "<b>" +
           mark +
           "</b> " +

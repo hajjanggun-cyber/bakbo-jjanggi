@@ -10,7 +10,7 @@
 |---|---|---|
 | 사진 인식 | public/scanner.html, scanner.css, scanner.js, recognize.js, patterns.js | 파일 선택·드롭·붙여넣기, 모서리 지정, 재인식, 원본 대조, 불확실한 말 표시, 수정·삭제·되돌리기 |
 | 문제 관리 | public/admin.html, editor.js, studio.css | 로그인, 배치코드 또는 확장 FEN 적용, 읽기 전용 장기판, 한 줄 FEN 전체 복사, 별점, 저장과 공개 전환 |
-| 시청자 | public/play.html, index.html, style.css | 큰 판과 조작부, 선수·승리, 이동 표시, 최초·이전·다음·한 수 쉬기, 남녀 음성. 난이도 미표시 |
+| 시청자 | public/play.html, index.html, style.css, viewer.css | 큰 판과 조작부, 선수·승리, 이동 표시, 최초·이전·다음·한 수 쉬기, 남녀 음성·무음. 난이도 미표시 |
 | 가로 촬영 | public/longform.html, templates/longform/render.py, 001.json | OBS 1920×1080, 중앙 장기판, 왼쪽 제목·문제번호·별점, 오른쪽 실제 궁 이미지와 선수·승리. H로 조작부 숨김. 도입부 편집은 원본의 별점 유지 |
 | 세로 촬영 | public/shortform.html, shortboard.html, templates/shortform/render.py, 002.json | OBS 1080×1920, 45초, 촬영 영역 중앙 정렬. 문제 출제와 자유 풀이 구분. 편집 설정 JSON과 OBS HTML 보존 |
 | 저장·조회 | worker.mjs, verify.mjs, managed/wrangler.jsonc | 관리자 bakbo-manager와 D1. 인증·수정·목록·공개 조회 분리 |
@@ -27,6 +27,7 @@
 - 제미나이 분석 결과를 보고 사용자가 매니저에서 입문·초보·중수·고수·초고수를 별 1~5개로 선택한다. 미설정은 null이다. 저장본과 임시 배치 모두 촬영 화면에 읽기 전용으로 전달한다. 임의 기본값, 예전 브라우저 별점, stars 쿼리로 대체하지 않는다. 미설정 시 매니저 설정을 안내한다.
 - 숏폼 기본 전환은 0·25·30·35초다. 문제별 시각을 우선한다. 도전·힌트 1·힌트 2 배지는 #1F4037로 유지한다. ‘어떤 수로 외통을 낼까요?’ → 승리 진영의 몇 번째 착수인지 → 선수 진영의 실제 첫 기물 이미지 → ‘정답과 해설은 본편에서’와 ‘박보장기 놀이터’ 두 줄로 끝낸다. 마지막에는 배지와 테두리가 없다. 녹화 시 내보낸 JSON을 해당 촬영본과 짝지어 사용한다.
 - 청자색 배경과 장기판 원본, 한·초의 서로 다른 기물 모양, 기물 그림자 없는 상태를 보존한다. public/assets/p.png, title-piece.png, han-king.png, cho-king.png와 편집용 pieces를 대조한다. 시청자·롱폼·숏폼 풀이의 음성 및 효과음 gain 0.05는 의도한 값이다.
+- 시청자 놓아보기 제목의 선수·승리는 기존 실제 한/초 궁 이미지로 표시한다. PC 두 줄(차례·쉬기·남녀 음성·무음·수순 / 최초·이전·다음), 모바일 두 줄(차례·수순·남녀 음성·무음 / 최초·이전·다음·쉬기)을 고정하고 좁은 화면에서 버튼 크기·간격을 조절한다. 무음은 선택 즉시 진행 중 음성과 모든 효과음을 중단하며 해제 시 기존 gain 및 선택 음성으로 복원한다. 촬영 화면과 장기 규칙·장기판 비율은 유지한다. 시각 회귀 검사는 python tests/browser/viewer.py를 사용한다.
 
 ## 데이터 계약
 
