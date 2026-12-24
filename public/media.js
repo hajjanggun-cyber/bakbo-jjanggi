@@ -111,9 +111,33 @@ async function init(){
     ctx.beginPath();ctx.roundRect(x-w/2,y-h/2,w,h,r);ctx.fillStyle='#1f4037';ctx.fill();
     if(!v){ctx.lineWidth=2;ctx.strokeStyle='#decf96';ctx.stroke();}
   }
+  // Longform 10-second countdown only. Rasterize once so preview and MP4 share the same notice.
+  let noticeFont;
+  if(!v){
+    try{
+      const face=await new FontFace('CountdownNotice','url(https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/packages/pretendard/dist/web/static/woff2/Pretendard-Bold.woff2)',{weight:'700'}).load();
+      document.fonts.add(face);noticeFont='CountdownNotice';
+    }catch{noticeFont='Bakbo';}
+  }
+  function countdownNotice(c){
+    c.save();c.translate(1672,540);
+    c.beginPath();c.roundRect(-200,-110,400,220,16);
+    c.fillStyle='#143d34';c.fill();c.strokeStyle='#e9cc82';c.lineWidth=2.5;c.stroke();
+    c.beginPath();c.roundRect(-193,-103,386,206,11);
+    c.strokeStyle='#bda46b';c.lineWidth=.9;c.stroke();
+    c.textAlign='center';c.textBaseline='middle';
+    c.font='700 35px '+noticeFont+', sans-serif';c.fillStyle='#ffe397';
+    c.fillText('📌 고정댓글창 링크',0,-52,360);
+    c.beginPath();c.moveTo(-165,-31);c.lineTo(165,-31);c.lineWidth=1;c.stroke();
+    c.font='700 30px '+noticeFont+', sans-serif';
+    const a='미리 놓아보기',b='로',aw=c.measureText(a).width,bw=c.measureText(b).width;
+    c.fillText(a,-bw/2,19);c.fillStyle='#fffdf3';c.fillText(b,aw/2,19);
+    c.font='700 28px '+noticeFont+', sans-serif';c.fillText('문제를 풀어보세요!',0,64,360);
+    c.restore();
+  }
   function render(i,frame=0){
     ctx.drawImage(base,0,0);
-    if(!i)return clock(ctx,v,frame,total());
+    if(!i){if(!v&&total()===300)countdownNotice(ctx);return clock(ctx,v,frame,total());}
     if(i===4)return explanation();
     const x=v?540:247;
     if(i===3){
@@ -188,7 +212,12 @@ async function init(){
   const status=s=>showPlainStatus($('status'),s);
   async function video(){
     if(cache)return cache;
-    const bitmap=await createImageBitmap(base);
+    let source=base;
+    if(!v&&total()===300){
+      source=document.createElement('canvas');source.width=W;source.height=H;
+      const c=source.getContext('2d');c.drawImage(base,0,0);countdownNotice(c);
+    }
+    const bitmap=await createImageBitmap(source);
     const worker=new Worker('/encode.js');
     try{
       cache=await new Promise((resolve,reject)=>{
