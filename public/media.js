@@ -127,12 +127,12 @@ async function init(){
     c.strokeStyle='#bda46b';c.lineWidth=.9;c.stroke();
     c.textAlign='center';c.textBaseline='middle';
     c.font='700 40px '+noticeFont+', sans-serif';c.fillStyle='#ffe397';
-    c.textAlign='left';c.fillText('📌',-177,-71);
-    c.textAlign='center';c.fillText('고정댓글창 링크',14,-71);
-    c.beginPath();c.moveTo(-165,-36);c.lineTo(165,-36);c.lineWidth=1;c.stroke();
+    c.textAlign='left';c.fillText('📌',-177,-59);
+    c.textAlign='center';c.fillText('고정댓글창 링크',14,-59);
+    c.beginPath();c.moveTo(-165,-24);c.lineTo(165,-24);c.lineWidth=1;c.stroke();
     c.font='700 35px '+noticeFont+', sans-serif';
     const a='미리 놓아보기',b='로',aw=c.measureText(a).width,bw=c.measureText(b).width;
-    c.fillText(a,-bw/2,19);c.fillStyle='#fffdf3';c.fillText(b,aw/2,19);
+    c.fillText(a,-bw/2,17);c.fillStyle='#fffdf3';c.fillText(b,aw/2,17);
     c.font='700 33px '+noticeFont+', sans-serif';c.fillText('문제를 풀어보세요!',0,64);
     c.restore();
   }
