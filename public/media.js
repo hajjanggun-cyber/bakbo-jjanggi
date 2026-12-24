@@ -126,13 +126,14 @@ async function init(){
     c.beginPath();c.roundRect(-193,-103,386,206,11);
     c.strokeStyle='#bda46b';c.lineWidth=.9;c.stroke();
     c.textAlign='center';c.textBaseline='middle';
-    c.font='700 35px '+noticeFont+', sans-serif';c.fillStyle='#ffe397';
-    c.fillText('📌 고정댓글창 링크',0,-52,360);
-    c.beginPath();c.moveTo(-165,-31);c.lineTo(165,-31);c.lineWidth=1;c.stroke();
-    c.font='700 30px '+noticeFont+', sans-serif';
+    c.font='700 40px '+noticeFont+', sans-serif';c.fillStyle='#ffe397';
+    c.textAlign='left';c.fillText('📌',-177,-71);
+    c.textAlign='center';c.fillText('고정댓글창 링크',14,-71);
+    c.beginPath();c.moveTo(-165,-36);c.lineTo(165,-36);c.lineWidth=1;c.stroke();
+    c.font='700 35px '+noticeFont+', sans-serif';
     const a='미리 놓아보기',b='로',aw=c.measureText(a).width,bw=c.measureText(b).width;
     c.fillText(a,-bw/2,19);c.fillStyle='#fffdf3';c.fillText(b,aw/2,19);
-    c.font='700 28px '+noticeFont+', sans-serif';c.fillText('문제를 풀어보세요!',0,64,360);
+    c.font='700 33px '+noticeFont+', sans-serif';c.fillText('문제를 풀어보세요!',0,64);
     c.restore();
   }
   function render(i,frame=0){
