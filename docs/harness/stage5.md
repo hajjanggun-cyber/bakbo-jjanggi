@@ -10,6 +10,8 @@
 
 ## 검사 결과
 
+> 아래는 5단계 당시 기록이다. 이후 T01은 [873f426](https://github.com/hajjanggun-cyber/bakbo-jjanggi/commit/873f426)에서 해결했다. [현재 검증 상태](../project-status.md)를 확인한다.
+
 - 수정 전 보완한 풀이 검사 16개 중 7개 실패. 수정 후 추가 검사 포함 node --test tests/regression/play.test.mjs 20개 모두 통과. 빅장·장군·외통 음성 호출, 복기와 분기, 궁성 대각선, 마·상 길목, 포다리와 포획 포함.
 - npm test 통과. node --test tests/regression/*.test.mjs 50개 중 49개 통과. T01 한 건은 6단계 대상이다. 롱폼 압축본의 README.txt, render.py, 001.json 차이와 기물 PNG 3개 누락을 확인했다.
 - 로컬 Chromium 158에서 play, longform, shortform 풀이 각 4건 통과. 적용·미적용에 따른 이동 점 표시와 착수, 쉬기, 복기, 선수 유발 금지, 즉시 외통 승리 표시를 확인했다. 숏폼은 실제 풀이 버튼을 통해 내부 판을 열었다.

@@ -1,33 +1,27 @@
-# 박보장기
+# 박보장기 놀이터
 
-운영 소스는 main에서 관리합니다. 기존 댓글 주소를 보존하기 위해 두 Cloudflare Worker가 같은 코드를 배포합니다. 두 서비스가 모두 main을 사용하므로 한 번만 수정하고 푸시합니다.
+사진에서 장기 배치를 읽고 문제를 관리하며 시청자 풀이와 영상 제작을 지원합니다.
 
-| 서비스 | 루트 폴더 | 용도 |
-| --- | --- | --- |
-| bakbo-jjanggi | 저장소 루트 | 기존 댓글 주소, 공개 문제 조회, 관리 화면으로 이동 |
-| bakbo-manager | managed | /admin, /play?id=003 등 기존 링크, D1 저장 및 공개 문제 조회 |
+## 문제 한 편을 만드는 순서
 
-## 문제 운영
+1. [스캐너](https://bakbo-manager.hajjanggun.workers.dev/scanner)에서 사진을 불러와 원본과 대조합니다. 기물·선수·승리·빅장을 확인하고 **선택 완료** 후 배치코드 또는 설정을 포함한 FEN을 복사합니다.
+2. [매니저](https://bakbo-manager.hajjanggun.workers.dev/admin)에서 새 문제를 열어 적용합니다. 분석 결과를 보고 난이도와 힌트를 입력합니다. 저장 전에 새 번호와 공개 여부를 확인합니다.
+3. 촬영·썸네일·MP4/PNG 창은 매니저에서 엽니다. 기존 창은 이전 입력을 담고 있을 수 있으므로 변경 후 다시 엽니다.
+4. 공개 저장을 마친 뒤 고정댓글 주소를 복사합니다. [제001문 형식 예시](https://bakbo-manager.hajjanggun.workers.dev/play?id=001)는 번호에 해당하는 공개 데이터가 있어야 열립니다. 촬영 주소와 임시 배치는 공유하지 않습니다.
 
-- 001과 002는 public/puzzles.js에 있는 고정 예시입니다. 기본은 001입니다. #free는 자유 놓기입니다.
-- 003부터는 관리자 화면에서 등록합니다. 기존 D1의 bakbo_positions를 그대로 씁니다. 새 테이블이나 번호 재설정은 필요 없습니다. 등록, 수정, 공개 상태 변경에는 관리자의 인증이 필요합니다.
-- /play?id=번호와 /?id=번호가 같은 공개 문제를 읽습니다. 비공개 또는 없는 번호는 /play에서 안내하고, 루트에서는 안내와 함께 기본 문제를 표시합니다.
-- 장군 상태에서 쉬기는 금지됩니다. 자유 놓기에서는 쉬기를 숨깁니다. 복기 중 다른 수를 두거나 쉬면 이후 기록을 바꿉니다. 빅장과 반복 무승부는 별도 판정하지 않습니다.
+[문제 관리와 복구](managed/README.md) · [개발 지침](AGENTS.md) · [최신 검증 상태](docs/project-status.md) · [화면별 명세 및 검사](docs/README.md)
 
-## 공통 파일
+## 로컬 확인
 
-- public/game.js는 기물 이동, 장군과 외통, 복기, 장기판 그리기와 소리를 처리합니다. public/controls.js는 공통 화면과 음성 파일 목록입니다.
-- public/assets의 check, reply, mate WAV 파일은 장군, 멍군, 외통에 사용합니다. 남성 음성에는 -male이 붙습니다. 같은 이름으로 한 번 교체합니다.
-- public/position.js는 배치 검사와 인코딩을 담당합니다. public/editor.js는 관리자 전용입니다. public에는 비밀번호나 비공개 문제를 넣지 않습니다.
-- Node 24에서 npm install 후 npm test를 실행합니다. 테스트는 메모리 SQLite를 사용합니다. 운영 D1에 테스트 데이터를 쓰지 않습니다.
-- 두 배포 설정은 저장소 루트에서 npx wrangler deploy --dry-run 과 npx wrangler deploy --dry-run --config managed/wrangler.jsonc 로 검사합니다.
+Node.js 24와 jsdom 26.1.0을 사용합니다. 새 사본에서 의존성이 없으면 저장소 루트에서 `npm install --no-package-lock`을 실행합니다.
 
-## 배포와 복구
+```sh
+npm test
+node --test tests/regression/*.test.mjs
+```
 
-두 빌드의 배포 명령은 각 루트에서 npx wrangler deploy 입니다. 기존 DB 바인딩 DB를 유지합니다. ADMIN_KEY는 bakbo-manager의 Secret에만 둡니다. 자세한 절차는 managed/README.md에 있습니다.
-배포 실패 시 각 Worker의 직전 정상 배포로 되돌립니다. 통합 직전 코드 기준은 backup/main-c0cdfbb 및 backup/admin-4ae2563 입니다. Git 백업에는 D1 데이터가 포함되지 않습니다. D1 복구는 별도의 데이터 백업으로 관리합니다.
+기본 검사는 메모리 SQLite와 모의 화면을 사용합니다. 브라우저 검사와 영상 출력 검증은 [검사 안내](docs/README.md)를 따릅니다. 운영 DB에 테스트 문제를 저장하지 않습니다.
 
-| 진영 | 궁 | 차 | 마 | 상 | 사 | 포 | 병·졸 |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| 한 | g | r | h | E | A | C | p |
-| 초 | k | R | m | e | a | c | s |
+## 운영 구조
+
+[두 Worker](docs/architecture.md)는 같은 main과 D1을 사용합니다. 공개 Worker는 기존 주소를 유지하고 매니저 Worker가 인증과 저장을 담당합니다. Git 백업에는 D1 데이터가 포함되지 않습니다. 배포 전에 [운영 절차](managed/README.md)를 확인합니다.

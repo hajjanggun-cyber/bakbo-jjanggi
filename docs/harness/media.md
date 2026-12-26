@@ -20,9 +20,11 @@
 
 ## 로컬 검사
 
+롱폼 10초 전용 안내판과 글꼴은 [별도 확인 절차](../screens/media.md)를 따른다. 아래 자동 검사는 5초 출력을 사용한다.
+
 1. Node 24에서 npm test와 node --test tests/regression/*.test.mjs 실행. hints.test.mjs는 메모리 SQLite와 모의 브라우저로 저장·복원·변경·초기화와 공개 API 제외를 검사한다.
 2. Python Playwright, Chromium, ffprobe가 있는 환경에서 python tests/browser/media.py 실행. 별도 Chromium 경로는 CHROMIUM 환경변수로 지정한다. 로컬 전용 서버 및 모의 API를 사용한다. 두 형식의 재생·5초 MP4·PNG·ZIP 일치와 촬영 연동을 검사한다.
-3. 제001문 예시의 5수와 차는 테스트 입력이다. 실제 해답으로 간주하지 않는다. 기존 롱폼 편집 패키지 검사 T01은 별도 6단계 대상이다.
+3. 제001문 예시의 5수와 차는 테스트 입력이다. 실제 해답으로 간주하지 않는다. 기존 롱폼 편집 패키지 T01은 6단계에서 해결했다. [현재 검증 상태](../project-status.md)를 참고한다.
 
 ## 숏폼 SNS 공통 배치
 - 1080×1920에서 public/short-layout.js의 [70,348,790,874]를 출제·풀이·OBS HTML·설정 JSON·썸네일·편집 PNG/MP4와 ZIP에 동일 적용한다. 오른쪽 220px을 비우며 안내선이나 SNS 버튼은 출력하지 않는다.
