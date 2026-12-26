@@ -24,7 +24,7 @@ output{color:#ffe58e;font-size:24px;font-weight:700;font-variant-numeric:tabular
 }
 @media(max-width:730px){main{flex-direction:column;gap:0;padding:0}canvas{width:min(100vw,36vh)}aside{width:min(100%,460px);padding:14px}h1{font-size:20px}}
 #screen{position:relative;grid-column:2}
-#live{position:absolute;left:1.48148148%;top:16.09375%;width:97.037037%;height:60.36458333%;border:0}
+#live{position:absolute;left:var(--bx);top:var(--by);width:var(--bw);height:var(--bh);border:0}
 aside{font-family:"Noto Sans CJK KR","Malgun Gothic",sans-serif;letter-spacing:-.4px}
 .modes{border-bottom:1px solid #456058;margin:16px 0}
 .modes button{flex:1;background:none;border:0;border-radius:0;color:#acc2bc}
@@ -95,6 +95,7 @@ summary span{float:right}
 </div>
 </aside></main>
 <script id="initial" type="application/json">{"num":"002","code":"HH03k04c09p10p11p12c67g76C85C","moves":7,"unit":"p","rating":null,"t1":25,"t2":30,"t3":35}</script>
+<script id="layoutScript" src="short-layout.js?v=sns1"></script>
 <script>
 const glyphs = {
   g: "漢",
@@ -313,7 +314,11 @@ const units={p:'병',C:'포',r:'차',h:'마',E:'상',A:'사',g:'궁',s:'졸',c:'
 const initial=JSON.parse($('initial').textContent);
 const hosted=location.protocol.startsWith('http')&&!initial.obs&&!document.getElementById('art');
 const keys=['num','code','moves','unit','rating','t1','t2','t3'];
-const boardCrop=[16,309,1048,1159];
+const layout=globalThis.BakboShort, boardCrop=layout.board;
+['--bx','--by','--bw','--bh'].forEach((key,i)=>{
+ const extent=i%2?screenCanvas.height:screenCanvas.width;
+ $('screen').style.setProperty(key,100*boardCrop[i]/extent+'%');
+});
 let config,position,lastCode='',elapsed=0,origin=0,running=false,handle,lastStage=-1;
 function text(x,y,size,value,fill=cream,serif=false){
  ctx.fillStyle=fill;ctx.font='bold '+size+'px '+(serif?'"Noto Serif CJK KR",Batang,serif':'"Noto Sans CJK KR","Malgun Gothic",sans-serif');
@@ -330,7 +335,7 @@ function headerKing(isHan,x){
 function caption(parts,y,size){
  ctx.font='bold '+size+'px "Noto Sans CJK KR","Malgun Gothic",sans-serif';
  const widths=parts.map(p=>p[2]?104:ctx.measureText(p[0]).width);
- let x=(1080-widths.reduce((a,b)=>a+b,0))/2;
+ let x=(2*layout.center-widths.reduce((a,b)=>a+b,0))/2;
  parts.forEach(([v,c,badge],i)=>{const center=x+widths[i]/2;if(badge)drawPiece(ctx,v,center,y,94);else text(center,y,size,v,c);x+=widths[i]})
 }
 function stageAt(s,c){return s<c.t1?0:s<c.t2?1:s<c.t3?2:3}
@@ -338,32 +343,32 @@ function render(stage,turn=''){
  const c=config, a=position;
  ctx.save();ctx.fillStyle='#829E96';ctx.fillRect(0,0,1080,1920);
  ctx.shadowColor='#132e2877';ctx.shadowBlur=7;ctx.shadowOffsetY=5;ctx.lineJoin='round';
- ctx.drawImage(board,...boardCrop);
+ ctx.imageSmoothingQuality='high';ctx.drawImage(board,...boardCrop);
  let num=c.num?'제'+c.num+'문':'',shift=(c.num.length-3)*13;
- ctx.save();ctx.shadowColor='transparent';ctx.drawImage($('titlePiece'),285-shift,84,92,92);ctx.restore();
- text(496-shift,130,57,'박보장기');text(711+shift,131,46,num,gold);
+ ctx.save();ctx.shadowColor='transparent';ctx.drawImage($('titlePiece'),201-shift,89,88,88);ctx.restore();
+ text(415-shift,132,57,'박보장기');text(635+shift,132,46,num,gold);
  if(!validRating(c.rating))text(258,236,35,'매니저에서 난이도 설정',gold);
- else for(let i=0;i<5;i++)polygon(121+i*67,236,29,10,i<c.rating?'#ffda62':'#526f67',i<c.rating?'#ffda62':'#f3f6ed',4);
- headerKing(a.h,590);text(690,236,48,'선수');text(765,236,47,'/');headerKing(a.w,833);text(933,236,48,'승리');
+ else for(let i=0;i<5;i++)polygon(103+i*55,236,24,10,i<c.rating?'#ffda62':'#526f67',i<c.rating?'#ffda62':'#f3f6ed',4);
+ headerKing(a.h,470);text(568,236,46,'선수');text(631,236,45,'/');headerKing(a.w,710);text(805,236,46,'승리');
  ctx.shadowColor='transparent';
  if(solving){
-  ctx.beginPath();ctx.roundRect(65,1494,950,192,22);
+  ctx.beginPath();ctx.roundRect(70,1238,790,181,22);
   ctx.fillStyle='#1f4037';ctx.fill();ctx.strokeStyle='#e8d596';ctx.lineWidth=2;ctx.stroke();
-  text(540,1544,42,'문제 풀이',gold);
-  text(540,1623,56,turn||'첫 수를 놓아 보세요');
+  text(layout.center,1280,42,'문제 풀이',gold);
+  text(layout.center,1365,50,turn||'첫 수를 놓아 보세요');
  }else{
   if(stage<3){
-   ctx.beginPath();ctx.roundRect(424,1512,232,84,32);
+   ctx.beginPath();ctx.roundRect(layout.center-100,layout.badge-35,200,70,32);
    ctx.fillStyle='#1f4037';ctx.fill();ctx.strokeStyle='#decf96';ctx.lineWidth=2;ctx.stroke();
-   text(540,1550,48,['도전','힌트 1','힌트 2'][stage],gold);
+   text(layout.center,layout.badge,44,['도전','힌트 1','힌트 2'][stage],gold);
   }
   ctx.shadowColor='rgba(16,44,34,.65)';ctx.shadowBlur=6;ctx.shadowOffsetY=4;
-  if(stage===0)caption([['어떤 수로 '],['외통',gold],['을 낼까요?']],1652,58);
-  else if(stage===1)caption([[(a.w?'한':'초')+'의 '],[c.moves+'번째 수',gold],['에 외통']],1656,62);
-  else if(stage===2)caption([['첫 기물은 '],[c.unit,null,true],[units[c.unit],gold],['입니다']],1656,62);
+  if(stage===0)caption([['어떤 수로 '],['외통',gold],['을 낼까요?']],layout.caption,55);
+  else if(stage===1)caption([[(a.w?'한':'초')+'의 '],[c.moves+'번째 수',gold],['에 외통']],layout.caption,56);
+  else if(stage===2)caption([['첫 기물은 '],[c.unit,null,true],[units[c.unit],gold],['입니다']],layout.caption,56);
   else{
-   text(540,1548,54,'정답과 해설은 본편에서');
-   text(540,1640,68,'박보장기 놀이터',gold);
+   text(layout.center,1285,54,'정답과 해설은 본편에서');
+   text(layout.center,layout.channel,59,'박보장기 놀이터',gold);
   }
  }
  ctx.restore()
@@ -606,6 +611,9 @@ $('json').onclick=()=>{
 $('export').onclick=()=>{
  if(!refresh())return;
  const copy=document.documentElement.cloneNode(true);
+ const script=copy.querySelector('#layoutScript');
+ script.removeAttribute('src');
+ script.textContent='globalThis.BakboShort='+JSON.stringify(layout)+';';
  copy.querySelector('#initial').textContent=JSON.stringify({...config,obs:true});
  if(!copy.querySelector('#art')){
  const temp=document.createElement('canvas');temp.width=source.naturalWidth;temp.height=source.naturalHeight;

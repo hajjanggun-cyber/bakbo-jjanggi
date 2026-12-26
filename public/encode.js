@@ -2,7 +2,7 @@ importScripts('/vendor/h264.js');
 onmessage=async ({data:{base,vertical,total}})=>{
   let encoder;
   try{
-    const {clock}=await import('./clock.js');
+    const {clock}=await import('./clock.js?v=sns1');
     const font=await new FontFace('Bakbo','url(/assets/cover.woff)',{weight:'700'}).load();
     self.fonts.add(font);
     const {width,height}=base;

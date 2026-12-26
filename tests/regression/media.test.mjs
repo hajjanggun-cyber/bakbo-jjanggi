@@ -69,6 +69,7 @@ test('롱폼 해설 B안·마무리 C안 위치·개별 다운로드·ZIP 순서
           '카운트다운','힌트 1','힌트 2',...(vertical?[]:['해설']),'마무리 화면']);
         assert.equal(get('preview').width,vertical?1080:1920);
         assert.equal(get('preview').height,vertical?1920:1080);
+        if(vertical)assert.ok(calls.some(c=>c[0]==="image"&&c.slice(2).join(",")==="70,348,790,874"));
         if(!vertical){
           assert.ok(calls.some(c=>c[0]==='image'&&c.slice(2).join(',')==='496,27,928,1026'));
           calls.length=0;rows[3].firstElementChild.click();
@@ -85,8 +86,8 @@ test('롱폼 해설 B안·마무리 C안 위치·개별 다운로드·ZIP 순서
         get('endingReset').click();
         if(vertical){
           assert.ok(!calls.some(c=>c[0]==='roundRect'));
-          assert.ok(calls.some(c=>c[0]==='text'&&c[1]==='더 많은 박보 문제는?'&&c[3]===1548));
-          assert.ok(calls.some(c=>c[0]==='text'&&c[1]==='박보장기 놀이터'&&c[3]===1659));
+          assert.ok(calls.some(c=>c[0]==='text'&&c[1]==='더 많은 박보 문제는?'&&c[3]===1285));
+          assert.ok(calls.some(c=>c[0]==='text'&&c[1]==='박보장기 놀이터'&&c[3]===1378));
         }else{
           assert.ok(calls.some(c=>c[0]==='roundRect'&&c[1]===19&&c[2]===798&&c[3]===456&&c[4]===222&&c[5]===20));
           assert.ok(calls.some(c=>c[0]==='fill'&&c[1]==='#496e64'));

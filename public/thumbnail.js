@@ -1,3 +1,4 @@
+import './short-layout.js?v=sns1';
 import {recallZipFolder,rememberZipFolder,chooseZipFolder,problemFolder,savedFolderPath,showSavedStatus,showPlainStatus,saveFileToFolder,thumbnailFilename} from './zip-folder.js?v=6';
 "use strict";
 (() => {
@@ -13,9 +14,9 @@ import {recallZipFolder,rememberZipFolder,chooseZipFolder,problemFolder,savedFol
       rating: [766, 613, 60, 52], headline: [952, 367, 523, 295, 124],
     },
     short: {
-      width: 1080, height: 1920, board: [70, 535, 835],
-      number: [510, 158, 63, 242], side: [737, 158, 93],
-      rating: [568, 264, 58, 56], headline: [488, 417, 860, 186, 110],
+      width: 1080, height: 1920, board: globalThis.BakboShort.board,
+      number: [398, 86, 55, 245], side: [584, 86, 76],
+      rating: [292, 163, 48, 42], headline: [globalThis.BakboShort.center, 262, 775, 123, 84],
     },
   };
   const cuts = ["당신의", "첫 수,", "외통이", "숨겨진", "이 수가", "어떤 말을", "외통까지"];
@@ -101,14 +102,14 @@ import {recallZipFolder,rememberZipFolder,chooseZipFolder,problemFolder,savedFol
       tint.addColorStop(1, "#012e28aa");
       ctx.fillStyle = tint;
       ctx.fillRect(0, 0, width, height);
-      label("박보장기 놀이터", 488, 1540, 55, 810, "#ffedac");
+      label("박보장기 놀이터", globalThis.BakboShort.center, 1326, 59, 790, "#ffedac");
     } else {
       ctx.fillStyle = "#01272280";
       ctx.fillRect(0, 0, width, height);
       ctx.fillStyle = "#ebd898";
       ctx.fillRect(710, 170, 484, 2);
     }
-    ctx.drawImage(board, x, y, w, Math.round(w * board.height / board.width));
+    ctx.drawImage(board, x, y, w, layout.board[3] ?? Math.round(w * board.height / board.width));
     label(data.title, ...layout.number, gold);
     side(...layout.side);
     stars(...layout.rating);

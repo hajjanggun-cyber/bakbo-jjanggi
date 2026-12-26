@@ -1,8 +1,9 @@
+import './short-layout.js?v=sns1';
 // Same timer for the live player and the exported frames.
 export function clock(ctx,vertical,frame,total){
   ctx.save();
-  ctx.translate(vertical?540:240,vertical?1628:540);
-  if(vertical)ctx.scale(.82,.82);
+  ctx.translate(vertical?BakboShort.center:240,vertical?BakboShort.clock:540);
+  if(vertical)ctx.scale(.55,.55);
   const circle=(r,color,width,end=1.5*Math.PI)=>{
     ctx.beginPath();ctx.arc(0,0,r,-Math.PI/2,end);
     if(width){ctx.strokeStyle=color;ctx.lineWidth=width;ctx.stroke()}

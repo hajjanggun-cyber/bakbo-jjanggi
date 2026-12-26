@@ -1,4 +1,6 @@
-import {clock} from './clock.js';
+import './short-layout.js?v=sns1';
+import {clock} from './clock.js?v=sns1';
+const short=globalThis.BakboShort;
 import {recallZipFolder,rememberZipFolder,chooseZipFolder,problemFolder,savedFolderPath,showSavedStatus,showPlainStatus,saveFileToFolder,mediaFilename} from './zip-folder.js?v=7';
 const $=id=>document.getElementById(id);
 $('close').onclick=()=>window.close();
@@ -27,22 +29,23 @@ async function init(){
   }
   bg.fillStyle='#829e96';bg.fillRect(0,0,W,H);
   bg.save();bg.shadowColor='#132e2877';bg.shadowBlur=9;bg.shadowOffsetY=6;
-  bg.drawImage(board,...(v?[16,309,1048,1159]:[496,27,928,1026]));bg.restore();
-  const y=v?130:89;
-  bg.drawImage(seal,...(v?[285,84,92,92]:[48,50,78,78]));
-  text(bg,'박보장기',v?496:224,y,v?57:45,milk,v?224:170);
-  text(bg,title,v?720:399,y,v?46:41,gold,v?205:153);
+  if(v)bg.imageSmoothingQuality="high";
+  bg.drawImage(board,...(v?short.board:[496,27,928,1026]));bg.restore();
+  const y=v?132:89;
+  bg.drawImage(seal,...(v?[201,89,88,88]:[48,50,78,78]));
+  text(bg,'박보장기',v?415:224,y,v?57:45,milk,v?224:170);
+  text(bg,title,v?635:399,y,v?46:41,gold,v?205:153);
   const line=v?236:89;
-  bg.drawImage(first,v?550:1462,line-39,78,78);
-  text(bg,'선수',v?690:1596,line,v?48:45);
-  text(bg,'/',v?765:1663,line,45);
-  bg.drawImage(win,v?794:1690,line-39,78,78);
-  text(bg,'승리',v?933:1826,line,v?48:45);
+  bg.drawImage(first,v?431:1462,line-39,78,78);
+  text(bg,'선수',v?568:1596,line,v?48:45);
+  text(bg,'/',v?631:1663,line,45);
+  bg.drawImage(win,v?671:1690,line-39,78,78);
+  text(bg,'승리',v?805:1826,line,v?48:45);
   for(let i=0;i<5;i++){
     bg.beginPath();
     for(let j=0;j<10;j++){
-      const a=j*Math.PI/5-Math.PI/2,r=j%2?14:29;
-      bg.lineTo((v?121:78)+i*67+r*Math.cos(a),(v?236:181)+r*Math.sin(a));
+      const a=j*Math.PI/5-Math.PI/2,r=v?(j%2?12:24):(j%2?14:29);
+      bg.lineTo((v?103+i*55:78+i*67)+r*Math.cos(a),(v?236:181)+r*Math.sin(a));
     }
     bg.closePath();bg.lineJoin='round';bg.lineWidth=4;
     bg.strokeStyle=i<rating?'#ffda62':milk;bg.fillStyle=i<rating?'#ffda62':'#526f67';bg.fill();bg.stroke();
@@ -71,11 +74,11 @@ async function init(){
   phrase.onchange=updateEnding;custom.oninput=updateEnding;
   $('endingReset').onclick=()=>{phrase.value='0';custom.value='';updateEnding();};
   function endingText(x,offset=0){
-    const value=endingPhrase(), width=v?890:425, size=v?54:39;
+    const value=endingPhrase(), width=v?780:425, size=v?46:39;
     ctx.save();ctx.font='700 '+size+'px Bakbo';
     const measured=ctx.measureText(value).width;
     if(measured<=width){
-      ctx.restore();text(ctx,value,x,v?1548:469+offset,size,milk,width);return;
+      ctx.restore();text(ctx,value,x,v?1285:469+offset,size,milk,width);return;
     }
     // Split close to the middle, preferring a nearby space. Fit both lines
     // without changing the board, separator or channel name.
@@ -89,7 +92,7 @@ async function init(){
     const longest=Math.max(...lines.map(s=>ctx.measureText(s).width));
     const fitted=Math.min(size,Math.floor(size*width/Math.max(1,longest)));
     ctx.restore();
-    const center=v?1543:469+offset,step=Math.min(v?58:43,fitted+5);
+    const center=v?1279:469+offset,step=Math.min(v?45:43,fitted+5);
     lines.forEach((s,i)=>text(ctx,s,x,center+(i-.5)*step,fitted,milk,width));
   }
   const enabled=[true,!!moves,!!piece,true,true];
@@ -140,7 +143,7 @@ async function init(){
     ctx.drawImage(base,0,0);
     if(!i){if(!v&&total()===300)countdownNotice(ctx);return clock(ctx,v,frame,total());}
     if(i===4)return explanation();
-    const x=v?540:247;
+    const x=v?short.center:247;
     if(i===3){
       // C안: 롱폼만 청록색 패널을 추가하고 외곽선 밑변을 맨 아래 줄 초 궁의 팔각형 밑변(1022px)에 정렬한다.
       // game.js paint(): y=97+9*135, radius=109*.54, octagon bottom=radius*cos(π/8).
@@ -151,29 +154,29 @@ async function init(){
       }
       endingText(x,offset);
       ctx.save();ctx.strokeStyle=gold;ctx.lineWidth=v?3:2;
-      ctx.beginPath();ctx.moveTo(x-(v?300:168),v?1600:523+offset);ctx.lineTo(x+(v?300:168),v?1600:523+offset);ctx.stroke();ctx.restore();
-      text(ctx,'박보장기 놀이터',x,v?1659:582+offset,v?68:57,gold,v?900:432);
+      ctx.beginPath();ctx.moveTo(x-(v?300:168),v?short.separator:523+offset);ctx.lineTo(x+(v?300:168),v?short.separator:523+offset);ctx.stroke();ctx.restore();
+      text(ctx,'박보장기 놀이터',x,v?short.channel:582+offset,v?59:57,gold,v?900:432);
       return;
     }
-    if(v)panel(x,1554,232,84,32);else panel(x,540,402,298,26);
-    text(ctx,v?labels[i]:'[HINT'+i+']',x,v?1550:452,v?48:41,gold);
+    if(v)panel(x,short.badge,200,70,32);else panel(x,540,402,298,26);
+    text(ctx,v?labels[i]:'[HINT'+i+']',x,v?short.badge:452,v?44:41,gold);
     if(i===1){
       const who=winHan?'한':'초';
       if(v){
         const parts=[who+'의 ',moves+'번째 수','에 외통'];
-        ctx.font='700 62px Bakbo';
+        ctx.font='700 56px Bakbo';
         const widths=parts.map(p=>ctx.measureText(p).width);
         let left=x-widths.reduce((a,b)=>a+b,0)/2;
-        parts.forEach((p,k)=>{text(ctx,p,left+widths[k]/2,1656,62,k===1?gold:milk);left+=widths[k]});
+        parts.forEach((p,k)=>{text(ctx,p,left+widths[k]/2,short.caption,56,k===1?gold:milk);left+=widths[k]});
       }else{
         text(ctx,who+'의 '+moves+'번째',x,543,54,milk,355);
         text(ctx,'수에 외통',x,616,54);
       }
     }else{
-      text(ctx,'첫 기물은',v?376:x,v?1656:530,v?62:47);
-      ctx.drawImage(piece,v?515:x-92,v?1609:568,94,94);
-      text(ctx,name,v?650:x+50,v?1656:615,v?62:58,gold);
-      if(v)text(ctx,'입니다',775,1656,62);
+      text(ctx,'첫 기물은',v?x-181:x,v?short.caption:530,v?62:47);
+      ctx.drawImage(piece,v?x-47:x-92,v?short.caption-47:568,94,94);
+      text(ctx,name,v?x+87:x+50,v?short.caption:615,v?62:58,gold);
+      if(v)text(ctx,'입니다',x+202,short.caption,56);
     }
   }
   $('title').textContent='박보장기 '+format+' 영상 편집';
@@ -219,7 +222,7 @@ async function init(){
       const c=source.getContext('2d');c.drawImage(base,0,0);countdownNotice(c);
     }
     const bitmap=await createImageBitmap(source);
-    const worker=new Worker('/encode.js');
+    const worker=new Worker('/encode.js?v=sns1');
     try{
       cache=await new Promise((resolve,reject)=>{
         worker.onmessage=({data:d})=>{

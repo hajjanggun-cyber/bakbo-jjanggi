@@ -34,6 +34,61 @@ def api(route):
         route.abort()
 
 
+def verify_short_layout(page):
+    # Record actual destination rectangles, including the editor's offscreen canvas.
+    page.context.add_init_script('''(()=>{
+      const proto=CanvasRenderingContext2D.prototype, draw=proto.drawImage;
+      window.boardRects=[];
+      proto.drawImage=function(src,...args){
+        if(this.canvas.width===1080 && src.width===1274 && src.height===1409)
+          window.boardRects.push(args);
+        return draw.call(this,src,...args);
+      };
+    })()''')
+    samples = []
+    for link, selector in [('shortLink','#frame'),('shortCover','#cover'),('shortMedia','#preview')]:
+        with page.expect_popup() as popup:
+            page.click('#'+link)
+        tab = popup.value
+        tab.wait_for_selector(selector)
+        if link == 'shortLink':
+            tab.wait_for_function("document.querySelector('#unit').value==='r'")
+            assert tab.evaluate("boardCrop") == [70,348,790,874]
+        if link == 'shortMedia':
+            tab.wait_for_selector('#zip')
+        assert tab.evaluate('boardRects.length && boardRects.every(r=>r.join() === "70,348,790,874")')
+        samples.append(tab.locator(selector).evaluate("""c=>{
+          if(c.width!==1080||c.height!==1920)throw Error('wrong size');
+          const out=document.createElement('canvas');
+          out.width=786;out.height=870;
+          out.getContext('2d').drawImage(c,-72,-350);
+          return out.toDataURL();
+        }"""))
+        if link == 'shortLink':
+            tab.click('summary:has-text("파일 내보내기")')
+            with tab.expect_download() as settings:
+                tab.click('#json')
+            assert json.loads(settings.value.path().read_text())['board_crop']==[70,348,790,874]
+            with tab.expect_download() as obs:
+                tab.click('#export')
+            exported=obs.value.path().read_text()
+            assert 'src="short-layout.js' not in exported and '"board":[70,348,790,874]' in exported
+            tab.click('#solve')
+            tab.wait_for_selector('#live')
+            frame=tab.locator('#frame').bounding_box()
+            live=tab.locator('#live').bounding_box()
+            for key,expected in zip(['x','y','width','height'],[70,348,790,874]):
+                origin=frame[key] if key in ['x','y'] else 0
+                assert abs(live[key]-origin-expected*frame['width']/1080)<1
+            cells=tab.frame_locator('#live').locator('#board button')
+            cells.nth(30).click()
+            assert cells.nth(30).get_attribute('aria-pressed')=='true'
+            cells.nth(31).click()
+            assert '한 차' in cells.nth(31).get_attribute('aria-label')
+        tab.close()
+    assert samples[1] == samples[2], 'short board pixels differ'
+
+
 def verify(page, name):
     with page.expect_popup() as popup:
         page.click('#' + name + 'Media')
@@ -56,7 +111,7 @@ def verify(page, name):
     # The center of the top edge of the shortform badge matches its fill,
     # with no yellow stroke. Longform retains its existing outline.
     if name == 'short':
-        px = tab.locator('#preview').evaluate('(c)=>Array.from(c.getContext("2d").getImageData(540,1512,1,1).data)')
+        px = tab.locator('#preview').evaluate('(c)=>Array.from(c.getContext("2d").getImageData(465,1251,1,1).data)')
         assert px[:3] == [31,64,55], px
     tab.locator('.item').nth(2).locator('button').first.click()
     assert ('[HINT2]' if name=='long' else '힌트 2') in tab.evaluate('window.drawn')
@@ -95,9 +150,9 @@ def verify(page, name):
     assert tab.locator('#preview').evaluate('(c)=>c.toDataURL()') != ending
     tab.select_option('#endingPhrase','custom')
     assert tab.locator('#preview').evaluate('(c)=>c.toDataURL()') == ending
-    # A thin gold separator at the selected B-design position.
+    # A thin gold separator at the selected C (long) or SNS (short) position.
     px=tab.locator('#preview').evaluate("""(c)=>Array.from(c.getContext('2d').getImageData(
-        c.width===1920?247:540,c.width===1920?523:1600,1,1).data)""")
+        c.width===1920?247:465,c.width===1920?909:1329,1,1).data)""")
     assert px[:3] == [255,229,142], px
     tab.select_option('#duration', '5')
     tab.click('#play')
@@ -332,6 +387,7 @@ with ThreadingHTTPServer(('127.0.0.1', 0), Handler) as server, sync_playwright()
     assert page.input_value('#hintUnit') == 'r'
     assert page.locator('#hintUnitName').is_hidden()
     assert page.locator('#hintOptions').is_hidden()
+    verify_short_layout(page)
     for layout in ['long', 'short']:
         verify(page, layout)
     verify_folder(page)
