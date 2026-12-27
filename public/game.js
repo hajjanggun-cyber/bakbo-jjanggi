@@ -349,7 +349,7 @@ board.onlostpointercapture = board.onpointercancel = (e) => {
 };
 board.oncontextmenu = (e) => e.preventDefault();
 const mateMessage = "외통입니다";
-let passLift = null, passSpeech = null;
+let passLift = null;
 let ended = false,
   ctx,
   serial = 0,
@@ -366,8 +366,10 @@ const callCheckMale = $("checkSoundMale"),
   clipMale = $("mateSoundMale");
 const bikjangFemale = new Audio("assets/bikjang.wav?v=20261221a"),
   bikjangMale = new Audio("assets/bikjang-male.wav?v=20261221a");
+const passFemale = new Audio("assets/pass.wav?v=20261227pass1"),
+  passMale = new Audio("assets/pass-male.wav?v=20261227pass1");
 const sounds = [
-  bikjangFemale, bikjangMale,
+  bikjangFemale, bikjangMale, passFemale, passMale,
   stone,
   clip,
   capture,
@@ -384,8 +386,6 @@ function trackGain(track) {
 }
 const buffers = new Map();
 let voice = "male";
-// Prime browser Korean voices without a network request from our app.
-try{window.speechSynthesis?.getVoices()}catch{}
 const muteControl = $("muteSound");
 const viewerMuted = () => !!muteControl?.checked;
 if (muteControl) muteControl.onchange = () => {
@@ -394,8 +394,8 @@ if (muteControl) muteControl.onchange = () => {
 };
 function voiceTracks() {
   return voice === "male"
-    ? { check: callCheckMale, reply: replyMale, mate: clipMale, bikjang: bikjangMale }
-    : { check: callCheck, reply: reply, mate: clip, bikjang: bikjangFemale };
+    ? { check: callCheckMale, reply: replyMale, mate: clipMale, bikjang: bikjangMale, pass:passMale }
+    : { check: callCheck, reply: reply, mate: clip, bikjang: bikjangFemale, pass:passFemale };
 }
 function updateVoiceButtons() {
   for (const btn of $("voicePicker").querySelectorAll("button")) {
@@ -453,7 +453,6 @@ for (const type of ["pointerdown", "touchend", "keydown"])
   document.addEventListener(type, unlock, { passive: true, capture: true });
 function stopSound() {
   serial++;
-  if(passSpeech && window.speechSynthesis){window.speechSynthesis.cancel();passSpeech=null;}
   for (const node of playing) {
     node.onended = null;
     try {
@@ -532,7 +531,7 @@ async function sound(tracks, test = false) {
 }
 $("testSound").onclick = () => {
   const v = voiceTracks();
-  sound([stone, capture, v.check, v.reply, v.mate], true);
+  sound([stone, capture, v.check, v.reply, v.mate, v.pass], true);
 };
 function clearPassLift(restore=false) {
   if(!passLift)return;
@@ -562,19 +561,9 @@ function liftPassingKing(han) {
   animation.onfinish=()=>{if(passLift?.overlay===overlay)clearPassLift(true)};
 }
 function announcePass(){
-  // Browser fallback is deliberately used until matching recorded assets are available.
-  // This respects the viewer's mute setting and does not block the next move.
+  // Reuse the existing sound queue, selected voice, gain and mute path.
   if(viewerMuted()||window.bakboAudioEnabled===false)return stopSound();
-  if(typeof window.SpeechSynthesisUtterance!=="function"||!window.speechSynthesis)return sound([stone]);
-  stopSound();
-  const utterance=new SpeechSynthesisUtterance("한수쉼");
-  utterance.lang="ko-KR";utterance.rate=.95;utterance.pitch=voice==="male"?.85:1.15;utterance.volume=callGain;
-  const voices=window.speechSynthesis.getVoices().filter(v=>/^ko/i.test(v.lang));
-  const pattern=voice==="male"?/male|남성|인준|현우|injoon|hyunwoo/i:/female|여성|선희|지민|sunhi|jimin/i;
-  const selected=voices.find(v=>pattern.test(v.name)&&!(voice==="male"&&/female/i.test(v.name)))||voices[0];
-  if(selected)utterance.voice=selected;
-  passSpeech=utterance;utterance.onend=()=>{if(passSpeech===utterance)passSpeech=null};
-  try{window.speechSynthesis.speak(utterance)}catch{passSpeech=null;sound([stone]);}
+  sound([voiceTracks().pass]);
 }
 function go(t, announce = false) {
   gesture = null;
