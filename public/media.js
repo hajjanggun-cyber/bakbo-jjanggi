@@ -3,7 +3,7 @@ import './long-header.js?v=20261227phase1';
 import './phase-badge.js?v=20261227phase1';
 import {clock} from './clock.js?v=sns1';
 const short=globalThis.BakboShort;
-import {recallZipFolder,rememberZipFolder,chooseZipFolder,problemFolder,savedFolderPath,showSavedStatus,showPlainStatus,saveFileToFolder,mediaFilename} from './zip-folder.js?v=9';
+import {recallZipFolder,rememberZipFolder,chooseZipFolder,problemFolder,savedFolderPath,showSavedStatus,showPlainStatus,saveFileToFolder,mediaFilename} from './zip-folder.js?v=10';
 const $=id=>document.getElementById(id);
 $('close').onclick=()=>window.close();
 async function image(src){
@@ -278,6 +278,7 @@ async function init(){
       if(folderSave){
         saving=true;
         const filename=await saveFileToFolder(destination,a.download,bytes);
+        if(filename===null)return status('덮어쓰기를 취소했습니다.');
         showSavedStatus($('status'),savedFolderPath(zipFolder,title,v,filename));
         return;
       }

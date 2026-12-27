@@ -76,10 +76,18 @@ export function showSavedStatus(status,path){
   status.replaceChildren(heading,detail);
   status.classList.add('saved');
 }
-export async function saveFileToFolder(folder,filename,bytes){
+export async function saveFileToFolder(folder,filename,bytes,ask=message=>window.confirm(message)){
   // Replace only the named file inside the permissioned problem folder.
   const name=filename;
-  const file=await folder.getFileHandle(name,{create:true});
+  let file;
+  try{
+    file=await folder.getFileHandle(name,{create:false});
+  }catch(error){
+    if(error.name!=='NotFoundError')throw error;
+  }
+  if(file){
+    if(!ask('기존 파일이 있습니다.\n'+name+'\n덮어쓰겠습니까?'))return null;
+  }else file=await folder.getFileHandle(name,{create:true});
   const writer=await file.createWritable();
   try{await writer.write(bytes);await writer.close()}
   catch(e){try{await writer.abort()}catch{}throw e}

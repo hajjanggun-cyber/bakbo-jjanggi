@@ -634,15 +634,33 @@ $('fetch').onclick=async()=>{
  }
  finally{loading=false;$('settings').disabled=false;$('quiz').disabled=false;$('solve').disabled=!position}
 };
+let exportFolder;
+async function saveExport(num,name,blob){
+ if(!hosted||typeof window.showDirectoryPicker!=='function'){
+  const a=document.createElement('a');a.download=name;a.href=URL.createObjectURL(blob);
+  a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000);return;
+ }
+ const info=$('info');
+ try{
+  const files=await import('./zip-folder.js?v=10');
+  exportFolder=await files.chooseZipFolder(exportFolder||await files.recallZipFolder());
+  const title='제'+num+'문';
+  const dir=await files.problemFolder(exportFolder,title,true);
+  const saved=await files.saveFileToFolder(dir,name,blob);
+  info.textContent=saved?'✓ 다운로드 완료 · '+files.savedFolderPath(exportFolder,title,true,name):'덮어쓰기를 취소했습니다.';
+ }catch(error){
+  if(error.name==='AbortError'){info.textContent='저장을 취소했습니다.';return}
+  exportFolder=null;
+  info.textContent='파일 저장 실패 · '+error.message;
+ }
+}
 $('json').onclick=()=>{
  if(!refresh())return;
  const c=config;
  const settings={num:c.num,rating:c.rating,first:position.h?'한':'초',winner:position.w?'한':'초',
   bikjang:position.bikjang??true,moves:c.moves,piece:units[c.unit],hint1:c.t1,hint2:c.t2,ending:c.t3,duration:45,
   board_frame:0,board_crop:boardCrop};
- const a=document.createElement('a');a.download=c.num+'.json';
- a.href=URL.createObjectURL(new Blob([JSON.stringify(settings,null,2)],{type:'application/json'}));
- a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000);
+ return saveExport(c.num,c.num+'.json',new Blob([JSON.stringify(settings,null,2)],{type:'application/json'}));
 };
 $('export').onclick=()=>{
  if(!refresh())return;
@@ -667,9 +685,7 @@ $('export').onclick=()=>{
  const art=document.createElement('script');art.type='text/plain';art.id='art';art.textContent=temp.toDataURL();copy.querySelector('body').prepend(art)
  }
  copy.querySelector('body').className='clean obs';copy.querySelector('#settings').removeAttribute('disabled');
- const a=document.createElement('a');a.download='Bakbo_OBS_'+config.num+'.html';
- a.href=URL.createObjectURL(new Blob(['<!doctype html>',copy.outerHTML],{type:'text/html;charset=utf-8'}));
- a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000)
+ return saveExport(config.num,'Bakbo_OBS_'+config.num+'.html',new Blob(['<!doctype html>',copy.outerHTML],{type:'text/html;charset=utf-8'}));
 };
 document.addEventListener('keydown',e=>{
  if(e.defaultPrevented||e.repeat||e.ctrlKey||e.metaKey||e.altKey||e.shiftKey||e.isComposing||/INPUT|SELECT|TEXTAREA/.test(e.target.tagName))return;

@@ -1,8 +1,22 @@
 import test from 'node:test';
 import {JSDOM} from 'jsdom';
 import assert from 'node:assert/strict';
-import { chooseZipFolder, problemFolder, saveFileToFolder, mediaFilename, thumbnailFilename, savedFolderPath, showSavedStatus, showPlainStatus } from '../../public/zip-folder.js';
+import { chooseZipFolder, problemFolder, saveFileToFolder as saveWithPrompt, mediaFilename, thumbnailFilename, savedFolderPath, showSavedStatus, showPlainStatus } from '../../public/zip-folder.js';
 
+const saveFileToFolder=(dir,name,data)=>saveWithPrompt(dir,name,data,()=>true);
+test('모든 저장 형식: 최초 무확인, 취소 보존, 승인 시 같은 이름으로 교체',async()=>{
+  const {dir,contents}=directory();
+  for(const name of ['박보장기_제016문_롱폼.zip','인트로.png','10초.mp4','썸네일.jpg','016.json','Bakbo_OBS_016.html']){
+    const prompts=[];
+    assert.equal(await saveWithPrompt(dir,name,'first',()=>assert.fail('최초 확인')),name);
+    for(const ok of [false,true]){
+      assert.equal(await saveWithPrompt(dir,name,'next',msg=>{prompts.push(msg);return ok}),ok?name:null);
+      assert.equal(contents.get(name),ok?'next':'first');
+    }
+    assert.deepEqual(prompts,Array(2).fill('기존 파일이 있습니다.\n'+name+'\n덮어쓰겠습니까?'));
+  }
+  assert.equal(contents.size,6);
+});
 function missing(){return Object.assign(new Error('missing'),{name:'NotFoundError'})}
 function directory({permission='granted',exists=true,files=[]}={}){
   const contents=new Map(files.map(name=>[name,'old']));

@@ -1,5 +1,5 @@
 import './short-layout.js?v=sns1';
-import {recallZipFolder,rememberZipFolder,chooseZipFolder,problemFolder,savedFolderPath,showSavedStatus,showPlainStatus,saveFileToFolder,thumbnailFilename} from './zip-folder.js?v=9';
+import {recallZipFolder,rememberZipFolder,chooseZipFolder,problemFolder,savedFolderPath,showSavedStatus,showPlainStatus,saveFileToFolder,thumbnailFilename} from './zip-folder.js?v=10';
 "use strict";
 (() => {
   const el = id => document.getElementById(id);
@@ -151,6 +151,7 @@ import {recallZipFolder,rememberZipFolder,chooseZipFolder,problemFolder,savedFol
       if(folderSupported){
         saving=true;
         const filename=await saveFileToFolder(destination,link.download,blob);
+        if(filename===null){result="덮어쓰기를 취소했습니다.";return}
         savedPath=savedFolderPath(zipFolder,data.title,data.vertical,filename);
       }else{
         link.href = URL.createObjectURL(blob);

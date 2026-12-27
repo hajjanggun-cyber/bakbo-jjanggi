@@ -119,6 +119,8 @@ test('썸네일 JPG·PNG 다운로드 완료 B안과 중복 저장 경로',async
     assert.equal(w.document.querySelector('link[rel=icon]').getAttribute('href'),'/favicon-thumbnail.svg');
     assert.equal(drawn.includes('[박보장기 놀이터]'),vertical);
     const base=vertical?'박보장기_제001문_중수_숏폼':'썸네일';
+    const prompts=[];
+    w.confirm=msg=>{prompts.push(msg);return true};
     for(const [ext,suffix] of [['jpg',''],['png',''],['png','']]){
       await get(ext).onclick();
       const filename=base+suffix+'.'+ext;
@@ -129,5 +131,14 @@ test('썸네일 JPG·PNG 다운로드 완료 B안과 중복 저장 경로',async
       const problem=root.children.get('001'),target=vertical?problem.children.get('short'):problem;
       assert.ok(target.files.has(filename));
     }
+    assert.deepEqual(prompts,['기존 파일이 있습니다.\n'+base+'.png\n덮어쓰겠습니까?']);
+    const problem=root.children.get('001'),target=vertical?problem.children.get('short'):problem;
+    const before=target.files.get(base+'.jpg');
+    w.confirm=msg=>{prompts.push(msg);return false};
+    await get('jpg').onclick();
+    assert.equal(prompts.at(-1),'기존 파일이 있습니다.\n'+base+'.jpg\n덮어쓰겠습니까?');
+    assert.equal(target.files.get(base+'.jpg'),before);
+    assert.match(get('status').textContent,/취소/);
+    assert.equal(target.files.size,2);
   }
 });

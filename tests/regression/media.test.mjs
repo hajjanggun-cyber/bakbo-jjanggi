@@ -122,12 +122,22 @@ test('롱폼 해설·정답, 숏폼 정답 원형 PNG·장기알 힌트·마무�
           assert.equal(get('status').querySelector('.saved-path').textContent,
             ['Desktop',root.name,'002',...(vertical?['short']:[]),expected[i]].join(String.fromCharCode(92)));
         }
+        const prompts=[];
+        w.confirm=msg=>{prompts.push(msg);return true};
         await rows.at(-2).lastElementChild.onclick(); // overwrite the same answer PNG
         await get('zip').onclick();
         assert.ok(get('status').classList.contains('saved'),get('status').textContent);
         const problem=root.children.get('002'),dest=vertical?problem.children.get('short'):problem;
         const zip='박보장기_제002문_'+(vertical?'숏폼':'롱폼')+'.zip';
         assert.deepEqual([...dest.contents.keys()],[...expected,zip]);
+        assert.deepEqual(prompts,['기존 파일이 있습니다.\n정답.png\n덮어쓰겠습니까?']);
+        const original=dest.contents.get(zip);
+        w.confirm=msg=>{prompts.push(msg);return false};
+        await get('zip').onclick();
+        assert.equal(prompts.at(-1),'기존 파일이 있습니다.\n'+zip+'\n덮어쓰겠습니까?');
+        assert.match(get('status').textContent,/취소/);
+        assert.equal(dest.contents.get(zip),original);
+        assert.ok(!get('status').classList.contains('saved'));
         const archive=w.fflate.unzipSync(dest.contents.get(zip));
         assert.deepEqual(Object.keys(archive),expected);
         for(const name of expected)assert.deepEqual(Array.from(archive[name]),Array.from(dest.contents.get(name)));

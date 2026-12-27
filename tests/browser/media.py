@@ -299,9 +299,15 @@ def verify_folder(page):
     # A reload proves the actual handle is persisted in IndexedDB.
     tab.reload()
     tab.wait_for_selector('#zip')
+    prompts=[]
+    def approve(dialog):
+        prompts.append(dialog.message)
+        dialog.accept()
+    tab.on('dialog',approve)
     tab.select_option('#duration','5')
     tab.click('#zip')
     tab.wait_for_function("document.querySelector('#status').classList.contains('saved')",timeout=180000)
+    assert prompts==['기존 파일이 있습니다.\n박보장기_제001문_롱폼.zip\n덮어쓰겠습니까?']
     assert tab.evaluate('window.pickCalls')==0
     assert tab.evaluate('''async()=>{
       const root=await (await navigator.storage.getDirectory()).getDirectoryHandle('11 박보장기 OBS');
