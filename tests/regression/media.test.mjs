@@ -75,6 +75,7 @@ test('롱폼 해설·정답, 숏폼 정답 원형 PNG·장기알 힌트·마무�
         assert.equal(get('preview').width,vertical?1080:1920);
         assert.equal(get('preview').height,vertical?1920:1080);
         if(vertical)assert.ok(calls.some(c=>c[0]==="image"&&c.slice(2).join(",")==="70,348,790,874"));
+        if(vertical)assert.ok(calls.some(c=>c[0]==="text"&&c[1]==="빅장 있음"));
         if(!vertical){
           assert.ok(calls.some(c=>c[0]==='text'&&c[1]==='고정댓글창 링크'));
           assert.ok(calls.some(c=>c[0]==='image'&&c.slice(2).join(',')==='496,27,928,1026'));

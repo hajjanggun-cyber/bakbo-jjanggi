@@ -1,3 +1,4 @@
+import './short-header.js?v=20261227a2';
 import './short-layout.js?v=sns1';
 import './long-header.js?v=20261227phase1';
 import './phase-badge.js?v=20261227phase1';
@@ -34,27 +35,7 @@ async function init(){
   if(v)bg.imageSmoothingQuality="high";
   bg.drawImage(board,...(v?short.board:[496,27,928,1026]));bg.restore();
   if(!v)globalThis.BakboLongHeader(bg,{seal,first,win,title,rating,bikjang:data.bikjang!==false});
-  else {
-    const y=v?132:89;
-    bg.drawImage(seal,...(v?[201,89,88,88]:[48,50,78,78]));
-    text(bg,'박보장기',v?415:224,y,v?57:45,milk,v?224:170);
-    text(bg,title,v?635:399,y,v?46:41,gold,v?205:153);
-    const line=v?236:89;
-    bg.drawImage(first,v?431:1462,line-39,78,78);
-    text(bg,'선수',v?568:1596,line,v?48:45);
-    text(bg,'/',v?631:1663,line,45);
-    bg.drawImage(win,v?671:1690,line-39,78,78);
-    text(bg,'승리',v?805:1826,line,v?48:45);
-    for(let i=0;i<5;i++){
-      bg.beginPath();
-      for(let j=0;j<10;j++){
-        const a=j*Math.PI/5-Math.PI/2,r=v?(j%2?12:24):(j%2?14:29);
-        bg.lineTo((v?103+i*55:78+i*67)+r*Math.cos(a),(v?236:181)+r*Math.sin(a));
-      }
-      bg.closePath();bg.lineJoin='round';bg.lineWidth=4;
-      bg.strokeStyle=i<rating?'#ffda62':milk;bg.fillStyle=i<rating?'#ffda62':'#526f67';bg.fill();bg.stroke();
-    }
-  }
+  else globalThis.BakboShortHeader(bg,{seal,first,win,title,rating,bikjang:data.bikjang!==false});
   const labels=['카운트다운','힌트 1','힌트 2','마무리 화면','해설','정답'];
   const order=v?[0,1,2,5,3]:[0,1,2,4,5,3];
   const phrases=['더 많은 박보 문제는?','더 많은 문제를 만나보세요','다음 문제에 도전하세요',

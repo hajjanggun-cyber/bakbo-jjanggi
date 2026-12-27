@@ -48,6 +48,13 @@ def verify_short_layout(page):
         return draw.call(this,src,...args);
       };
     })()''')
+    def header(tab, selector):
+        return tab.locator(selector).evaluate("""c=>{
+          const strip=document.createElement('canvas');
+          strip.width=1080;strip.height=320;
+          strip.getContext('2d').drawImage(c,0,0);
+          return strip.toDataURL();
+        }""")
     samples = []
     for link, selector in [('shortLink','#frame'),('shortCover','#cover'),('shortMedia','#preview')]:
         with page.expect_popup() as popup:
@@ -57,6 +64,7 @@ def verify_short_layout(page):
         if link == 'shortLink':
             tab.wait_for_function("document.querySelector('#unit').value==='r'")
             assert tab.evaluate("boardCrop") == [70,348,790,874]
+            recording = header(tab, selector)
             assert tab.title()=='숏폼촬영'
             assert tab.locator('link[rel=icon]').get_attribute('href')=='/favicon-studio.svg'
             tab.wait_for_selector('#live')
@@ -116,6 +124,8 @@ def verify_short_layout(page):
             assert tab.locator('#storage').is_visible()
         if link == 'shortMedia':
             tab.wait_for_selector('#zip')
+        if link != 'shortCover':
+            assert header(tab, selector) == recording, 'short header differs'
         assert tab.evaluate('boardRects.length && boardRects.every(r=>r.join() === "70,348,790,874")')
         samples.append(tab.locator(selector).evaluate("""c=>{
           if(c.width!==1080||c.height!==1920)throw Error('wrong size');
@@ -133,6 +143,12 @@ def verify_short_layout(page):
                 tab.click('#export')
             exported=obs.value.path().read_text()
             assert 'favicon-studio.svg' not in exported
+            assert 'src="short-header.js' not in exported
+            offline = page.context.new_page()
+            offline.set_content(exported)
+            offline.wait_for_function("document.querySelector('#frame').getContext('2d').getImageData(80,100,1,1).data[3]===255")
+            assert header(offline, '#frame') == recording
+            offline.close()
             assert 'src="phase-badge.js' not in exported and 'BakboPhaseBadge' in exported
             assert 'id="phaseFont"' not in exported
             assert 'src="short-layout.js' not in exported and '"board":[70,348,790,874]' in exported

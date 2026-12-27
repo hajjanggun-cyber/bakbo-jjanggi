@@ -21,6 +21,7 @@ test('숏폼 B안 기본 수동 조작부와 별도 출제·내보내기 경로�
   w.HTMLImageElement.prototype.decode=async()=>{};
   Object.defineProperty(w.HTMLImageElement.prototype,'naturalWidth',{get:()=>1274});
   w.eval(read('short-layout.js'));
+  w.eval(read('short-header.js'));
   w.eval(read('phase-badge.js'));
   const script=[...w.document.scripts].at(-1).textContent;
   w.eval(script.replace("await import('./zip-folder.js?v=10')","await Promise.resolve(window.exportModuleForTest)")+'\nsource.onload()');
@@ -36,6 +37,7 @@ test('숏폼 B안 기본 수동 조작부와 별도 출제·내보내기 경로�
     assert.equal(w.getComputedStyle(el).display,'none',el.id||el.className);
   assert.equal(get('solve').getAttribute('aria-pressed'),'true');
   assert.equal(get('bikjangText').textContent,'빅장 없음');
+  assert.ok(calls.includes('빅장 없음'));
   assert.equal(get('moves').value,'7');
   assert.deepEqual(Array.from(w.BakboShort.board),[70,348,790,874]);
   assert.match(get('live').src,/bikjang=0/);
@@ -103,4 +105,31 @@ test('숏폼 B안 기본 수동 조작부와 별도 출제·내보내기 경로�
   }
   assert.deepEqual([...saved.keys()],['002.json','Bakbo_OBS_002.html']);
   assert.deepEqual(folders,Array(6).fill(['002','short']).flat());
+});
+
+test('숏폼 두 줄 제목·선수·빅장 영역이 장기판 위에서 겹치지 않는다',()=>{
+  const dom=new JSDOM("",{runScripts:"outside-only"});
+  try{
+    dom.window.eval(read("short-header.js"));
+    const draw=dom.window.BakboShortHeader;
+    for(const bikjang of [true,false]){
+      const rows=new Map(),plates=[];
+      function box(x,y,width,height){
+        assert.ok(x>=70 && x+width<=860 && y-height/2>0 && y+height/2<348);
+        const end=rows.get(y)??70;
+        assert.ok(x>=end);
+        rows.set(y,x+width);
+      }
+      const ctx={save(){},restore(){},beginPath(){},fill(){},stroke(){},closePath(){},moveTo(){},lineTo(){},
+        roundRect(...args){plates.push(args)},
+        drawImage(_,x,y,width,height){box(x,y+height/2,width,height)},
+        fillText(value,x,y,max){
+          box(x-max/2,y,max,parseInt(this.font.split(' ')[1]));
+          if(value.startsWith('빅장'))assert.equal(value,bikjang?'빅장 있음':'빅장 없음');
+        }};
+      draw(ctx,{title:'제1001문',rating:5,bikjang});
+      assert.deepEqual([...rows.keys()],[130,252]);
+      assert.deepEqual(plates,[[70,70,790,120,7],[656,217,204,70,35]]);
+    }
+  }finally{dom.window.close()}
 });
