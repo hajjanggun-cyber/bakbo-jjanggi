@@ -25,12 +25,13 @@
 
 ## 조회와 저장
 
-[Worker](../worker.mjs)의 `bakbo_series_2026`은 id, code, rating, bikjang, revision, archived, updated와 힌트 moves, unit을 사용한다. 신규 매니저 요청(randomLink=true)은 추가 nullable public_key 열에 32자리 랜덤 UUID를 보관한다. 기존 행 및 구형 클라이언트의 숫자 링크는 유지한다. 신규 키 행은 숫자 공개 조회를 차단하고 GET /api/position/key/<32자리 키>로 조회하며 동일한 공개 필드만 반환한다. 수정·비공개·재공개에서 키를 변경하지 않는다. 기존 테이블은 복구용으로 보존한다. 인증된 저장 시 필요한 힌트 열을 확인한다.
+[Worker](../worker.mjs)의 `bakbo_series_2026`은 id, code, rating, bikjang, revision, archived, updated와 힌트 moves, unit을 사용한다. 신규 매니저 요청(randomLink=true)은 추가 nullable public_key 열에 32자리 랜덤 UUID를 보관한다. 공개 행은 키 유무와 관계없이 숫자 주소로 조회할 수 있다. GET /api/position/key/<32자리 키>도 동일한 공개 필드만 반환한다. 키 없는 기존 공개 행에는 인증된 랜덤주소 발급 요청에서만 키를 추가한다(동일 revision, archived=0 검사). 신규 키는 COALESCE로 한 번만 할당하며 발급 자체는 배치·revision·updated를 변경하지 않는다. 수정·비공개·재공개에서 키를 변경하지 않는다. 기존 테이블은 복구용으로 보존한다. 인증된 저장 시 필요한 힌트 열을 확인한다.
 
 | 요청 | 정상 동작 | 주의 사항 |
 |---|---|---|
 | GET /api/position/1 | archived=0인 행의 code, rating, bikjang만 반환 | 화면 001은 API에서 1이다. 미등록·비공개는 404. 힌트와 관리 필드를 제외한다 |
 | GET /api/manage?series=2026 | 인증 후 page 목록, latest 최대 번호 또는 id 조회 | 페이지당 20개. 기존 before 조회와 구분한다 |
+| POST /api/manage?series=2026&link=1 | 기존 공개 문제의 랜덤 키 조회·최초 발급 | 인증, 출처, id·revision, archived=0 검사. 키가 있으면 재사용 |
 | POST /api/manage?series=2026 | 같은 출처의 인증된 JSON 요청 | id가 null이면 expectedId, 기존 id면 revision 검사. 충돌 409에서 자동 덮어쓰기 금지 |
 
 - 번호는 1~999999999, 화면은 최소 세 자리다. 1000 이후도 자르지 않는다. 신규는 비공개를 포함한 최대 번호에 1을 더한다. 수정 시 번호 유지, revision 증가.

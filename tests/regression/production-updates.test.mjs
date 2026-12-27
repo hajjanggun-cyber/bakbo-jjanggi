@@ -2,26 +2,32 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {local,code} from './local.mjs';
 import {screen} from './screen.mjs';
-test('새 랜덤 주소는 숫자 공개 경로로 조회 불가, 기존 링크와 공개 상태는 수정 이후 유지',async t=>{
+test('새 랜덤 주소와 숫자 주소는 모두 조회, 기존 링크와 공개 상태는 수정 이후 유지',async t=>{
   const db=local(t);
   const existing=await db.create();
   const next=await db.save({id:null,expectedId:2,code,randomLink:true},201);
   assert.match(next.public_key,/^[a-f0-9]{32}$/);
   const path='/api/position/key/'+next.public_key;
-  assert.equal((await db.request('/api/position/2')).status,404);
+  assert.equal((await db.request('/api/position/2')).status,200);
   const response=await db.request(path);
   assert.equal(response.status,200);
   assert.deepEqual(Object.keys(await response.json()).sort(),['bikjang','code','rating']);
   const page=await screen(t,db,'?key='+next.public_key);
   page.ready();
+  (await screen(t,db,'?id=002')).ready();
   const updated=await db.update(next,{rating:4});
   assert.equal(updated.public_key,next.public_key);
   assert.equal((await db.request(path)).status,200);
   assert.equal((await db.read()).status,200);
-  await db.update(updated,{archived:true});
+  const archived=await db.update(updated,{archived:true});
   assert.equal((await db.request(path)).status,404);
+  assert.equal((await db.request('/api/position/2')).status,404);
   assert.equal((await db.read()).status,200);
   assert.equal((await db.request('/api/position/key/invalid')).status,404);
+  const republished=await db.update(archived,{archived:false});
+  assert.equal(republished.public_key,next.public_key);
+  assert.equal((await db.request(path)).status,200);
+  assert.equal((await db.request('/api/position/2')).status,200);
   assert.equal(existing.public_key,null);
 });
 test('다른 번호로 저장은 취소 시 변경 없이 지정 대상만 덮어쓰고 공개 링크 보존',async t=>{
@@ -145,3 +151,71 @@ for (const conflict of [true, false]) {
     }
   });
 }
+
+test('키 없는 공개 문제에 필요할 때만 랜덤 키 발급, 경쟁 요청 재사용 및 공개·수정 보호',async t=>{
+  const db=local(t);
+  const a=await db.create({rating:2});
+  const issue=(id,revision)=>db.request('/api/manage?series=2026&link=1',{id,revision});
+  assert.equal((await issue(a.id,a.revision+1)).status,409);
+  const first=await (await issue(a.id,a.revision)).json();
+  assert.match(first.public_key,/^[a-f0-9]{32}$/);
+  assert.equal(first.revision,a.revision);
+  const second=await (await issue(a.id,a.revision)).json();
+  assert.deepEqual(second,first);
+  const recorded=(await (await db.request('/api/manage?series=2026&page=1&id=1')).json()).rows[0];
+  assert.deepEqual({...recorded,public_key:null},a);
+  assert.deepEqual(await (await db.read()).json(),await (await db.request('/api/position/key/'+first.public_key)).json());
+  const hidden=await db.update(recorded,{archived:true});
+  assert.equal((await issue(hidden.id,hidden.revision)).status,409);
+  assert.equal((await db.read()).status,404);
+  assert.equal((await db.request('/api/position/key/'+first.public_key)).status,404);
+});
+
+test('매니저 A-2: 구형 공개 문제 랜덤주소 발급·복사·전환·수정 차단',async t=>{
+  const db=local(t);
+  const old=await db.create({rating:2});
+  const {w,get}=await screen(t,db,'','admin');
+  w.HTMLDialogElement.prototype.showModal=function(){this.open=true};
+  w.HTMLDialogElement.prototype.close=function(){this.open=false};
+  w.confirm=()=>true;
+  w.alert=m=>assert.fail(m);
+  const copied=[];
+  Object.defineProperty(w.navigator,'clipboard',{value:{writeText:async text=>copied.push(text)}});
+  const calls=[];
+  w.fetch=(p,o)=>{calls.push(p);return db.request(p,o.body?JSON.parse(o.body):undefined)};
+  get('keyField').value='test-only';
+  await get('loginPane').onsubmit({preventDefault(){},currentTarget:get('loginPane')});
+  assert.equal(get('addressMode').disabled,true);
+  assert.equal(w.document.querySelector('#commentAddress label').textContent,'놓아보기(고정댓글주소)');
+  const loaded=new Promise(resolve=>{
+    const obs=new w.MutationObserver(()=>{if(get('rows').children.length===1){obs.disconnect();resolve()}});
+    obs.observe(get('rows'),{childList:true});
+  });
+  get('openCatalog').click();await loaded;
+  get('rows').children[0].click();
+  assert.match(get('outLink').value,/play\?id=001$/);
+  assert.equal(get('addressMode').disabled,false);
+  assert.equal(get('openComment').nextElementSibling,get('addressMode'));
+  await get('copyLink').onclick();
+  assert.match(copied.at(-1),/play\?id=001$/);
+  await get('addressMode').onclick();
+  const keyUrl=get('outLink').value;
+  assert.match(keyUrl,/play\?key=[a-f0-9]{32}$/);
+  assert.equal(get('openComment').href,keyUrl);
+  assert.equal(get('addressMode').textContent,'고정주소');
+  await get('copyLink').onclick();
+  assert.equal(copied.at(-1),keyUrl);
+  await get('addressMode').onclick();
+  assert.match(get('outLink').value,/play\?id=001$/);
+  await get('addressMode').onclick();
+  assert.equal(get('outLink').value,keyUrl);
+  assert.equal(calls.filter(p=>p.includes('link=1')).length,1);
+  get('ratingStars').children[2].click();
+  assert.equal(get('outLink').value,'');
+  assert.equal(get('addressMode').disabled,true);
+  assert.equal(get('copyLink').disabled,true);
+  assert.match(get('openComment').hash,/^#draft=/);
+  const current=(await (await db.request('/api/manage?series=2026&page=1&id=1')).json()).rows[0];
+  assert.equal(current.revision,old.revision);
+  assert.equal(current.rating,old.rating);
+});

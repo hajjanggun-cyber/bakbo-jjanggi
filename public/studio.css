@@ -314,7 +314,19 @@ small {
   justify-content: flex-start;
   gap: 12px;
 }
+#commentAddress { container-type:inline-size; }
+#commentAddress .hd label { white-space:nowrap; }
+#commentAddress #addressMode {
+  flex:none;height:34px;margin-block:-5px;margin-left:14px;
+  padding:0 10px;font-size:14px;color:#19543e;
+  background:#fffdf8;border:1px solid #19543e;border-radius:9px;
+}
+@container (max-width: 365px) {
+  #commentAddress .hd { gap:8px;font-size:clamp(13px,4.5cqw,16px); }
+  #commentAddress #addressMode { margin-left:4px;padding:0 7px;font-size:13px; }
+}
 #openComment {
+  flex:none;
   display: grid;
   place-items: center;
   width: 34px;

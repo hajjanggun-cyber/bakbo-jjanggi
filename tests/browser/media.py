@@ -25,7 +25,9 @@ class Handler(SimpleHTTPRequestHandler):
 
 
 def api(route):
-    if 'latest=' in route.request.url:
+    if 'link=1' in route.request.url:
+        route.fulfill(json={'id': 1, 'revision': 1, 'public_key': 'a'*32})
+    elif 'latest=' in route.request.url:
         route.fulfill(json={'id': 1})
     elif 'page=' in route.request.url:
         route.fulfill(json={'rows': [record], 'total': 1, 'hidden': 0})
@@ -447,6 +449,26 @@ with ThreadingHTTPServer(('127.0.0.1', 0), Handler) as server, sync_playwright()
         '(els)=>els.every(el=>el.width===26 && el.height===26 && el.alt==="한" && el.src.endsWith("/han-king.png"))')
     assert page.locator('.stats').bounding_box()['height'] == page.locator('#fenRow').bounding_box()['height'] == 47
     assert page.is_enabled('#copyLink') and page.input_value('#outLink').endswith('/play?id=001')
+    assert page.locator('#commentAddress label').inner_text()=='놓아보기(고정댓글주소)'
+    for width,height in [(1440,1000),(820,900),(390,844),(320,667)]:
+        page.set_viewport_size({'width':width,'height':height})
+        label=page.locator('#commentAddress label').bounding_box()
+        icon=page.locator('#openComment').bounding_box()
+        mode=page.locator('#addressMode').bounding_box()
+        wrap=page.locator('#commentAddress').bounding_box()
+        assert label['x']+label['width']<=icon['x']+1 and icon['x']+icon['width']<=mode['x']+1
+        assert abs(label['y']+label['height']/2-(mode['y']+mode['height']/2))<2
+        assert mode['x']+mode['width']<=wrap['x']+wrap['width']+1
+        if width==1440:
+            assert abs(mode['x']-(icon['x']+icon['width'])-26)<1.5
+    page.set_viewport_size({'width':1440,'height':1000})
+    page.click('#addressMode')
+    page.wait_for_function("document.querySelector('#outLink').value.includes('?key=')")
+    assert page.get_attribute('#openComment','href').endswith('?key='+'a'*32)
+    assert page.locator('#addressMode').inner_text()=='고정주소'
+    page.click('#addressMode')
+    assert page.input_value('#outLink').endswith('/play?id=001')
+
     with page.expect_popup() as preview:
         page.click('#openComment')
     tab = preview.value

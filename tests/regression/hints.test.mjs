@@ -62,8 +62,15 @@ test('매니저 힌트 저장·새 이름·불러오기·미저장 전달과 초
  assert.doesNotMatch(get('openComment').href,/moves|unit/);
  assert.equal(get('copyLink').disabled,true);
  await get('save').onclick();
+ assert.match(get('outLink').value,/play\?id=001$/);
+ await get('addressMode').onclick();
  assert.match(get('outLink').value,/play\?key=[a-f0-9]{32}$/);
  const link1=get('outLink').value;
+ assert.equal(get('addressMode').textContent,'고정주소');
+ assert.equal(get('openComment').href,link1);
+ await get('addressMode').onclick();
+ assert.match(get('outLink').value,/play\?id=001$/);
+ assert.equal(get('addressMode').textContent,'랜덤주소');
  assert.match(get('outFen').value,/문제번호:001$/);
  assert.equal(get('openComment').href,get('outLink').value);
  assert.equal(get('copyLink').disabled,false);
@@ -74,6 +81,8 @@ test('매니저 힌트 저장·새 이름·불러오기·미저장 전달과 초
  assert.match(get('openComment').hash,/^#draft=/);
  await get('archive').onclick();
  await get('saveAs').onclick();
+ assert.match(get('outLink').value,/play\?id=002$/);
+ await get('addressMode').onclick();
  assert.match(get('outLink').value,/play\?key=[a-f0-9]{32}$/);
  assert.notEqual(get('outLink').value,link1);
  get('create').click();

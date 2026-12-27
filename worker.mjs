@@ -114,7 +114,7 @@ export default {
           .prepare(keyMatch ? "SELECT * FROM bakbo_series_2026 WHERE public_key=? AND archived=0" : "SELECT * FROM bakbo_series_2026 WHERE id=? AND archived=0")
           .bind(keyMatch ? keyMatch[1] : Number(match[1]))
           .first();
-        return row && (keyMatch || !row.public_key)
+        return row
           ? json({
               code: row.code,
               rating: row.rating ?? null,
@@ -169,6 +169,20 @@ export default {
       )
         return json({}, 403);
       const data = await req.json().catch(() => null);
+      // Existing numbered rows may not have a key. Issue it only on an
+      // authenticated, explicit request for a current, public saved row.
+      // A key is link metadata: no change to the puzzle, revision or timestamp.
+      if (u.searchParams.get("link") === "1") {
+        if (!Number.isSafeInteger(data?.id) || data.id < 1 || data.id > 999999999 ||
+            !Number.isSafeInteger(data.revision) || data.revision < 1)
+          return json({},400);
+        await db.prepare(schema).run();
+        await ensureColumns(db);
+        const linked = await db.prepare(
+          "UPDATE bakbo_series_2026 SET public_key=COALESCE(public_key,?) WHERE id=? AND revision=? AND archived=0 RETURNING id,revision,public_key"
+        ).bind(crypto.randomUUID().replaceAll("-",""),data.id,data.revision).first();
+        return linked ? json(linked) : json({error:"공개 상태 또는 저장 내용이 변경되었습니다. 문제를 다시 불러오세요."},409);
+      }
       const position = parseCode(data?.code);
       if (!position)
         return json({ error: "배치가 올바르지 않습니다." }, 400);

@@ -5,7 +5,9 @@ let editMove, editTap;
   let key = "",
     row = null,
     original = "",
-    rating = null;
+    rating = null,
+    randomAddress = false,
+    linkRequest = null;
   const code = () => encodeBoard(draft, firstHan, winHan);
   const moves = $("hintMoves"), unit = $("hintUnit");
   const picker = $("hintPickerButton"), options = $("hintOptions");
@@ -170,7 +172,9 @@ let editMove, editTap;
   });
   async function api(query = "", data) {
     let res, obj;
-    const failure = data
+    const failure = query === "?link=1"
+      ? "랜덤주소 발급 결과를 확인할 수 없습니다. 다시 시도해 주세요."
+      : data
       ? "저장 결과를 확인할 수 없습니다. 다시 저장하기 전에 불러오기에서 해당 문제를 확인해 주세요."
       : "서버 응답을 확인할 수 없습니다. 잠시 후 다시 시도해 주세요.";
     try {
@@ -195,7 +199,10 @@ let editMove, editTap;
       if (res.status >= 500 || typeof obj.error !== "string") throw Error(failure);
       throw Error(obj.error || failure);
     }
-    if (data) {
+    if (query === "?link=1") {
+      if (obj.id !== data.id || obj.revision !== data.revision ||
+          !/^[a-f0-9]{32}$/.test(obj.public_key ?? "")) throw Error(failure);
+    } else if (data) {
       if (!Number.isSafeInteger(obj.id) || obj.id !== (data.id ?? data.expectedId) ||
           !Number.isSafeInteger(obj.revision) || obj.code !== data.code ||
           (obj.moves ?? null) !== data.moves || (obj.unit ?? null) !== data.unit)
@@ -210,11 +217,15 @@ let editMove, editTap;
     }
     return obj;
   }
+  const shareable = () => !pending() && row && !row.archived && snapshot() === original;
   function updateAddress() {
-    const url =
-      !pending() && row && !row.archived && snapshot() === original
-        ? location.origin + (row.public_key ? "/play?key=" + row.public_key : "/play?id=" + num(row.id))
-        : "";
+    const url = shareable()
+      ? location.origin + (randomAddress && row.public_key ? "/play?key=" + row.public_key : "/play?id=" + num(row.id))
+      : "";
+    const mode = $("addressMode");
+    mode.disabled = !url || (linkRequest !== null && linkRequest === row);
+    mode.textContent = randomAddress ? "고정주소" : "랜덤주소";
+    mode.title = randomAddress ? "문제번호 주소로 전환" : "랜덤주소로 전환";
     const invalid = pending() || validation(draft);
     const id = row ? "?id=" + num(row.id) : "";
     // Draft fragments stay out of HTTP requests and never include credentials.
@@ -235,7 +246,7 @@ let editMove, editTap;
       else
         link.href =
           path +
-          (filming && (withHints || !url || row?.public_key) ? id + "#" + capture : name === "openComment" && url ? (row.public_key ? "?key=" + row.public_key : id) : suffix);
+          (filming && (withHints || !url || row?.public_key) ? id + "#" + capture : name === "openComment" && url ? (randomAddress && row.public_key ? "?key=" + row.public_key : id) : suffix);
       link.setAttribute("aria-disabled", String(!!invalid));
     }
     $("longMedia").disabled = $("shortMedia").disabled = !!invalid || !moves.validity.valid;
@@ -409,6 +420,7 @@ let editMove, editTap;
     $("numberField").value = "";
     if ($("catalog").open) $("catalog").close();
     row = r;
+    randomAddress = false;
     rating = r?.rating ?? null;
     bikjangEnabled = r?.bikjang !== 0;
     undo = [];
@@ -428,7 +440,31 @@ let editMove, editTap;
       prompt("아래 내용을 복사하세요.", v);
     }
   }
-  $("copyLink").onclick = () => copy($("outLink").value);
+  $("copyLink").onclick = () => { if ($("outLink").value) return copy($("outLink").value); };
+  $("addressMode").onclick = async () => {
+    if (!shareable() || linkRequest === row) return;
+    if (randomAddress || row.public_key) {
+      randomAddress = !randomAddress;
+      updateAddress();
+      return;
+    }
+    const target = row;
+    linkRequest = target;
+    updateAddress();
+    try {
+      const linked = await api("?link=1", {id:target.id, revision:target.revision});
+      // A different problem or save may have been opened while awaiting the reply.
+      if (row !== target) return;
+      const unchanged = shareable();
+      row = {...row, public_key:linked.public_key};
+      randomAddress = !!unchanged;
+    } catch (err) {
+      if (row === target) notify(err.message);
+    } finally {
+      if (linkRequest === target) linkRequest = null;
+      updateAddress();
+    }
+  };
   let filter = "all",
     query = "",
     requestId = 0;
@@ -656,6 +692,7 @@ let editMove, editTap;
         archived,
       });
       original = snapshot();
+      randomAddress = false;
       undo = [];
       refresh();
       notify(

@@ -14,7 +14,7 @@
       href="/favicon-admin.svg?v=m1"
     />
     <link rel="stylesheet" href="style.css?v=20261221a" />
-    <link rel="stylesheet" href="studio.css?v=production1" />
+    <link rel="stylesheet" href="studio.css?v=20261227address1" />
   </head>
   <body data-studio class="editing">
     <form id="loginPane" hidden>
@@ -144,7 +144,7 @@
         </section>
         <section class="bx" id="commentAddress">
           <div class="hd">
-            <label for="outLink">고정댓글 주소</label>
+            <label for="outLink">놓아보기(고정댓글주소)</label>
             <a id="openComment" target="_blank" rel="noopener noreferrer"
                aria-label="고정댓글 주소 새 창에서 열기" title="고정댓글 주소 새 창에서 열기">
               <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor"
@@ -152,6 +152,7 @@
                 <path d="M14 4h6v6M20 4 10 14M10 5H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-5"/>
               </svg>
             </a>
+            <button type="button" id="addressMode" aria-controls="outLink" disabled>랜덤주소</button>
           </div>
           <div class="rw">
             <input readonly id="outLink" /><button id="copyLink" class="dark" disabled>
@@ -179,6 +180,6 @@
     <script src="/duplicates.js?v=1"></script>
 <script src="/position.js?v=20261227batch1"></script>
     <script src="setup.js?v=20261221a"></script>
-    <script src="boot.js?v=20261227phase1"></script>
+    <script src="boot.js?v=20261227address1"></script>
   </body>
 </html>
