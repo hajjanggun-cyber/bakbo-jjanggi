@@ -66,7 +66,7 @@ test('롱폼 해설 PNG 제외·장기알 힌트·마무리 C안·개별 다운�
         assert.equal(w.document.querySelector('main').hidden,false,get('error').textContent);
         const rows=[...w.document.querySelectorAll('.item')];
         assert.deepEqual(rows.map(r=>r.firstElementChild.textContent),[
-          '카운트다운','힌트 1','힌트 2','마무리 화면']);
+          ...(vertical?['인트로']:[]),'카운트다운','힌트 1','힌트 2',...(vertical?['정답']:[]),'마무리 화면']);
         assert.equal(get('preview').width,vertical?1080:1920);
         assert.equal(get('preview').height,vertical?1920:1080);
         if(vertical)assert.ok(calls.some(c=>c[0]==="image"&&c.slice(2).join(",")==="70,348,790,874"));
@@ -74,10 +74,16 @@ test('롱폼 해설 PNG 제외·장기알 힌트·마무리 C안·개별 다운�
           assert.ok(calls.some(c=>c[0]==='text'&&c[1]==='고정댓글창 링크'));
           assert.ok(calls.some(c=>c[0]==='image'&&c.slice(2).join(',')==='496,27,928,1026'));
         }
-        calls.length=0;rows[1].firstElementChild.click();
+        if(vertical){
+          for(const [index,label] of [[0,'인트로'],[4,'정답']]){
+            calls.length=0;rows[index].firstElementChild.click();
+            assert.ok(calls.some(c=>c[0]==='text'&&c[1]===label));
+          }
+        }
+        calls.length=0;rows[vertical?2:1].firstElementChild.click();
         assert.ok(calls.some(c=>c[0]==='text'&&c[1].includes('총 25수')));
         assert.ok(calls.some(c=>c[0]==='image'&&c[1]?.src?.endsWith('han-king.png')));
-        calls.length=0;rows[2].firstElementChild.click();
+        calls.length=0;rows[vertical?3:2].firstElementChild.click();
         assert.ok(calls.some(c=>c[0]==='text'&&c[1]==='첫 기물은'));
         assert.ok(!calls.some(c=>c[0]==='text'&&c[1]==='병'));
         // Ending settings must still select the final row after inserting explanation.
@@ -100,7 +106,7 @@ test('롱폼 해설 PNG 제외·장기알 힌트·마무리 C안·개별 다운�
           assert.equal(798+222+4/2,kingBottom);
         }
         assert.equal(rows.at(-1).firstElementChild.getAttribute('aria-pressed'),'true');
-        const expected=vertical?['카운트다운.mp4','힌트1.png','힌트2.png','마무리화면.png'].map(n=>'박보장기_제002문_숏폼_'+n):
+        const expected=vertical?['인트로.png','카운트다운.mp4','힌트1.png','힌트2.png','정답.png','마무리화면.png'].map(n=>'박보장기_제002문_숏폼_'+n):
           ['10초.mp4','힌트1.png','힌트2.png','마무리.png'];
         for(let i=0;i<rows.length;i++){
           await rows[i].lastElementChild.onclick();

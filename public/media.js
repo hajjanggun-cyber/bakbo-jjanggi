@@ -54,8 +54,8 @@ async function init(){
       bg.strokeStyle=i<rating?'#ffda62':milk;bg.fillStyle=i<rating?'#ffda62':'#526f67';bg.fill();bg.stroke();
     }
   }
-  const labels=['카운트다운','힌트 1','힌트 2','마무리 화면'];
-  const order=[0,1,2,3];
+  const labels=['카운트다운','힌트 1','힌트 2','마무리 화면','인트로','정답'];
+  const order=v?[4,0,1,2,5,3]:[0,1,2,3];
   const phrases=['더 많은 박보 문제는?','더 많은 문제를 만나보세요','다음 문제에 도전하세요',
     '재미있는 박보장기가 가득한 곳','날마다 새로운 장기 문제','장기 실력을 키우고 싶다면?',
     '또 다른 묘수가 궁금하다면?','구독하고 다음 문제도 만나보세요'];
@@ -99,7 +99,7 @@ async function init(){
     const center=v?1279:469+offset,step=Math.min(v?45:43,fitted+5);
     lines.forEach((s,i)=>text(ctx,s,x,center+(i-.5)*step,fitted,milk,width));
   }
-  const enabled=[true,!!moves,!!piece,true];
+  const enabled=[true,!!moves,!!piece,true,true,true];
   function panel(x,y,w,h,r){
     ctx.beginPath();ctx.roundRect(x-w/2,y-h/2,w,h,r);ctx.fillStyle='#1f4037';ctx.fill();
     if(!v){ctx.lineWidth=2;ctx.strokeStyle='#decf96';ctx.stroke();}
@@ -133,6 +133,14 @@ async function init(){
     ctx.drawImage(base,0,0);
     if(!i){if(!v&&total()===300)countdownNotice(ctx);return clock(ctx,v,frame,total());}
     const x=v?short.center:247;
+    // Shortform intro and answer title cards share the exact initial board.
+    // The played answer itself is captured in the shortform shooting page.
+    if(v&&(i===4||i===5)){
+      panel(x,short.badge,200,70,32);
+      text(ctx,labels[i],x,short.badge,44,gold);
+      text(ctx,i===4?'어떤 수로 외통을 낼까요?':'정답을 확인해 보겠습니다',x,short.caption,48,milk,790);
+      return;
+    }
     if(i===3){
       // C안: 롱폼만 청록색 패널을 추가하고 외곽선 밑변을 맨 아래 줄 초 궁의 팔각형 밑변(1022px)에 정렬한다.
       // game.js paint(): y=97+9*135, radius=109*.54, octagon bottom=radius*cos(π/8).
@@ -302,6 +310,6 @@ async function init(){
   $('zip').disabled=enabled.includes(false);
   if($('zip').disabled)status('전체 ZIP을 받으려면 매니저에서 두 힌트를 입력하세요.');
   $('zip').onclick=()=>download();
-  select(0);$('error').hidden=true;document.querySelector('main').hidden=false;
+  select(order[0]);$('error').hidden=true;document.querySelector('main').hidden=false;
 }
 init().catch(e=>{$('error').textContent=e.message});

@@ -102,7 +102,7 @@ import {recallZipFolder,rememberZipFolder,chooseZipFolder,problemFolder,savedFol
       tint.addColorStop(1, "#012e28aa");
       ctx.fillStyle = tint;
       ctx.fillRect(0, 0, width, height);
-      label("박보장기 놀이터", globalThis.BakboShort.center, 1326, 59, 790, "#ffedac");
+      label("[박보장기 놀이터]", globalThis.BakboShort.center, 1326, 59, 790, "#ffedac");
     } else {
       ctx.fillStyle = "#01272280";
       ctx.fillRect(0, 0, width, height);

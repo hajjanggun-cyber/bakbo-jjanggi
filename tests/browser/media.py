@@ -55,6 +55,34 @@ def verify_short_layout(page):
         if link == 'shortLink':
             tab.wait_for_function("document.querySelector('#unit').value==='r'")
             assert tab.evaluate("boardCrop") == [70,348,790,874]
+            tab.wait_for_selector('#live')
+            assert tab.locator('#solve').get_attribute('aria-pressed')=='true'
+            assert tab.inner_text('#bikjangText')=='빅장 있음'
+            for width,height in [(1536,864),(1366,768),(1024,768),(390,844)]:
+                tab.set_viewport_size({'width':width,'height':height})
+                tab.evaluate('window.scrollTo(0,0)')
+                box=tab.locator('#frame').bounding_box()
+                assert abs(box['x']+box['width']/2-width/2)<2
+                if width>=900:
+                    assert tab.locator('aside').bounding_box()['x']>=box['x']+box['width']-1
+                live=tab.locator('#live').bounding_box()
+                tab.keyboard.press('h')
+                assert tab.locator('#frame').bounding_box()==box
+                assert tab.locator('#live').bounding_box()==live
+                tab.keyboard.press('j')
+                assert tab.locator('#phase').get_attribute('aria-pressed')=='true'
+                tab.keyboard.press('j')
+                tab.keyboard.press('h')
+                assert tab.locator('#frame').bounding_box()==box
+            tab.set_viewport_size({'width':1536,'height':864})
+            tab.click('#female')
+            assert tab.locator('#female').get_attribute('aria-pressed')=='true'
+            tab.click('#audio')
+            assert tab.is_disabled('#testAudio')
+            tab.click('#audio')
+            assert tab.is_enabled('#testAudio')
+            tab.click('#male')
+            tab.click('#quiz')
         if link == 'shortMedia':
             tab.wait_for_selector('#zip')
         assert tab.evaluate('boardRects.length && boardRects.every(r=>r.join() === "70,348,790,874")')
@@ -97,8 +125,11 @@ def verify(page, name):
     tab.wait_for_selector('#zip')
     assert tab.is_disabled('nav button')
     assert '5수' in tab.inner_text('#details')
-    ending_index=3
-    expected_labels=['카운트다운','힌트 1','힌트 2','마무리 화면']
+    ending_index=3 if name=='long' else 5
+    hint1_index=1 if name=='long' else 2
+    hint2_index=2 if name=='long' else 3
+    count_index=0 if name=='long' else 1
+    expected_labels=['카운트다운','힌트 1','힌트 2','마무리 화면'] if name=='long' else ['인트로','카운트다운','힌트 1','힌트 2','정답','마무리 화면']
     assert tab.locator('.item button:first-child').all_text_contents()==expected_labels
     # Capture canvas text calls and verify rendering, not just menu labels.
     tab.evaluate("""() => {
@@ -107,14 +138,14 @@ def verify(page, name):
       const draw=ctx.fillText.bind(ctx);
       ctx.fillText=(...args)=>{window.drawn.push(args[0]); draw(...args)};
     }""")
-    tab.locator('.item').nth(1).locator('button').first.click()
+    tab.locator('.item').nth(hint1_index).locator('button').first.click()
     assert ('[HINT1]' if name=='long' else '힌트 1') in tab.evaluate('window.drawn')
     # The center of the top edge of the shortform badge matches its fill,
     # with no yellow stroke. Longform retains its existing outline.
     if name == 'short':
         px = tab.locator('#preview').evaluate('(c)=>Array.from(c.getContext("2d").getImageData(465,1251,1,1).data)')
         assert px[:3] == [31,64,55], px
-    tab.locator('.item').nth(2).locator('button').first.click()
+    tab.locator('.item').nth(hint2_index).locator('button').first.click()
     assert ('[HINT2]' if name=='long' else '힌트 2') in tab.evaluate('window.drawn')
     assert '총 9수' in ''.join(tab.evaluate('window.drawn'))
     assert '차' not in tab.evaluate('window.drawn')
@@ -159,7 +190,7 @@ def verify(page, name):
         tab.click('#zip')
     size = (1920, 1080) if name == 'long' else (1080, 1920)
     expected = ['10초.mp4','힌트1.png','힌트2.png','마무리.png'] if name=='long' else [
-        '박보장기_제001문_숏폼_'+n for n in ['카운트다운.mp4','힌트1.png','힌트2.png','마무리화면.png']]
+        '박보장기_제001문_숏폼_'+n for n in ['인트로.png','카운트다운.mp4','힌트1.png','힌트2.png','정답.png','마무리화면.png']]
     with zipfile.ZipFile(download.value.path()) as archive:
         assert archive.namelist() == expected
         assert len(archive.namelist()) == len(expected) and archive.testzip() is None
@@ -177,7 +208,7 @@ def verify(page, name):
             assert len(streams) == 1
             stream = streams[0]
             assert (stream['width'], stream['height']) == size
-            if i == 0:
+            if i == count_index:
                 assert stream['codec_name'] == 'h264' and int(stream['nb_frames']) == 150
                 assert float(stream['duration']) == 5 and stream['r_frame_rate'] == '30/1'
             else:
@@ -293,7 +324,7 @@ def verify_folder(page):
     short.wait_for_function("document.querySelector('#status').classList.contains('saved')",timeout=180000)
     assert short.inner_text('#status .saved-path') == '\\'.join(['Desktop','11 박보장기 OBS','001','short','박보장기_제001문_숏폼.zip'])
     prefix='박보장기_제001문_숏폼'
-    materials=[prefix+'_'+name for name in ('카운트다운.mp4','힌트1.png','힌트2.png','마무리화면.png')]
+    materials=[prefix+'_'+name for name in ('인트로.png','카운트다운.mp4','힌트1.png','힌트2.png','정답.png','마무리화면.png')]
     covers=['박보장기_제001문_중수_숏폼.'+ext for ext in ('jpg','png')]
     for i,filename in enumerate(materials):
         short.locator('.item').nth(i).locator('button').last.click()
@@ -301,7 +332,7 @@ def verify_folder(page):
         assert short.inner_text('#status .saved-path') == chr(92).join(
             ['Desktop','11 박보장기 OBS','001','short',filename])
     assert short.evaluate('window.pickCalls')==0
-    # The folder contains both thumbnails in addition to the four ZIP members.
+    # The folder contains both thumbnails in addition to the six ZIP members.
     saved=short.evaluate('''async zipName=>{
       const root=await (await navigator.storage.getDirectory()).getDirectoryHandle('11 박보장기 OBS');
       const problem=await root.getDirectoryHandle('001');

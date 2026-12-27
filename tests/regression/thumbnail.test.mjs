@@ -95,7 +95,9 @@ test('썸네일 JPG·PNG 다운로드 완료 B안과 중복 저장 경로',async
     const w=dom.window,get=id=>w.document.getElementById(id);
     t.after(()=>w.close());
     const nop=()=>{};
+    const drawn=[];
     const ctx=new Proxy({
+      fillText(...args){drawn.push(args[0])},
       measureText:s=>({width:s.length*20,actualBoundingBoxAscent:15,actualBoundingBoxDescent:4}),
       createLinearGradient:()=>({addColorStop:nop})
     },{get:(o,k)=>o[k]??nop});
@@ -113,6 +115,7 @@ test('썸네일 JPG·PNG 다운로드 완료 B안과 중복 저장 경로',async
     await import('../../public/thumbnail.js?status-test='+vertical);
     for(let i=0;i<100&&get('png').disabled;i++)await new Promise(r=>setTimeout(r,5));
     assert.equal(get('png').disabled,false,get('status').textContent);
+    assert.equal(drawn.includes('[박보장기 놀이터]'),vertical);
     const base=vertical?'박보장기_제001문_중수_숏폼':'썸네일';
     for(const [ext,suffix] of [['jpg',''],['png',''],['png','']]){
       await get(ext).onclick();
