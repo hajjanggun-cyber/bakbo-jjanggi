@@ -73,16 +73,31 @@ summary span{float:right}
 .pick{display:block;position:relative}
 #unitArt{position:absolute;width:36px;height:36px;left:8px;top:50%;transform:translateY(-50%);box-shadow:none;pointer-events:none}
 #unitArt:not([hidden])+select{padding-left:50px}
+/* B안: manual recording keeps the capture unchanged and only shows the compact dock. */
+.manual .legacy-only,.manual #phase,.manual #audio,.manual #bikjangText{display:none!important}
+.manual aside{padding:12px 8px}
+.manual #solvePanel .panel{margin:0;padding:14px;border-radius:12px}
+.manual #solvePanel header{flex-direction:row-reverse;margin-bottom:8px;gap:8px}
+.manual #solvePanel header b,.manual #solvePanel header span{font-size:16px;overflow-wrap:anywhere}
+.manual .lookup{margin:0 0 8px;gap:6px;align-items:center}
+.manual .lookup label{min-width:0}
+.manual .lookup label span{display:none}
+.manual .lookup input{margin:0;text-align:center}
+.manual #solvePanel .lookup #fetch{flex:0 0 72px;white-space:nowrap}
+.manual #solvePanel .row button,.manual #solvePanel .full,.manual .lookup input{padding:9px 6px}
+.manual #solvePanel .full{margin:8px 0}
+.manual #male[aria-pressed=true],.manual #female[aria-pressed=true]{background:#385b52;color:#fff6d8}
+.manual #info{margin:8px 2px 0}
 </style><style id="phaseFont">@font-face{font-family:Bakbo;src:url("/assets/cover.woff");font-weight:700;font-display:block}</style></head><body>
 <img id="titlePiece" hidden alt="將" src="assets/title-piece.png">
 <main><div id="screen"><canvas width="1080" height="1920" id="frame" aria-label="박보장기 숏폼 촬영 화면"></canvas><iframe id="live" title="풀이 장기판" hidden></iframe></div>
 <aside>
-<header><h1>박보장기 숏폼</h1><output id="clock">00:00</output></header>
-<div class="row modes"><button id="solve" aria-pressed="false">문제 풀이</button><button id="quiz" aria-pressed="true">문제 출제·설정</button></div>
+<header class="legacy-only"><h1>박보장기 숏폼</h1><output id="clock">00:00</output></header>
+<div class="row modes legacy-only"><button id="solve" aria-pressed="false">문제 풀이</button><button id="quiz" aria-pressed="true">문제 출제·설정</button></div>
 <fieldset id="settings">
-<div class="row lookup"><label>문제 번호<input id="num" type="text" inputmode="numeric" maxlength="9"></label><button id="fetch">문제 열기</button></div>
+<div class="row lookup"><label><span>문제 번호</span><input aria-label="문제 번호" id="num" type="text" inputmode="numeric" maxlength="9"></label><button id="fetch">문제 열기</button></div>
 <input type="hidden" id="code"><input type="hidden" id="rating">
-<section id="quizPanel">
+<section id="quizPanel" class="legacy-only">
 <div class="panel">
 <header><b>진행 순서</b><span id="duration">00:00 / 00:45</span></header>
 <progress id="progress" max="45" value="0"></progress>
@@ -94,7 +109,7 @@ summary span{float:right}
 </section>
 <section id="solvePanel" hidden>
 <div class="panel">
-<header><b id="turnText"></b><span id="countText"></span></header>
+<header><b id="turnText" aria-live="polite"></b><span id="countText" aria-live="polite"></span></header>
 <p id="bikjangText"></p>
 <div class="row"><button data-move="first">처음으로</button><button data-move="prev">← 한 수 뒤로</button><button data-move="next">한 수 앞 →</button></div>
 <button class="full" data-move="pass">한 수 쉬기</button>
@@ -106,8 +121,8 @@ summary span{float:right}
 </section>
 </fieldset>
 <div id="info" role="status"></div>
-<div class="row actions"><button id="run">시작</button><button id="reset">처음</button><button id="hide">조작부 숨기기 (H)</button></div>
-<div id="storage">
+<div class="row actions legacy-only"><button id="run">시작</button><button id="reset">처음</button><button id="hide">조작부 숨기기 (H)</button></div>
+<div id="storage" class="legacy-only">
 <button id="save" class="full">숏폼 설정 저장</button>
 <details><summary>파일 내보내기</summary><div class="row"><button id="json">편집 설정 저장</button><button id="export">OBS용 저장</button></div></details>
 </div>
@@ -332,6 +347,18 @@ const gold='#ffe58e',cream='#fffdf2';
 const units={p:'병',C:'포',r:'차',h:'마',E:'상',A:'사',g:'궁',s:'졸',c:'포',R:'차',m:'마',e:'상',a:'사',k:'궁'};
 const initial=JSON.parse($('initial').textContent);
 const hosted=location.protocol.startsWith('http')&&!initial.obs&&!document.getElementById('art');
+// The manager opens the manual recording screen by default. Keep the existing
+// quiz/export workflow available from an explicit URL, including old OBS files.
+const manualOnly=hosted&&new URLSearchParams(location.search).get('mode')!=='quiz';
+if(manualOnly){
+ document.body.classList.add('manual');
+ const panel=$('solvePanel');
+ panel.querySelector('header').after(document.querySelector('.lookup'));
+ panel.hidden=false;
+ $('fetch').textContent='열기';
+ $('testAudio').title='소리 확인 · M키로 무음 전환';
+ for(const button of document.querySelectorAll('[data-move]'))button.disabled=true;
+}
 const keys=['num','code','moves','unit','rating','t1','t2','t3'];
 const layout=globalThis.BakboShort, boardCrop=layout.board;
 ['--bx','--by','--bw','--bh'].forEach((key,i)=>{
@@ -414,7 +441,7 @@ function unitsForBoard(unit){
  }catch{}
  $('unit').value=unit||''
 }
-let loading=false,solving=false,observer,unmuted=true,opened='',answerPhase=false,autoSolve=hosted;
+let loading=false,solving=false,observer,unmuted=true,opened='',answerPhase=false,autoSolve=manualOnly;
 function progress(){
  const stamp='00:'+String(Math.floor(elapsed)).padStart(2,'0');
  $('clock').textContent=solving?'자유 풀이':stamp;
@@ -426,6 +453,7 @@ function applyAudio(){
  $('male').setAttribute('aria-pressed',String($('voice').value==='male'));
  $('female').setAttribute('aria-pressed',String($('voice').value==='female'));
  $('testAudio').disabled=!unmuted||$('live').hidden;
+ if(manualOnly)$('testAudio').textContent=unmuted?'소리 확인':'소리 꺼짐 (M)';
  $('live').contentWindow?.setAudio?.(unmuted,$('voice').value);
 }
 $('audio').onclick=()=>{
@@ -460,7 +488,12 @@ function solveMode(on){
  $('quiz').setAttribute('aria-pressed',String(!on));
  $('solve').setAttribute('aria-pressed',String(on));
  for(const id of ['quizPanel','storage','run','reset'])$(id).hidden=on;
- $('solvePanel').hidden=!on;
+ $('solvePanel').hidden=!on&&!manualOnly;
+ $('turnText').title=$('bikjangText').textContent;
+ if(!on){
+   $('turnText').textContent=$('countText').textContent='';
+   for(const button of moveButtons)button.disabled=true;
+ }
  // Start a new board even when only the draft fragment changes.
  const previous=$('live');
  previous.onload=null;
@@ -482,9 +515,12 @@ function solveMode(on){
    }
    function update(){
      const turn=doc.getElementById('turn').getAttribute('aria-label');
-     $('turnText').textContent=turn;
+     $('turnText').textContent=manualOnly?doc.getElementById('turn').textContent:turn;
+     $('turnText').setAttribute('aria-label',turn);
      $('countText').textContent=doc.getElementById('count').textContent;
-     $('info').textContent=doc.getElementById('help').textContent;
+     const help=doc.getElementById('help').textContent;
+     // Keep rule warnings and loading errors, omit routine instructions in the compact dock.
+     $('info').textContent=manualOnly&&(/말을 누른 뒤 표시된 곳|한과 초를 번갈아 직접|이동할 자리를 누르세요/.test(help))?'':help;
      for(const button of moveButtons){
        const target=doc.getElementById(button.dataset.move);
        button.disabled=target.disabled||(target.id==='pass'&&!win.canPass());
@@ -497,6 +533,7 @@ function solveMode(on){
    doc.addEventListener('keydown',e=>{
      if(e.defaultPrevented||e.ctrlKey||e.metaKey||e.altKey||e.shiftKey||e.isComposing)return;
      if(e.code==='KeyJ')toggleAnswer();
+     if(e.code==='KeyM'&&!e.repeat&&manualOnly)$('audio').click();
      if(e.code==='KeyH'||(e.code==='Escape'&&document.body.classList.contains('clean')))clean();
    });
    frame.hidden=false;applyAudio();update();
@@ -505,7 +542,7 @@ function solveMode(on){
  frame.src='shortboard.html?v=20261227voice1#'+hash;
  previous.replaceWith(frame);
 }
-$('quiz').onclick=()=>{if(solving)solveMode(false)};
+$('quiz').onclick=()=>{if(!manualOnly&&solving)solveMode(false)};
 $('solve').onclick=()=>{if(!solving)solveMode(true)};
 $('num').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();$('fetch').click()}};
 
@@ -557,7 +594,7 @@ function refresh(){
  }
 }
 function set(c){
- const resume=solving||autoSolve;
+ const resume=manualOnly||solving||autoSolve;
  if(solving)solveMode(false);
  opened=c.num;
  $('save').disabled=!opened;
@@ -690,9 +727,10 @@ $('export').onclick=()=>{
 document.addEventListener('keydown',e=>{
  if(e.defaultPrevented||e.repeat||e.ctrlKey||e.metaKey||e.altKey||e.shiftKey||e.isComposing||/INPUT|SELECT|TEXTAREA/.test(e.target.tagName))return;
  if(solving&&['Home','ArrowLeft','ArrowRight'].includes(e.code)){moveButtons[['Home','ArrowLeft','ArrowRight'].indexOf(e.code)].click();return}
- if(!solving&&e.code==='Space'){e.preventDefault();if(!$('run').disabled)toggle()}
- if(!solving&&e.code==='KeyR')$('reset').click();
+ if(!manualOnly&&!solving&&e.code==='Space'){e.preventDefault();if(!$('run').disabled)toggle()}
+ if(!manualOnly&&!solving&&e.code==='KeyR')$('reset').click();
  if(e.code==='KeyJ')toggleAnswer();
+ if(e.code==='KeyM'&&manualOnly)$('audio').click();
  if(e.code==='KeyH'||(e.code==='Escape'&&document.body.classList.contains('clean')))clean()
 });
 document.addEventListener('change',e=>{if(e.target.matches('input,select'))e.target.blur()});
@@ -715,7 +753,7 @@ source.onload=()=>{
     $('moves').readOnly=true;$('unit').disabled=true;
    }
    set({...base,code,rating:validRating(rating)?rating:null});
-   if(preview.has("moves")&&(!base.moves||!base.unit))$("info").textContent="매니저에서 힌트 1·2를 입력한 뒤 다시 열어 주세요.";
+   if(!manualOnly&&preview.has("moves")&&(!base.moves||!base.unit))$("info").textContent="매니저에서 힌트 1·2를 입력한 뒤 다시 열어 주세요.";
   }catch(e){$('info').textContent=e.message}
   return
  }

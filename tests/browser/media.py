@@ -61,6 +61,11 @@ def verify_short_layout(page):
             assert tab.locator('link[rel=icon]').get_attribute('href')=='/favicon-studio.svg'
             tab.wait_for_selector('#live')
             assert tab.locator('#solve').get_attribute('aria-pressed')=='true'
+            assert tab.locator('body').evaluate("el=>el.classList.contains('manual')")
+            assert tab.locator('#solvePanel #num').is_visible()
+            assert tab.locator('#fetch').inner_text()=='열기'
+            for control in ['.modes','#quizPanel','#storage','.actions','#phase','#audio']:
+                assert tab.locator(control).is_hidden(), control
             assert tab.inner_text('#bikjangText')=='빅장 있음'
             for width,height in [(1536,864),(1366,768),(1024,768),(390,844)]:
                 tab.set_viewport_size({'width':width,'height':height})
@@ -81,12 +86,34 @@ def verify_short_layout(page):
             tab.set_viewport_size({'width':1536,'height':864})
             tab.click('#female')
             assert tab.locator('#female').get_attribute('aria-pressed')=='true'
-            tab.click('#audio')
+            tab.keyboard.press('m')
             assert tab.is_disabled('#testAudio')
-            tab.click('#audio')
+            tab.keyboard.press('m')
             assert tab.is_enabled('#testAudio')
             tab.click('#male')
-            tab.click('#quiz')
+            # Manual board uses the actual shared game engine and its history.
+            cells=tab.frame_locator('#live').locator('#board button')
+            cells.nth(30).click()
+            assert cells.nth(30).get_attribute('aria-pressed')=='true'
+            cells.nth(31).click()
+            assert '한 차' in cells.nth(31).get_attribute('aria-label')
+            assert tab.inner_text('#countText')=='1 / 1수'
+            tab.click('[data-move=prev]')
+            assert '한 차' in cells.nth(30).get_attribute('aria-label')
+            tab.click('[data-move=next]')
+            assert '한 차' in cells.nth(31).get_attribute('aria-label')
+            tab.click('[data-move=first]')
+            assert tab.inner_text('#countText')=='0 / 1수'
+            tab.click('[data-move=pass]')
+            assert tab.inner_text('#countText')=='1 / 1수'
+            assert '한 차' in cells.nth(30).get_attribute('aria-label')
+            # Existing quiz, JSON and independent HTML remain available by explicit route.
+            from urllib.parse import urlsplit, urlunsplit
+            u=urlsplit(tab.url)
+            tab.goto(urlunsplit((u.scheme,u.netloc,u.path,(u.query+'&' if u.query else '')+'mode=quiz',u.fragment)))
+            tab.wait_for_function("document.querySelector('#unit').value==='r' && !document.querySelector('#run').disabled")
+            assert tab.locator('#quiz').is_visible()
+            assert tab.locator('#storage').is_visible()
         if link == 'shortMedia':
             tab.wait_for_selector('#zip')
         assert tab.evaluate('boardRects.length && boardRects.every(r=>r.join() === "70,348,790,874")')

@@ -4,10 +4,11 @@ import {readFileSync} from 'node:fs';
 import {JSDOM} from 'jsdom';
 import * as folderFiles from '../../public/zip-folder.js';
 const read=name=>readFileSync(new URL('../../public/'+name,import.meta.url),'utf8');
-test('숏폼 A안은 매니저에서 풀이 모드로 열고 J/H 및 음성 전환과 기존 설정을 유지한다',async t=>{
+test('숏폼 B안 기본 수동 조작부와 별도 출제·내보내기 경로를 유지한다',async t=>{
   const code='HH0'+'03k04c09p10p11p12c67g76C85C';
   const params=new URLSearchParams({draft:code,rating:'2',moves:'7',unit:'p',bikjang:'0'});
-  const dom=new JSDOM(read('shortform.html'),{url:'https://test.invalid/shortform?id=002#'+params,runScripts:'outside-only'});
+  function fixture(mode=''){
+  const dom=new JSDOM(read('shortform.html'),{url:'https://test.invalid/shortform?id=002'+mode+'#'+params,runScripts:'outside-only'});
   t.after(()=>dom.window.close());
   const w=dom.window,get=id=>w.document.getElementById(id),calls=[];
   const long=new JSDOM(read('longform.html'));
@@ -23,24 +24,46 @@ test('숏폼 A안은 매니저에서 풀이 모드로 열고 J/H 및 음성 전�
   w.eval(read('phase-badge.js'));
   const script=[...w.document.scripts].at(-1).textContent;
   w.eval(script.replace("await import('./zip-folder.js?v=10')","await Promise.resolve(window.exportModuleForTest)")+'\nsource.onload()');
+  return {w,get,calls};
+  }
+  let {w,get,calls}=fixture();
+  assert.ok(w.document.body.classList.contains('manual'));
   assert.ok(w.document.body.classList.contains('solving'));
+  assert.equal(get('solvePanel').hidden,false);
+  assert.ok(get('solvePanel').contains(get('num')));
+  assert.equal(get('fetch').textContent,'열기');
+  for(const el of w.document.querySelectorAll('.legacy-only,#phase,#audio,#bikjangText'))
+    assert.equal(w.getComputedStyle(el).display,'none',el.id||el.className);
   assert.equal(get('solve').getAttribute('aria-pressed'),'true');
   assert.equal(get('bikjangText').textContent,'빅장 없음');
   assert.equal(get('moves').value,'7');
   assert.deepEqual(Array.from(w.BakboShort.board),[70,348,790,874]);
   assert.match(get('live').src,/bikjang=0/);
   assert.ok(!calls.includes('문제 풀이')&&!calls.includes('정답'));
-  get('phase').click();
+  const key=code=>w.document.dispatchEvent(new w.KeyboardEvent('keydown',{code,bubbles:true}));
+  key('KeyJ');
   assert.equal(get('phase').getAttribute('aria-pressed'),'true');
   assert.ok(calls.includes('정답'));
-  const key=code=>w.document.dispatchEvent(new w.KeyboardEvent('keydown',{code,bubbles:true}));
   key('KeyH');assert.ok(w.document.body.classList.contains('clean'));
   calls.length=0;key('KeyJ');assert.equal(get('phase').getAttribute('aria-pressed'),'false');
   assert.ok(!calls.includes('정답')&&!calls.includes('문제 풀이'));
   key('KeyH');assert.ok(!w.document.body.classList.contains('clean'));
   get('female').click();assert.equal(get('voice').value,'female');
   get('male').click();assert.equal(get('voice').value,'male');
-  get('quiz').click();assert.ok(!w.document.body.classList.contains('solving'));
+  key('KeyM');assert.equal(get('audio').getAttribute('aria-pressed'),'false');
+  key('KeyM');assert.equal(get('audio').getAttribute('aria-pressed'),'true');
+  get('quiz').click();assert.ok(w.document.body.classList.contains('solving'));
+  // A failed lookup must leave the compact dock available for another lookup.
+  w.eval("set("+JSON.stringify({num:"999",code:"",moves:"",unit:"",rating:null,t1:25,t2:30,t3:35})+")");
+  assert.equal(get('solvePanel').hidden,false);
+  assert.ok([...w.document.querySelectorAll('[data-move]')].every(button=>button.disabled));
+  w.eval("set("+JSON.stringify({num:"002",code,moves:"",unit:"",rating:2,t1:25,t2:30,t3:35})+")");
+  assert.ok(w.document.body.classList.contains('solving'));
+  assert.match(get('live').src,/draft=/);
+  ({w,get,calls}=fixture('&mode=quiz'));
+  assert.ok(!w.document.body.classList.contains('manual'));
+  assert.ok(!w.document.body.classList.contains('solving'));
+  assert.equal(w.getComputedStyle(get('storage')).display,'block');
   assert.equal(get('storage').hidden,false);
   assert.equal(get('moves').value,'7');
   assert.equal(get('run').disabled,false);
