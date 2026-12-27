@@ -89,3 +89,40 @@ test('한수쉼: 실제 쉰 쪽 궁만 애니메이션, 순서와 판 유지, �
   assert.equal(get('board').querySelector('[data-pass-king]'),null);
   assert.equal(run('JSON.stringify(states[n].a)'),saved);
 });
+
+for (const conflict of [true, false]) {
+  test('H01 새 이름으로 현재 번호 지정 · '+(conflict?'다른 창의 최신 변경 보호':'수정 버전 일치 시 확인 후 저장'), async t => {
+    const db=local(t);
+    const {w,get}=await screen(t,db,'','admin');
+    const warnings=[], confirmations=[];
+    w.alert=message=>warnings.push(message);
+    w.confirm=message=>{ confirmations.push(message); return true; };
+    w.prompt=()=> '001';
+    w.fetch=(path,opts)=>db.request(path,opts.body?JSON.parse(opts.body):undefined);
+    get('keyField').value='test-only';
+    await get('loginPane').onsubmit({preventDefault(){},currentTarget:get('loginPane')});
+    get('inCode').value=code;
+    get('apply').click();
+    get('ratingStars').children[0].click();
+    await get('save').onclick();
+    const read=async()=> (await (await db.request('/api/manage?series=2026&id=1')).json())[0];
+    const initial=await read();
+    assert.ok(initial.public_key);
+    get('ratingStars').children[2].click();
+    const other=conflict?await db.update(initial,{rating:5,archived:true}):null;
+    await get('saveAs').onclick();
+    const result=await read();
+    if(conflict){
+      assert.deepEqual(result,other);
+      assert.match(get('result').textContent,/다른 창에서 수정/);
+      assert.equal(get('ratingStars').children[2].getAttribute('aria-pressed'),'true');
+      assert.equal((await db.request('/api/position/key/'+initial.public_key)).status,404);
+    }else{
+      assert.match(confirmations.at(-1),/001.*덮어/);
+      assert.deepEqual(warnings,[]);
+      assert.equal(result.rating,3);
+      assert.equal(result.revision,initial.revision+1);
+      assert.equal(result.public_key,initial.public_key);
+    }
+  });
+}

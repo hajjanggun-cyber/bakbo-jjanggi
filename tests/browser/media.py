@@ -1,4 +1,5 @@
 """Run with Python Playwright, Chromium and ffprobe. All API responses stay local."""
+import hashlib
 import json
 import os
 import subprocess
@@ -291,20 +292,47 @@ def verify_folder(page):
     short.click('#zip')
     short.wait_for_function("document.querySelector('#status').classList.contains('saved')",timeout=180000)
     assert short.inner_text('#status .saved-path') == '\\'.join(['Desktop','11 박보장기 OBS','001','short','박보장기_제001문_숏폼.zip'])
-    for i in [0,1,2,3]:
+    prefix='박보장기_제001문_숏폼'
+    materials=[prefix+'_'+name for name in ('카운트다운.mp4','힌트1.png','힌트2.png','마무리화면.png')]
+    covers=['박보장기_제001문_중수_숏폼.'+ext for ext in ('jpg','png')]
+    for i,filename in enumerate(materials):
         short.locator('.item').nth(i).locator('button').last.click()
         short.wait_for_function("document.querySelector('#status').classList.contains('saved')",timeout=180000)
+        assert short.inner_text('#status .saved-path') == chr(92).join(
+            ['Desktop','11 박보장기 OBS','001','short',filename])
     assert short.evaluate('window.pickCalls')==0
-    assert short.evaluate('''async()=>{
+    # The folder contains both thumbnails in addition to the four ZIP members.
+    saved=short.evaluate('''async zipName=>{
       const root=await (await navigator.storage.getDirectory()).getDirectoryHandle('11 박보장기 OBS');
       const problem=await root.getDirectoryHandle('001');
-      const short=await problem.getDirectoryHandle('short');
-      const names=[];for await(const name of short.keys())names.push(name);
-      const longNames=[];for await(const name of problem.keys())longNames.push(name);
-      return names.includes('박보장기_제001문_숏폼.zip')&&names.includes('박보장기_제001문_숏폼_카운트다운.mp4')
-        &&names.filter(n=>n.endsWith('.png')).length===3&&names.filter(n=>n.endsWith('.jpg')).length===1
-        &&!longNames.some(n=>n.includes('숏폼'));
-    }''')
+      const dir=await problem.getDirectoryHandle('short');
+      const files={}, misplaced=[];
+      for await(const [name,handle] of dir.entries()){
+        const file=await handle.getFile();
+        files[name]={size:file.size};
+        if(name===zipName){
+          files[name].data=await new Promise((resolve,reject)=>{
+            const reader=new FileReader();
+            reader.onload=()=>resolve(reader.result.split(',')[1]);
+            reader.onerror=()=>reject(reader.error);
+            reader.readAsDataURL(file);
+          });
+        }else{
+          const hash=await crypto.subtle.digest('SHA-256',await file.arrayBuffer());
+          files[name].digest=Array.from(new Uint8Array(hash),v=>v.toString(16).padStart(2,'0')).join('');
+        }
+      }
+      for await(const name of problem.keys())if(name.includes('숏폼'))misplaced.push(name);
+      return {files,misplaced};
+    }''',prefix+'.zip')
+    files=saved['files']
+    assert not saved['misplaced'], saved['misplaced']
+    assert sorted(files)==sorted(materials+covers+[prefix+'.zip']), sorted(files)
+    assert all(item['size']>0 for item in files.values())
+    with zipfile.ZipFile(io.BytesIO(base64.b64decode(files[prefix+'.zip']['data']))) as archive:
+        assert archive.namelist()==materials and archive.testzip() is None
+        for name in materials:
+            assert files[name]['digest']==hashlib.sha256(archive.read(name)).hexdigest(), name
     short.close()
     # Deleted directory: choose an alternative folder without regenerating video.
     tab.evaluate("async()=>{const r=await navigator.storage.getDirectory();await r.removeEntry('11 박보장기 OBS',{recursive:true});window.pickMode='alternate'}")

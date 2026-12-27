@@ -621,8 +621,13 @@ let editMove, editTap;
             return notify("기존 문제번호 또는 다음 번호를 입력하세요.");
           const wanted=Number(proposed);
           if(wanted!==expectedId){
-            const found=await api("?page=1&id="+wanted);
-            target=found.rows.find(r=>r.id===wanted);
+            // Keep the loaded revision for this draft so a concurrent edit returns 409.
+            if (row?.id === wanted) {
+              target = row;
+            } else {
+              const found = await api("?page=1&id=" + wanted);
+              target = found.rows.find(r => r.id === wanted);
+            }
             if(!target)return notify("해당 문제번호가 없습니다.");
             if(!confirm("제"+num(wanted)+"문을 현재 장기판으로 덮어쓸까요? 기존 공개 링크와 공개 상태는 그대로 유지됩니다."))
               return notify("저장을 취소했습니다.");

@@ -8,11 +8,11 @@
 
 | 변경 범위 | 문서 | 우선 검사 | 추가 확인 |
 |---|---|---|---|
-| Worker·관리자 인증·저장 | [구조](architecture.md), [데이터](data-contract.md) | npm test, contracts, storage, runtime, hints | 두 Worker, 비공개·충돌·공개 필드 |
-| 사진·배치·방향 | [스캐너](screens/scanner.md) | scanner, storage, contracts | 원본 대조·회전·양 진영 |
+| Worker·관리자 인증·저장 | [구조](architecture.md), [데이터](data-contract.md) | npm test, contracts, storage, runtime, hints, production-updates | 두 Worker, 비공개·충돌·공개 필드 |
+| 사진·배치·방향 | [스캐너](screens/scanner.md) | scanner, storage, contracts, fen-compat | 원본 대조·회전·양 진영 |
 | 문제 관리·힌트 | [매니저](screens/manager.md) | hints, thumbnail, runtime, storage | media.py 양쪽 형식 |
 | 규칙·복기·음성 | [규칙](rules.md), [풀이](screens/play.md) | play, runtime | viewer.py, 롱폼과 숏폼 풀이 |
-| 촬영·독립 HTML | [롱폼](screens/longform.md), [숏폼](screens/shortform.md) | play, hints, runtime | media.py, OBS·설정 JSON |
+| 촬영·독립 HTML | [롱폼](screens/longform.md), [숏폼](screens/shortform.md) | play, hints, runtime, fen-compat | media.py, OBS·설정 JSON |
 | 표지·폴더 | [썸네일](screens/thumbnail.md) | thumbnail, zip-folder | media.py, 실제 출력 크기 |
 | 영상·ZIP | [영상편집](screens/media.md), [소재 상세](harness/media.md) | media, zip-folder, hints | media.py, 10초 안내판 별도 확인 |
 | Python 편집기 | [롱폼 패키지](../templates/longform/README.md), [숏폼 패키지](../templates/shortform/README.md) | archive | 합성 입력으로 두 렌더러 확인 |
