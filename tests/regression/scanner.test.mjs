@@ -42,3 +42,53 @@ test('대조 스캐너 8행 6열 한 궁을 병으로 교체한 뒤 선택 완�
   assert.equal(get('fen').value,'');
   assert.deepEqual(errors,[]);
 });
+
+test('회전·반사·진영 교환과 선수, 전체 목록 및 불완전한 응답',async()=>{
+  const {runInNewContext}=await import('node:vm');
+  const {duplicateIds,decodeBoard}=runInNewContext(['position.js','duplicates.js'].map(name=>
+    readFileSync(new URL('../../public/'+name,import.meta.url),'utf8')).join('\n')+'\n;({duplicateIds,decodeBoard})');
+  const target=decodeBoard('HH03g21p85k');
+  const codes=['HC03g21p85k','HH04k68p86g','HH05g23p85k','CC03k21s85g','CH04g66s84k'];
+  const rows=Array.from({length:21},(_,i)=>({id:i+1,code:codes[i]||'CH03g21p85k'}));
+  rows[20].code='CC03k21s85g';
+  const load=p=>({total:21,rows:rows.slice(20*(p-1),20*p)});
+  assert.deepEqual([...await duplicateIds(target,load)],[1,2,3,4,5,21]);
+  assert.equal((await duplicateIds(decodeBoard('HH03g21r85k'),load)).length,0);
+  await assert.rejects(duplicateIds(target,()=>({total:21,rows:[]})));
+});
+
+test('로그인한 매니저와 스캐너 연결, 여러 번호와 수정·초기화·오류 표시',async t=>{
+  const read=name=>readFileSync(new URL('../../public/'+name,import.meta.url),'utf8');
+  function open(name,url){
+    const dom=new JSDOM(read(name+'.html'),{runScripts:'outside-only',url});
+    const w=dom.window;
+    t.after(()=>w.close());
+    w.BroadcastChannel=BroadcastChannel;
+    w.HTMLCanvasElement.prototype.getContext=()=>null;
+    const run=text=>runInContext(text,dom.getInternalVMContext());
+    run(read('position.js'));run(read('duplicates.js'));
+    return {w,run};
+  }
+  const admin=open('admin','https://example.org/admin');
+  admin.w.api=async()=>({total:2,rows:[{id:3,code:'HH04k68p86g'},{id:5,code:'CC03k21s85g'}]});
+  const manager=admin.run('connectScanner(api)');
+  t.after(()=>manager.close());
+  const {w,run}=open('scanner',admin.w.document.querySelector('a[href*="/scanner#check="]').href);
+  run(read('scanner.js'));
+  const scanner=run('checkChannel');
+  t.after(()=>scanner.close());
+  const status=w.document.querySelector('#duplicate');
+  assert.equal(status.previousElementSibling.id,'scan');
+  async function check(piece,state){
+    run("board={3:'g',21:'"+piece+"',85:'k'};render()");
+    for(let n=0;n<100 && status.dataset.state!==state;n++)await new Promise(r=>setTimeout(r,20));
+    assert.equal(status.dataset.state,state);
+  }
+  await check('p','match');
+  assert.match(status.textContent,/제003문, 제005문/);
+  await check('r','clear');
+  manager.onmessage=e=>manager.postMessage({request:e.data.request,ids:null});
+  await check('p','error');
+  w.document.querySelector('#clear').click();
+  assert.equal(status.textContent,'');
+});

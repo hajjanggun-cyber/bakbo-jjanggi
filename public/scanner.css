@@ -88,3 +88,10 @@ header,.bar,.opts{display:flex;align-items:center;gap:10px}header{margin:0 0 20p
 #palette{grid-template-columns:repeat(4,1fr)}
 }
 #fen{field-sizing:content;height:auto;min-height:4.25em;white-space:pre-wrap}
+
+#info+.bar{flex-wrap:wrap}
+#duplicate{flex:1 1 175px;font-size:14px;font-weight:700;color:#605848;overflow-wrap:anywhere}
+#duplicate[data-state=match],#duplicate[data-state=error]{color:#a33121}
+#duplicate[data-state=clear]{color:#15563d}
+#checkLogin{margin-top:8px;display:flex;gap:6px;flex-wrap:wrap}
+#checkKey{min-width:0;max-width:100%}

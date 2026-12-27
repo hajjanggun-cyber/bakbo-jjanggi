@@ -551,6 +551,7 @@ let editMove, editTap;
     load();
   }
   $("allRows").onclick = resetCatalog;
+  let scannerChannel;
   $("loginPane").onsubmit = async (e) => {
     e.preventDefault();
     const form = e.currentTarget;
@@ -566,6 +567,7 @@ let editMove, editTap;
       await api("?latest=1");
       $("keyField").value = "";
       form.hidden = true;
+      if (typeof connectScanner==="function") scannerChannel=connectScanner(api);
       main.hidden = false;
       openRecord(null, true);
     } catch (err) {
@@ -578,6 +580,7 @@ let editMove, editTap;
   $("logout").onclick = () => {
     if (discard()) {
       key = "";
+      scannerChannel?.close();
       location.reload();
     }
   };

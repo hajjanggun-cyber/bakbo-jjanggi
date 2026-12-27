@@ -262,6 +262,64 @@ for(const btn of document.querySelectorAll("[data-rule]"))btn.onclick=()=>{
  const next=btn.dataset.rule==="1";
  if(bikjang!==next){bikjang=next;render()}
 };
+const checkName = new URLSearchParams(location.hash.slice(1)).get("check");
+const checkChannel = checkName && window.BroadcastChannel ? new BroadcastChannel(checkName) : null;
+let checkTimer, activeCheck, scannerKey="";
+function checkStatus(message,state=""){
+  el("duplicate").textContent=message;
+  el("duplicate").dataset.state=state;
+}
+function showDuplicates(ids){
+  clearTimeout(checkTimer);
+  activeCheck=null;
+  if(!Array.isArray(ids)){
+    checkStatus("검사 실패 · 관리자 로그인 확인","error");
+    el("checkLogin").hidden=false;
+    return;
+  }
+  el("checkLogin").hidden=true;
+  if(ids.length)checkStatus("동일한 문제 있음 · "+ids.map(id=>"제"+String(id).padStart(3,"0")+"문").join(", "),"match");
+  else checkStatus("동일한 문제 없음","clear");
+}
+if(checkChannel)checkChannel.onmessage=({data})=>{
+  if(activeCheck && data.request===activeCheck && !data.position)showDuplicates(data.ids);
+};
+function checkBoard(invalid){
+  clearTimeout(checkTimer);
+  activeCheck=null;
+  el("checkLogin").hidden=true;
+  if(invalid)return checkStatus("");
+  if(!scannerKey && !checkChannel){
+    el("checkLogin").hidden=false;
+    return checkStatus("중복 검사 로그인 필요");
+  }
+  const position={a:{...board},h:el("first").value==="H"};
+  checkStatus("중복 검사 중…");
+  checkTimer=setTimeout(async()=>{
+    const request=activeCheck=crypto.randomUUID();
+    checkTimer=setTimeout(()=>showDuplicates(null),30000);
+    if(!scannerKey)return checkChannel.postMessage({request,position});
+    try{
+      const ids=await duplicateIds(position,async page=>{
+        if(activeCheck!==request)throw Error();
+        const response=await fetch("/api/manage?series=2026&sort=asc&page="+page,{
+          headers:{Authorization:"BakboKey "+encodeURIComponent(scannerKey)},cache:"no-store"
+        });
+        if(!response.ok)throw Error();
+        return response.json();
+      });
+      if(activeCheck===request)showDuplicates(ids);
+    }catch{
+      if(activeCheck===request){scannerKey="";showDuplicates(null)}
+    }
+  },300);
+}
+el("checkLogin").onsubmit=e=>{
+  e.preventDefault();
+  scannerKey=el("checkKey").value;
+  el("checkKey").value="";
+  checkBoard(validation(board));
+};
 function render(){
  for(const btn of document.querySelectorAll("[data-rule]"))btn.setAttribute("aria-pressed",String((btn.dataset.rule==="1")===bikjang));
   drawPreview();
@@ -273,6 +331,7 @@ function render(){
   });
   el("count").textContent="기물 "+Object.keys(board).length+"개";
   const err=validation(board);
+  checkBoard(err);
   el("codeStatus").hidden=true;
   el("codeStatus").textContent="";
   el("result").hidden=true;
@@ -387,6 +446,7 @@ canvas.onclick=e=>{
 async function read(file){
   if(!file||!file.type.startsWith("image/"))return info("이미지 파일을 선택하세요.");
   const current=++seq;el("result").hidden=true;el("complete").disabled=true;
+  checkBoard(true);
   info("사진을 읽고 있습니다…");
   try{
     const pic=await createImageBitmap(file);
