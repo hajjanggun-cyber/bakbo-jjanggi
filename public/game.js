@@ -44,6 +44,7 @@ function showTitle() {
     $("condition").innerHTML = '(' + king(firstHan) + ' 선수 / ' + king(winHan) + ' 승리)';
   }
   $("condition").hidden = free;
+  if($("viewerBikjang")) $("viewerBikjang").textContent=free?"":"빅장 "+(given.bikjang===false?"없음":"있음");
   if (!studio && !document.body.hasAttribute("data-play")) {
     document.title = "박보장기 · " + (free ? "자유 놓기" : "제" + activeId + "문");
   }
@@ -348,6 +349,7 @@ board.onlostpointercapture = board.onpointercancel = (e) => {
 };
 board.oncontextmenu = (e) => e.preventDefault();
 const mateMessage = "외통입니다";
+let passLift = null, passSpeech = null;
 let ended = false,
   ctx,
   serial = 0,
@@ -382,6 +384,8 @@ function trackGain(track) {
 }
 const buffers = new Map();
 let voice = "male";
+// Prime browser Korean voices without a network request from our app.
+try{window.speechSynthesis?.getVoices()}catch{}
 const muteControl = $("muteSound");
 const viewerMuted = () => !!muteControl?.checked;
 if (muteControl) muteControl.onchange = () => {
@@ -449,6 +453,7 @@ for (const type of ["pointerdown", "touchend", "keydown"])
   document.addEventListener(type, unlock, { passive: true, capture: true });
 function stopSound() {
   serial++;
+  if(passSpeech && window.speechSynthesis){window.speechSynthesis.cancel();passSpeech=null;}
   for (const node of playing) {
     node.onended = null;
     try {
@@ -529,13 +534,61 @@ $("testSound").onclick = () => {
   const v = voiceTracks();
   sound([stone, capture, v.check, v.reply, v.mate], true);
 };
+function clearPassLift(restore=false) {
+  if(!passLift)return;
+  const {overlay,animation}=passLift;passLift=null;
+  animation?.cancel();overlay.remove();
+  if(restore)paint(states[n].a,board.firstChild);
+}
+function liftPassingKing(han) {
+  if(!source.naturalWidth || typeof board.animate!=="function") return;
+  const a=states[n].a, kind=han?"g":"k", key=Object.keys(a).find(i=>a[i]===kind);
+  if(key==null)return;
+  const [u,v,w]=pieces[kind], overlay=document.createElement("canvas");
+  overlay.width=overlay.height=w;
+  const c=overlay.getContext("2d");
+  c.beginPath();
+  for(let i=0;i<8;i++){
+    const t=(i+.5)*Math.PI/4;
+    c.lineTo(w/2+w*.54*Math.cos(t),w/2+w*.54*Math.sin(t));
+  }
+  c.closePath();c.clip();c.drawImage(source,u-w/2,v-w/2,w,w,0,0,w,w);
+  Object.assign(overlay.style,{position:"absolute",left:100*(xs[X(key)]-w/2)/W+"%",top:100*(ys[Y(key)]-w/2)/H+"%",
+    width:100*w/W+"%",height:100*w/H+"%",pointerEvents:"none",zIndex:2});
+  overlay.dataset.passKing=kind;
+  const without={...a};delete without[key];paint(without,board.firstChild);board.append(overlay);
+  const animation=overlay.animate([{transform:"translateY(0) scale(1)"},{transform:"translateY(-13%) scale(1.08)",offset:.5},{transform:"translateY(0) scale(1)"}],{duration:360,easing:"ease-in-out"});
+  passLift={overlay,animation};
+  animation.onfinish=()=>{if(passLift?.overlay===overlay)clearPassLift(true)};
+}
+function announcePass(){
+  // Browser fallback is deliberately used until matching recorded assets are available.
+  // This respects the viewer's mute setting and does not block the next move.
+  if(viewerMuted()||window.bakboAudioEnabled===false)return stopSound();
+  if(typeof window.SpeechSynthesisUtterance!=="function"||!window.speechSynthesis)return sound([stone]);
+  stopSound();
+  const utterance=new SpeechSynthesisUtterance("한수쉼");
+  utterance.lang="ko-KR";utterance.rate=.95;utterance.pitch=voice==="male"?.85:1.15;utterance.volume=callGain;
+  const voices=window.speechSynthesis.getVoices().filter(v=>/^ko/i.test(v.lang));
+  const pattern=voice==="male"?/male|남성|인준|현우|injoon|hyunwoo/i:/female|여성|선희|지민|sunhi|jimin/i;
+  const selected=voices.find(v=>pattern.test(v.name)&&!(voice==="male"&&/female/i.test(v.name)))||voices[0];
+  if(selected)utterance.voice=selected;
+  passSpeech=utterance;utterance.onend=()=>{if(passSpeech===utterance)passSpeech=null};
+  try{window.speechSynthesis.speak(utterance)}catch{passSpeech=null;sound([stone]);}
+}
 function go(t, announce = false) {
   gesture = null;
   const previous = n;
   n = Math.min(states.length - 1, Math.max(0, t));
   sel = null;
   draw();
-  if (states[n].pass) return stopSound();
+  if (states[n].pass) {
+    if(n===previous+1){
+      liftPassingKing(!hanTurn());
+      announcePass();
+    }else stopSound();
+    return;
+  }
   if (announce || n === previous + 1) {
     const { a, j } = states[n],
       before = states[n - 1].a;
@@ -624,6 +677,7 @@ function play(j) {
       sel === null ? "움직일 말을 먼저 선택하세요." : reason(a, sel, j);
 }
 function draw() {
+  clearPassLift();
   board.classList.toggle("cho", !hanTurn());
   let { a, j } = states[n],
     r = hanTurn(),

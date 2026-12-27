@@ -79,7 +79,7 @@ function topHan(a) {
 globalThis.BakboPosition = { decodeBoard, validation };
 
 function fromScannerFen(text) {
-  const match = /^([1-9rheakcpRHEAKCP/]+) ([bw]) - - 0 1\s*\|\s*선수:\s*([한초])\s*\|\s*승리:\s*([한초])\s*\|\s*남쪽:\s*([한초])\s*\|\s*빅장:\s*(있음|없음|적용|미적용)$/.exec(text);
+  const match = /^([1-9rheakcpRHEAKCP/]+) ([bw]) - - 0 1\s*\|\s*선수:\s*([한초])\s*\|\s*승리:\s*([한초])\s*\|\s*남쪽:\s*([한초])\s*\|\s*빅장:\s*(있음|없음|적용|미적용)(?:\s*\|\s*문제번호:\s*([0-9]{1,9}))?$/.exec(text);
   if (!match) throw Error("스캐너에서 설정 포함 FEN 전체를 복사하세요.");
   const rows=match[1].split("/"), h=match[2]==="b", south=match[5]==="한", a={};
   if (h !== (match[3]==="한")) throw Error("FEN 차례와 선수 정보가 다릅니다.");
@@ -95,5 +95,5 @@ function fromScannerFen(text) {
   });
   const err=validation(a);
   if(err || topHan(a)===south) throw Error(err||"궁의 위치를 확인하세요.");
-  return {a,h,w:match[4]==="한",bikjang:["있음","적용"].includes(match[6])};
+  return {a,h,w:match[4]==="한",bikjang:["있음","적용"].includes(match[6]),...(match[7]?{problemNumber:match[7].padStart(3,"0")}:{})};
 }

@@ -1,7 +1,8 @@
 import './short-layout.js?v=sns1';
+import './long-header.js?v=20261227batch1';
 import {clock} from './clock.js?v=sns1';
 const short=globalThis.BakboShort;
-import {recallZipFolder,rememberZipFolder,chooseZipFolder,problemFolder,savedFolderPath,showSavedStatus,showPlainStatus,saveFileToFolder,mediaFilename} from './zip-folder.js?v=7';
+import {recallZipFolder,rememberZipFolder,chooseZipFolder,problemFolder,savedFolderPath,showSavedStatus,showPlainStatus,saveFileToFolder,mediaFilename} from './zip-folder.js?v=8';
 const $=id=>document.getElementById(id);
 $('close').onclick=()=>window.close();
 async function image(src){
@@ -31,27 +32,30 @@ async function init(){
   bg.save();bg.shadowColor='#132e2877';bg.shadowBlur=9;bg.shadowOffsetY=6;
   if(v)bg.imageSmoothingQuality="high";
   bg.drawImage(board,...(v?short.board:[496,27,928,1026]));bg.restore();
-  const y=v?132:89;
-  bg.drawImage(seal,...(v?[201,89,88,88]:[48,50,78,78]));
-  text(bg,'박보장기',v?415:224,y,v?57:45,milk,v?224:170);
-  text(bg,title,v?635:399,y,v?46:41,gold,v?205:153);
-  const line=v?236:89;
-  bg.drawImage(first,v?431:1462,line-39,78,78);
-  text(bg,'선수',v?568:1596,line,v?48:45);
-  text(bg,'/',v?631:1663,line,45);
-  bg.drawImage(win,v?671:1690,line-39,78,78);
-  text(bg,'승리',v?805:1826,line,v?48:45);
-  for(let i=0;i<5;i++){
-    bg.beginPath();
-    for(let j=0;j<10;j++){
-      const a=j*Math.PI/5-Math.PI/2,r=v?(j%2?12:24):(j%2?14:29);
-      bg.lineTo((v?103+i*55:78+i*67)+r*Math.cos(a),(v?236:181)+r*Math.sin(a));
+  if(!v)globalThis.BakboLongHeader(bg,{seal,first,win,title,rating,bikjang:data.bikjang!==false});
+  else {
+    const y=v?132:89;
+    bg.drawImage(seal,...(v?[201,89,88,88]:[48,50,78,78]));
+    text(bg,'박보장기',v?415:224,y,v?57:45,milk,v?224:170);
+    text(bg,title,v?635:399,y,v?46:41,gold,v?205:153);
+    const line=v?236:89;
+    bg.drawImage(first,v?431:1462,line-39,78,78);
+    text(bg,'선수',v?568:1596,line,v?48:45);
+    text(bg,'/',v?631:1663,line,45);
+    bg.drawImage(win,v?671:1690,line-39,78,78);
+    text(bg,'승리',v?805:1826,line,v?48:45);
+    for(let i=0;i<5;i++){
+      bg.beginPath();
+      for(let j=0;j<10;j++){
+        const a=j*Math.PI/5-Math.PI/2,r=v?(j%2?12:24):(j%2?14:29);
+        bg.lineTo((v?103+i*55:78+i*67)+r*Math.cos(a),(v?236:181)+r*Math.sin(a));
+      }
+      bg.closePath();bg.lineJoin='round';bg.lineWidth=4;
+      bg.strokeStyle=i<rating?'#ffda62':milk;bg.fillStyle=i<rating?'#ffda62':'#526f67';bg.fill();bg.stroke();
     }
-    bg.closePath();bg.lineJoin='round';bg.lineWidth=4;
-    bg.strokeStyle=i<rating?'#ffda62':milk;bg.fillStyle=i<rating?'#ffda62':'#526f67';bg.fill();bg.stroke();
   }
-  const labels=['카운트다운','힌트 1','힌트 2','마무리 화면','해설'];
-  const order=v?[0,1,2,3]:[0,1,2,4,3];
+  const labels=['카운트다운','힌트 1','힌트 2','마무리 화면'];
+  const order=[0,1,2,3];
   const phrases=['더 많은 박보 문제는?','더 많은 문제를 만나보세요','다음 문제에 도전하세요',
     '재미있는 박보장기가 가득한 곳','날마다 새로운 장기 문제','장기 실력을 키우고 싶다면?',
     '또 다른 묘수가 궁금하다면?','구독하고 다음 문제도 만나보세요'];
@@ -95,21 +99,7 @@ async function init(){
     const center=v?1279:469+offset,step=Math.min(v?45:43,fitted+5);
     lines.forEach((s,i)=>text(ctx,s,x,center+(i-.5)*step,fitted,milk,width));
   }
-  const enabled=[true,!!moves,!!piece,true,true];
-  function explanation(){
-    // Approved B design: same center and diameter as the longform clock.
-    const x=240,y=540;
-    ctx.save();
-    ctx.beginPath();ctx.arc(x,y,169,0,2*Math.PI);
-    ctx.fillStyle='#1f4037';ctx.fill();ctx.strokeStyle='#e2c77f';ctx.lineWidth=5;ctx.stroke();
-    ctx.beginPath();ctx.arc(x,y,155,0,2*Math.PI);
-    ctx.strokeStyle='#b9a473';ctx.lineWidth=2;ctx.stroke();
-    ctx.beginPath();
-    for(const line of [y-83,y+83]){ctx.moveTo(x-63,line);ctx.lineTo(x+63,line);}
-    ctx.strokeStyle='#d5b86b';ctx.lineWidth=3;ctx.stroke();
-    ctx.font='700 112px Bakbo';ctx.fillStyle=milk;ctx.textAlign='center';ctx.textBaseline='middle';
-    ctx.fillText('해설',x,y,235);ctx.restore();
-  }
+  const enabled=[true,!!moves,!!piece,true];
   function panel(x,y,w,h,r){
     ctx.beginPath();ctx.roundRect(x-w/2,y-h/2,w,h,r);ctx.fillStyle='#1f4037';ctx.fill();
     if(!v){ctx.lineWidth=2;ctx.strokeStyle='#decf96';ctx.stroke();}
@@ -142,7 +132,6 @@ async function init(){
   function render(i,frame=0){
     ctx.drawImage(base,0,0);
     if(!i){if(!v&&total()===300)countdownNotice(ctx);return clock(ctx,v,frame,total());}
-    if(i===4)return explanation();
     const x=v?short.center:247;
     if(i===3){
       // C안: 롱폼만 청록색 패널을 추가하고 외곽선 밑변을 맨 아래 줄 초 궁의 팔각형 밑변(1022px)에 정렬한다.
@@ -161,22 +150,38 @@ async function init(){
     if(v)panel(x,short.badge,200,70,32);else panel(x,540,402,298,26);
     text(ctx,v?labels[i]:'[HINT'+i+']',x,v?short.badge:452,v?44:41,gold);
     if(i===1){
-      const who=winHan?'한':'초';
+      const totalMoves=2*moves-(firstHan===winHan?1:0),who=win;
+      const value='의 '+moves+'수 (총 '+totalMoves+'수)에';
       if(v){
-        const parts=[who+'의 ',moves+'번째 수','에 외통'];
-        ctx.font='700 56px Bakbo';
+        const parts=[value,' 외통'],size=47;
+        ctx.font='700 '+size+'px Bakbo';
         const widths=parts.map(p=>ctx.measureText(p).width);
-        let left=x-widths.reduce((a,b)=>a+b,0)/2;
-        parts.forEach((p,k)=>{text(ctx,p,left+widths[k]/2,short.caption,56,k===1?gold:milk);left+=widths[k]});
+        const icon=65,gap=7;
+        let left=x-(icon+gap+widths.reduce((a,b)=>a+b,0))/2;
+        ctx.drawImage(who,left,short.caption-icon/2,icon,icon);left+=icon+gap;
+        parts.forEach((p,k)=>{text(ctx,p,left+widths[k]/2,short.caption,size,k===1?gold:milk);left+=widths[k]});
       }else{
-        text(ctx,who+'의 '+moves+'번째',x,543,54,milk,355);
-        text(ctx,'수에 외통',x,616,54);
+        const size=43,icon=61,gap=6,part='의 '+moves+'수';
+        ctx.font='700 '+size+'px Bakbo';
+        const width=ctx.measureText(part).width;
+        const left=x-(icon+gap+width)/2;
+        ctx.drawImage(who,left,539-icon/2,icon,icon);
+        text(ctx,part,left+icon+gap+width/2,539,size);
+        text(ctx,'(총 '+totalMoves+'수)에 외통',x,614,42,gold,355);
       }
     }else{
-      text(ctx,'첫 기물은',v?x-181:x,v?short.caption:530,v?62:47);
-      ctx.drawImage(piece,v?x-47:x-92,v?short.caption-47:568,94,94);
-      text(ctx,name,v?x+87:x+50,v?short.caption:615,v?62:58,gold);
-      if(v)text(ctx,'입니다',x+202,short.caption,56);
+      if(v){
+        const size=56,icon=94,gap=12,a='첫 기물은',b='입니다';
+        ctx.font='700 '+size+'px Bakbo';
+        const w1=ctx.measureText(a).width,w2=ctx.measureText(b).width;
+        const left=x-(w1+w2+icon+2*gap)/2;
+        text(ctx,a,left+w1/2,short.caption,size);
+        ctx.drawImage(piece,left+w1+gap,short.caption-icon/2,icon,icon);
+        text(ctx,b,left+w1+gap+icon+gap+w2/2,short.caption,size);
+      }else{
+        text(ctx,'첫 기물은',x,530,47);
+        ctx.drawImage(piece,x-47,568,94,94);
+      }
     }
   }
   $('title').textContent='박보장기 '+format+' 영상 편집';

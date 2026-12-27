@@ -31,14 +31,14 @@ test('기억한 폴더 재사용, 삭제 또는 권한 거부 시 재선택',asy
   assert.equal(await chooseZipFolder(directory({permission:'denied'}).dir,options),dir);
   assert.equal(picks,2);
 });
-test('폴더 선택 취소는 전달하고 기존 파일은 덮어쓰지 않음',async()=>{
+test('폴더 선택 취소는 전달하고 명시한 기존 파일만 덮어씀',async()=>{
   const cancelled=Object.assign(new Error('cancel'),{name:'AbortError'});
   await assert.rejects(chooseZipFolder(null,{pick:async()=>{throw cancelled},remember:async()=>{throw Error('unexpected')}}),{name:'AbortError'});
   const {dir,contents}=directory({files:['test.zip','test (1).zip']});
   const bytes=new Uint8Array([1,2,3]);
-  assert.equal(await saveFileToFolder(dir,'test.zip',bytes),'test (2).zip');
-  assert.equal(contents.get('test.zip'),'old');assert.equal(contents.get('test (1).zip'),'old');
-  assert.deepEqual(contents.get('test (2).zip'),bytes);
+  assert.equal(await saveFileToFolder(dir,'test.zip',bytes),'test.zip');
+  assert.deepEqual(contents.get('test.zip'),bytes);assert.equal(contents.get('test (1).zip'),'old');
+  assert.equal(contents.has('test (2).zip'),false);
 });
 
 test('문제별 하위 폴더 생성·재사용, 미저장 문제 안전한 폴더명',async()=>{
@@ -60,9 +60,9 @@ test('문제별 하위 폴더 생성·재사용, 미저장 문제 안전한 폴�
   assert.equal(await problemFolder(root,'../escape'),await problemFolder(root,'새 문제'));
   const data=new Uint8Array([1]);
   assert.equal(await saveFileToFolder(first,'test.png',data),'test.png');
-  assert.equal(await saveFileToFolder(first,'test.png',data),'test (1).png');
+  assert.equal(await saveFileToFolder(first,'test.png',data),'test.png');
   assert.equal(await saveFileToFolder(second,'test.mp4',data),'test.mp4');
-  assert.equal(await saveFileToFolder(second,'test.mp4',data),'test (1).mp4');
+  assert.equal(await saveFileToFolder(second,'test.mp4',data),'test.mp4');
 });
 
 
@@ -91,7 +91,7 @@ test('숏폼은 같은 문제 폴더 아래 short에만 저장하고 롱폼과 �
   await saveFileToFolder(short,'썸네일.jpg',b);
   assert.deepEqual(root.children.get('001').contents.get('썸네일.jpg'),a);
   assert.deepEqual(root.children.get('001').children.get('short').contents.get('썸네일.jpg'),b);
-  assert.equal(await saveFileToFolder(short,'썸네일.jpg',b),'썸네일 (1).jpg');
+  assert.equal(await saveFileToFolder(short,'썸네일.jpg',b),'썸네일.jpg');
   assert.equal((await problemFolder(root.dir,'제10001문',true)).name,'short');
   assert.ok(root.children.has('10001'));
 });

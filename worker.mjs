@@ -39,6 +39,7 @@ async function ensureColumns(db) {
     ["moves", "INTEGER CHECK(moves BETWEEN 1 AND 999)"],
     ["unit", "TEXT"],
     ["rating", "INTEGER CHECK(rating BETWEEN 1 AND 5)"],
+    ["public_key", "TEXT"],
   ]) {
     if (existing.includes(column)) continue;
     try {
@@ -51,6 +52,7 @@ async function ensureColumns(db) {
       if (!(await columns()).includes(column)) throw err;
     }
   }
+  await db.prepare("CREATE UNIQUE INDEX IF NOT EXISTS bakbo_series_2026_public_key ON bakbo_series_2026(public_key)").run();
 }
 
 async function catalog(db, params) {
@@ -95,7 +97,8 @@ export default {
       db = env.DB;
     try {
       const match = path.match(/^\/api\/position\/([1-9]\d{0,8})$/);
-      if (match && req.method === "GET") {
+      const keyMatch = path.match(/^\/api\/position\/key\/([a-f0-9]{32})$/);
+      if ((match || keyMatch) && req.method === "GET") {
         if (
           !(await db
             .prepare(
@@ -104,11 +107,14 @@ export default {
             .first())
         )
           return json({ error: "공개되지 않은 문제입니다." }, 404);
+        // Old databases have no public_key column until an authenticated write.
+        if (keyMatch && !(await db.prepare("PRAGMA table_info(bakbo_series_2026)").all()).results.some(c=>c.name==="public_key"))
+          return json({error:"공개되지 않은 문제입니다."},404);
         const row = await db
-          .prepare("SELECT * FROM bakbo_series_2026 WHERE id=? AND archived=0")
-          .bind(Number(match[1]))
+          .prepare(keyMatch ? "SELECT * FROM bakbo_series_2026 WHERE public_key=? AND archived=0" : "SELECT * FROM bakbo_series_2026 WHERE id=? AND archived=0")
+          .bind(keyMatch ? keyMatch[1] : Number(match[1]))
           .first();
-        return row
+        return row && (keyMatch || !row.public_key)
           ? json({
               code: row.code,
               rating: row.rating ?? null,
@@ -194,6 +200,7 @@ export default {
       const enabled = bikjang === undefined ? null : Number(bikjang);
       const archived = data.archived === undefined ? null : Number(data.archived);
       if (data.id === null) {
+        if (data.randomLink !== undefined && typeof data.randomLink !== "boolean") return json({},400);
         if (
           !Number.isSafeInteger(data.expectedId) ||
           data.expectedId < 1 ||
@@ -202,7 +209,7 @@ export default {
           return json({}, 400);
         const record = await db
           .prepare(
-            "INSERT INTO bakbo_series_2026(id,code,bikjang,rating,archived,moves,unit) SELECT next_id,?,?,?,?,?,? FROM (SELECT COALESCE(MAX(id),0)+1 AS next_id FROM bakbo_series_2026) WHERE next_id=? AND next_id<=999999999 RETURNING *",
+            "INSERT INTO bakbo_series_2026(id,code,bikjang,rating,archived,moves,unit,public_key) SELECT next_id,?,?,?,?,?,?,? FROM (SELECT COALESCE(MAX(id),0)+1 AS next_id FROM bakbo_series_2026) WHERE next_id=? AND next_id<=999999999 RETURNING *",
           )
           .bind(
             position.code,
@@ -210,6 +217,7 @@ export default {
             data.rating ?? null,
             archived ?? 0,
             data.moves ?? null, data.unit ?? null,
+            data.randomLink ? crypto.randomUUID().replaceAll("-","") : null,
             data.expectedId,
           )
           .first();

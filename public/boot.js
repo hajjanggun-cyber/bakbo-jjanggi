@@ -1,5 +1,6 @@
 async function boot() {
   const num = Number(puzzleId);
+  const publicKey = params.get("key");
   const preview = new URLSearchParams(location.hash.slice(1));
   const legacy = !params.has("id") && !free && params.has("p") && document.body.hasAttribute("data-viewer");
   const temporary = preview.has("draft") && document.body.hasAttribute("data-play");
@@ -18,13 +19,15 @@ async function boot() {
   } else if (free) {
     given = { a: start };
     hanTop = true;
-  } else if (num >= 1) {
-    const response = await fetch("/api/position/" + num, {
+  } else if (publicKey !== null || num >= 1) {
+    if(publicKey !== null && !/^[a-f0-9]{32}$/.test(publicKey)) throw Error("공개되지 않은 문제입니다.");
+    const response = await fetch("/api/position/" + (publicKey !== null ? "key/"+publicKey : num), {
       cache: "no-store",
     });
     if (response.ok) {
       const record = await response.json();
       given = decodeBoard(record.code);
+      if(publicKey!==null) activeId="";
       given.rating = record.rating;
       given.bikjang = record.bikjang !== 0;
       if (validation(given.a)) throw Error("배치를 확인해 주세요.");
@@ -44,7 +47,7 @@ async function boot() {
     : ["game.js"]) {
     await new Promise((resolve, reject) => {
       const script = document.createElement("script");
-      script.src = file + (file === "editor.js" ? "?v=20261223manager7" : "?v=20261224viewer1");
+      script.src = file + "?v=20261227batch1";
       script.onload = resolve;
       script.onerror = () => reject(Error("화면을 불러오지 못했습니다."));
       document.body.append(script);
@@ -52,7 +55,7 @@ async function boot() {
   }
   if (studio) $("loginPane").hidden = false;
   else document.querySelector("main").hidden = false;
-  if (!studio && preview.has("draft") && document.body.hasAttribute("data-play")) document.title = "임시 배치 · " + (activeId ? "제" + activeId + "문" : "박보장기");
+  if (!studio && preview.has("draft") && document.body.hasAttribute("data-viewer")) document.title = "임시 배치 · " + (activeId ? "제" + activeId + "문" : "박보장기");
   $("loading").remove();
 }
 boot().catch(

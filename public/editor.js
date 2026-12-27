@@ -120,7 +120,8 @@ let editMove, editTap;
     const side = (han) => han ? "한" : "초";
     return ranks.join("/") + (firstHan ? " b" : " w") + " - - 0 1" +
       " | 선수:" + side(firstHan) + " | 승리:" + side(winHan) +
-      " | 남쪽:" + side(!upright) + " | 빅장:" + (bikjangEnabled ? "있음" : "없음");
+      " | 남쪽:" + side(!upright) + " | 빅장:" + (bikjangEnabled ? "있음" : "없음") +
+      (row ? " | 문제번호:" + num(row.id) : "");
   }
   let copyTimer;
   const copyLabel = $("copyFen").querySelector("span");
@@ -212,7 +213,7 @@ let editMove, editTap;
   function updateAddress() {
     const url =
       !pending() && row && !row.archived && snapshot() === original
-        ? location.origin + "/play?id=" + num(row.id)
+        ? location.origin + (row.public_key ? "/play?key=" + row.public_key : "/play?id=" + num(row.id))
         : "";
     const invalid = pending() || validation(draft);
     const id = row ? "?id=" + num(row.id) : "";
@@ -234,7 +235,7 @@ let editMove, editTap;
       else
         link.href =
           path +
-          (filming && (withHints || !url) ? id + "#" + capture : suffix);
+          (filming && (withHints || !url || row?.public_key) ? id + "#" + capture : name === "openComment" && url ? (row.public_key ? "?key=" + row.public_key : id) : suffix);
       link.setAttribute("aria-disabled", String(!!invalid));
     }
     $("longMedia").disabled = $("shortMedia").disabled = !!invalid || !moves.validity.valid;
@@ -269,7 +270,7 @@ let editMove, editTap;
       tab.sessionStorage.setItem(media?"bakbo:media":"bakbo:cover", JSON.stringify({
         vertical, title: row ? "제" + num(row.id) + "문" : "새 문제",
         firstHan, rating, level: levels[rating], board: canvas.toDataURL(),
-        ...(media ? {...hints(),winHan,art:pieceArt(unit.value),name:unit.value?nameOf(unit.value):""} : {}),
+        ...(media ? {...hints(),winHan,bikjang:bikjangEnabled,art:pieceArt(unit.value),name:unit.value?nameOf(unit.value):""} : {}),
       }));
       tab.location.replace(media?"/media?v=intro1":"/thumbnail?v=savedstatus2");
     } catch {
@@ -587,7 +588,7 @@ let editMove, editTap;
     if (validation(draft)) return notify(validation(draft));
     if (toggle && snapshot() !== original)
       return notify("배치 변경을 먼저 저장하세요.");
-    const archived = copyAsNew
+    let archived = copyAsNew
       ? false
       : toggle
         ? !row.archived
@@ -606,29 +607,40 @@ let editMove, editTap;
       return;
     main.inert = true;
     try {
-      let expectedId;
+      let expectedId, target = copyAsNew ? null : row;
       if (copyAsNew || !row) {
         notify("새 문제 번호를 확인하고 있습니다…");
         const latest = await api("?latest=1");
         expectedId = (latest.id ?? 0) + 1;
         if (expectedId > 999999999)
           return notify("저장 가능한 번호를 초과했습니다.");
-        const prefix = row ? "제" + num(row.id) + "문은 그대로 두고, " : "";
-        if (
-          !confirm(
-            prefix +
-              "제" +
-              num(expectedId) +
-              "문으로 새로 저장하고 공개할까요?",
-          )
-        )
-          return notify("저장을 취소했습니다.");
+        if(copyAsNew){
+          const proposed=prompt("저장할 문제번호를 입력하세요. 기존 번호는 확인 후 덮어쓸 수 있습니다.",num(expectedId));
+          if(proposed===null)return notify("저장을 취소했습니다.");
+          if(!/^\d{1,9}$/.test(proposed.trim())||Number(proposed)<1||Number(proposed)>expectedId)
+            return notify("기존 문제번호 또는 다음 번호를 입력하세요.");
+          const wanted=Number(proposed);
+          if(wanted!==expectedId){
+            const found=await api("?page=1&id="+wanted);
+            target=found.rows.find(r=>r.id===wanted);
+            if(!target)return notify("해당 문제번호가 없습니다.");
+            if(!confirm("제"+num(wanted)+"문을 현재 장기판으로 덮어쓸까요? 기존 공개 링크와 공개 상태는 그대로 유지됩니다."))
+              return notify("저장을 취소했습니다.");
+            archived=!!target.archived;
+          }
+        }
+        if(!target){
+          const prefix = row ? "제" + num(row.id) + "문은 그대로 두고, " : "";
+          if(!confirm(prefix+"제"+num(expectedId)+"문으로 새로 저장하고 공개할까요?"))
+            return notify("저장을 취소했습니다.");
+        }
       }
       notify("저장 중입니다…");
       row = await api("", {
         expectedId,
-        id: copyAsNew ? null : (row?.id ?? null),
-        revision: copyAsNew ? undefined : row?.revision,
+        id: target?.id ?? null,
+        revision: target?.revision,
+        ...(!target ? {randomLink:true} : {}),
         code: code(),
         bikjang: bikjangEnabled,
         rating,

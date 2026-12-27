@@ -21,7 +21,7 @@ function dir(name){
   };
 }
 
-test('롱폼 해설 B안·마무리 C안 위치·개별 다운로드·ZIP 순서와 숏폼 보호',async()=>{
+test('롱폼 해설 PNG 제외·장기알 힌트·마무리 C안·개별 다운로드·ZIP 순서와 숏폼 보호',async()=>{
   const root=dir('11 박보장기 OBS 녹화');
   const savedGlobals=new Map();
   const expose=(key,value)=>{
@@ -66,20 +66,20 @@ test('롱폼 해설 B안·마무리 C안 위치·개별 다운로드·ZIP 순서
         assert.equal(w.document.querySelector('main').hidden,false,get('error').textContent);
         const rows=[...w.document.querySelectorAll('.item')];
         assert.deepEqual(rows.map(r=>r.firstElementChild.textContent),[
-          '카운트다운','힌트 1','힌트 2',...(vertical?[]:['해설']),'마무리 화면']);
+          '카운트다운','힌트 1','힌트 2','마무리 화면']);
         assert.equal(get('preview').width,vertical?1080:1920);
         assert.equal(get('preview').height,vertical?1920:1080);
         if(vertical)assert.ok(calls.some(c=>c[0]==="image"&&c.slice(2).join(",")==="70,348,790,874"));
         if(!vertical){
+          assert.ok(calls.some(c=>c[0]==='text'&&c[1]==='고정댓글창 링크'));
           assert.ok(calls.some(c=>c[0]==='image'&&c.slice(2).join(',')==='496,27,928,1026'));
-          calls.length=0;rows[3].firstElementChild.click();
-          assert.equal(rows[3].firstElementChild.getAttribute('aria-pressed'),'true');
-          assert.equal(rows[4].firstElementChild.getAttribute('aria-pressed'),'false');
-          assert.ok(calls.some(c=>c[0]==='arc'&&c[1]===240&&c[2]===540&&c[3]===169));
-          assert.ok(calls.some(c=>c[0]==='arc'&&c[1]===240&&c[2]===540&&c[3]===155));
-          assert.ok(calls.some(c=>c[0]==='fill'&&c[1]==='#1f4037'));
-          assert.ok(calls.some(c=>c[0]==='text'&&c[1]==='해설'&&c[2]===240&&c[3]===540&&c[5]==='#fffdf2'));
         }
+        calls.length=0;rows[1].firstElementChild.click();
+        assert.ok(calls.some(c=>c[0]==='text'&&c[1].includes('총 25수')));
+        assert.ok(calls.some(c=>c[0]==='image'&&c[1]?.src?.endsWith('han-king.png')));
+        calls.length=0;rows[2].firstElementChild.click();
+        assert.ok(calls.some(c=>c[0]==='text'&&c[1]==='첫 기물은'));
+        assert.ok(!calls.some(c=>c[0]==='text'&&c[1]==='병'));
         // Ending settings must still select the final row after inserting explanation.
         // The approved C panel is longform-only; its outer bottom edge aligns with the bottom-row Cho king octagon.
         calls.length=0;
@@ -101,7 +101,7 @@ test('롱폼 해설 B안·마무리 C안 위치·개별 다운로드·ZIP 순서
         }
         assert.equal(rows.at(-1).firstElementChild.getAttribute('aria-pressed'),'true');
         const expected=vertical?['카운트다운.mp4','힌트1.png','힌트2.png','마무리화면.png'].map(n=>'박보장기_제002문_숏폼_'+n):
-          ['10초.mp4','힌트1.png','힌트2.png','인트로해설.png','마무리.png'];
+          ['10초.mp4','힌트1.png','힌트2.png','마무리.png'];
         for(let i=0;i<rows.length;i++){
           await rows[i].lastElementChild.onclick();
           assert.ok(get('status').classList.contains('saved'),get('status').textContent);

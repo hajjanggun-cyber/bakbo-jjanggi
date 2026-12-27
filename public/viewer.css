@@ -190,3 +190,10 @@ body[data-viewer] header h1 i { flex: none; }
     #viewerControls nav svg { width: 1.18em; }
   }
 }
+
+/* Keep the designated navigation row aligned on narrow phones. */
+#viewerTopLinks{display:flex;justify-content:flex-end;align-items:center;gap:8px;margin:6px 3% 0;min-height:22px;font-size:clamp(11px,3.3vw,15px);font-weight:650;color:#315d4c}
+#viewerTopLinks a{color:#315d4c;text-decoration:none;border:1px solid #a0b6a8;border-radius:6px;padding:4px 7px;white-space:nowrap}
+#viewerControls nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+#viewerControls nav button{width:100%;min-width:0;justify-content:center}
+@media(max-width:350px){#viewerControls nav button,#viewerControls #pass{font-size:10px;letter-spacing:-.6px;gap:1px}#viewerControls nav svg{width:.8em}}

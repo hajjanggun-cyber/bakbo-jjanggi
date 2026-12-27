@@ -77,16 +77,8 @@ export function showSavedStatus(status,path){
   status.classList.add('saved');
 }
 export async function saveFileToFolder(folder,filename,bytes){
-  // Match ordinary browser downloads: keep existing files, suffix duplicates.
-  let name=filename;
-  for(let n=1;;n++){
-    try{await folder.getFileHandle(name)}
-    catch(e){
-      if(e.name==='NotFoundError')break;
-      if(e.name!=='TypeMismatchError')throw e;
-    }
-    name=filename.replace(/(\.[^.]+)$/,' ('+n+')$1');
-  }
+  // Replace only the named file inside the permissioned problem folder.
+  const name=filename;
   const file=await folder.getFileHandle(name,{create:true});
   const writer=await file.createWritable();
   try{await writer.write(bytes);await writer.close()}

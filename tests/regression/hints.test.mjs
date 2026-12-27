@@ -30,6 +30,7 @@ test('매니저 힌트 저장·새 이름·불러오기·미저장 전달과 초
  w.HTMLDialogElement.prototype.showModal=function(){this.open=true};
  w.HTMLDialogElement.prototype.close=function(){this.open=false};
  w.confirm=()=>true;
+ w.prompt=(_,suggested)=>suggested;
  w.alert=msg=>assert.fail(msg);
  w.fetch=(path,options)=>db.request(path,options.body?JSON.parse(options.body):undefined);
  get('keyField').value='test-only';
@@ -61,7 +62,9 @@ test('매니저 힌트 저장·새 이름·불러오기·미저장 전달과 초
  assert.doesNotMatch(get('openComment').href,/moves|unit/);
  assert.equal(get('copyLink').disabled,true);
  await get('save').onclick();
- assert.match(get('outLink').value,/play\?id=001$/);
+ assert.match(get('outLink').value,/play\?key=[a-f0-9]{32}$/);
+ const link1=get('outLink').value;
+ assert.match(get('outFen').value,/문제번호:001$/);
  assert.equal(get('openComment').href,get('outLink').value);
  assert.equal(get('copyLink').disabled,false);
  await get('archive').onclick();
@@ -71,7 +74,8 @@ test('매니저 힌트 저장·새 이름·불러오기·미저장 전달과 초
  assert.match(get('openComment').hash,/^#draft=/);
  await get('archive').onclick();
  await get('saveAs').onclick();
- assert.match(get('outLink').value,/play\?id=002$/);
+ assert.match(get('outLink').value,/play\?key=[a-f0-9]{32}$/);
+ assert.notEqual(get('outLink').value,link1);
  get('create').click();
  assert.equal(get('commentAddress').hidden,false);
  assert.equal(get('openComment').hasAttribute('href'),false);

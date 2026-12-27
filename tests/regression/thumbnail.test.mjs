@@ -114,7 +114,7 @@ test('썸네일 JPG·PNG 다운로드 완료 B안과 중복 저장 경로',async
     for(let i=0;i<100&&get('png').disabled;i++)await new Promise(r=>setTimeout(r,5));
     assert.equal(get('png').disabled,false,get('status').textContent);
     const base=vertical?'박보장기_제001문_중수_숏폼':'썸네일';
-    for(const [ext,suffix] of [['jpg',''],['png',''],['png',' (1)']]){
+    for(const [ext,suffix] of [['jpg',''],['png',''],['png','']]){
       await get(ext).onclick();
       const filename=base+suffix+'.'+ext;
       const parts=['Desktop',root.name,'001',...(vertical?['short']:[]),filename];

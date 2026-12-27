@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>박보장기 숏폼</title>
+<title>숏폼촬영</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#101f1d;color:#fffdf2;font:16px/1.5 "Malgun Gothic",sans-serif}
 main{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center}
@@ -364,8 +364,8 @@ function render(stage,turn=''){
   }
   ctx.shadowColor='rgba(16,44,34,.65)';ctx.shadowBlur=6;ctx.shadowOffsetY=4;
   if(stage===0)caption([['어떤 수로 '],['외통',gold],['을 낼까요?']],layout.caption,55);
-  else if(stage===1)caption([[(a.w?'한':'초')+'의 '],[c.moves+'번째 수',gold],['에 외통']],layout.caption,56);
-  else if(stage===2)caption([['첫 기물은 '],[c.unit,null,true],[units[c.unit],gold],['입니다']],layout.caption,56);
+  else if(stage===1)caption([[a.w?'g':'k',null,true],['의 '+c.moves+'수 (총 '+(2*c.moves-(a.h===a.w?1:0))+'수)에 외통',gold]],layout.caption,45);
+  else if(stage===2)caption([['첫 기물은 '],[c.unit,null,true],['입니다']],layout.caption,56);
   else{
    text(layout.center,1285,54,'정답과 해설은 본편에서');
    text(layout.center,layout.channel,59,'박보장기 놀이터',gold);

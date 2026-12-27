@@ -49,5 +49,5 @@ export function local(t) {
     assert.equal((await read()).status, 404);
     return row;
   }
-  return {request, post, read, create, update, hidden};
+  return {request, post, read, create, update, hidden, save};
 }

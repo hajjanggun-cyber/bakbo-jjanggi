@@ -73,6 +73,10 @@ document.getElementById("stage").innerHTML = `<header>
 // Only the public viewer gets the responsive two-row toolbar. The studio
 // pages still receive the original footer/nav and audio controls.
 if (document.body.hasAttribute("data-viewer")) {
+  const status=document.createElement("div");
+  status.id="viewerTopLinks";
+  status.innerHTML='<span id="viewerBikjang"></span><a href="https://www.youtube.com/channel/UCQzNurLhUt-dXmVrkGIkNug" target="_blank" rel="noopener noreferrer">박보장기 유튜브</a>';
+  document.querySelector("#stage > header").after(status);
   const toolbar = document.createElement("div");
   toolbar.id = "viewerToolbar";
   const footer = document.querySelector("#stage > footer");
