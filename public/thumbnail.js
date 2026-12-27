@@ -1,5 +1,5 @@
 import './short-layout.js?v=sns1';
-import {recallZipFolder,rememberZipFolder,chooseZipFolder,problemFolder,savedFolderPath,showSavedStatus,showPlainStatus,saveFileToFolder,thumbnailFilename} from './zip-folder.js?v=8';
+import {recallZipFolder,rememberZipFolder,chooseZipFolder,problemFolder,savedFolderPath,showSavedStatus,showPlainStatus,saveFileToFolder,thumbnailFilename} from './zip-folder.js?v=9';
 "use strict";
 (() => {
   const el = id => document.getElementById(id);

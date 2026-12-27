@@ -96,14 +96,12 @@ test('숏폼은 같은 문제 폴더 아래 short에만 저장하고 롱폼과 �
   assert.ok(root.children.has('10001'));
 });
 
-test('롱폼 개별 소재와 ZIP 내부 파일명은 고정, 숏폼은 기존 파일명 유지',()=>{
-  const labels=['카운트다운','힌트 1','힌트 2','마무리 화면'];
-  const expected=['10초.mp4','힌트1.png','힌트2.png','마무리.png'];
+test('롱폼·숏폼 개별 소재와 ZIP 내부 파일명 통일, 숏폼 해설 없음',()=>{
+  const expected=['10초.mp4','힌트1.png','힌트2.png','해설.png','정답.png','마무리.png'];
   for(const title of ['제001문','제10001문','새 문제']){
-    assert.deepEqual(labels.map((label,i)=>mediaFilename(title,false,i,label)),expected);
-    assert.equal(mediaFilename(title,false,4,'해설'),'인트로해설.png');
-    assert.deepEqual(labels.map((label,i)=>mediaFilename(title,true,i,label)),
-      ['카운트다운.mp4','힌트1.png','힌트2.png','마무리화면.png'].map(name=>'박보장기_'+title+'_숏폼_'+name));
+    assert.deepEqual([0,1,2,4,5,3].map(i=>mediaFilename(title,false,i)),expected);
+    assert.deepEqual([0,1,2,5,3].map(i=>mediaFilename(title,true,i)),expected.filter(n=>n!=='해설.png'));
+    assert.throws(()=>mediaFilename(title,true,4),/지원하지 않는/);
     for(const ext of ['png','jpg']){
       assert.equal(thumbnailFilename({title,level:'중수',vertical:false},ext),'썸네일.'+ext);
       assert.equal(thumbnailFilename({title,level:'중수',vertical:true},ext),'박보장기_'+title+'_중수_숏폼.'+ext);

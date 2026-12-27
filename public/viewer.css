@@ -192,8 +192,22 @@ body[data-viewer] header h1 i { flex: none; }
 }
 
 /* Keep the designated navigation row aligned on narrow phones. */
-#viewerTopLinks{display:flex;justify-content:flex-end;align-items:center;gap:8px;margin:6px 3% 0;min-height:22px;font-size:clamp(11px,3.3vw,15px);font-weight:650;color:#315d4c}
-#viewerTopLinks a{color:#315d4c;text-decoration:none;border:1px solid #a0b6a8;border-radius:6px;padding:4px 7px;white-space:nowrap}
+/* The viewer header and rule indicator remain on one line, even on phones. */
+body[data-viewer] #stage > header{gap:5px;align-items:center}
+body[data-viewer] #stage > header h1{min-width:0;gap:4px;font-size:clamp(17px,5.1vw,29px)}
+body[data-viewer] #stage > header h1 i{width:clamp(22px,6.5vw,35px);height:clamp(22px,6.5vw,35px);font-size:clamp(16px,4.5vw,23px)}
+body[data-viewer] #condition{font-size:clamp(12px,3.8vw,23px);gap:2px}
+#viewerBikjang{flex:none;margin-left:auto;font-size:clamp(11px,3.3vw,15px);font-weight:700;color:#315d4c;white-space:nowrap}
+#viewerBikjang:empty{display:none}
+/* A안: original seven tile artwork and red click action. */
+#viewerTopLinks{margin:9px 3% 0}
+#viewerTopLinks a{display:grid;grid-template-columns:minmax(0,72fr) minmax(0,28fr);height:clamp(46px,15.5vw,76px);border:1px solid #ad946e;border-radius:8px;overflow:hidden;text-decoration:none;background:#eac17c}
+#viewerTopLinks a:focus-visible{outline:3px solid #2769c2;outline-offset:2px}
+#viewerTopLinks img{display:block;min-width:0;min-height:0;width:100%;height:100%;object-fit:contain}
+.channel-action{display:grid;place-items:center;min-width:0;background:#f9e8ba;padding:5px}
+.channel-click{display:flex;justify-content:center;align-items:center;gap:4px;width:100%;max-width:108px;min-height:32px;padding:6px 2px;border-radius:7px;background:#af2527;color:#fff;font-size:clamp(13px,3.9vw,18px);font-weight:700;white-space:nowrap}
+.channel-click svg{width:1.15em;height:.85em;flex:none}
+@media(max-width:350px){body[data-viewer] #stage > header h1{gap:3px;letter-spacing:-.75px}body[data-viewer] #condition{gap:1px}}
 #viewerControls nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
 #viewerControls nav button{width:100%;min-width:0;justify-content:center}
 @media(max-width:350px){#viewerControls nav button,#viewerControls #pass{font-size:10px;letter-spacing:-.6px;gap:1px}#viewerControls nav svg{width:.8em}}

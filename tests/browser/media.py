@@ -104,6 +104,8 @@ def verify_short_layout(page):
                 tab.click('#export')
             exported=obs.value.path().read_text()
             assert 'favicon-studio.svg' not in exported
+            assert 'src="phase-badge.js' not in exported and 'BakboPhaseBadge' in exported
+            assert 'id="phaseFont"' not in exported
             assert 'src="short-layout.js' not in exported and '"board":[70,348,790,874]' in exported
             tab.click('#solve')
             tab.wait_for_selector('#live')
@@ -130,11 +132,11 @@ def verify(page, name):
     assert tab.locator('link[rel=icon]').get_attribute('href')=='/favicon-download.svg'
     assert tab.is_disabled('nav button')
     assert '5수' in tab.inner_text('#details')
-    ending_index=3 if name=='long' else 5
-    hint1_index=1 if name=='long' else 2
-    hint2_index=2 if name=='long' else 3
-    count_index=0 if name=='long' else 1
-    expected_labels=['카운트다운','힌트 1','힌트 2','마무리 화면'] if name=='long' else ['인트로','카운트다운','힌트 1','힌트 2','정답','마무리 화면']
+    ending_index=5 if name=='long' else 4
+    hint1_index=1
+    hint2_index=2
+    count_index=0
+    expected_labels=['카운트다운','힌트 1','힌트 2','해설','정답','마무리 화면'] if name=='long' else ['카운트다운','힌트 1','힌트 2','정답','마무리 화면']
     assert tab.locator('.item button:first-child').all_text_contents()==expected_labels
     # Capture canvas text calls and verify rendering, not just menu labels.
     tab.evaluate("""() => {
@@ -154,6 +156,14 @@ def verify(page, name):
     assert ('[HINT2]' if name=='long' else '힌트 2') in tab.evaluate('window.drawn')
     assert '총 9수' in ''.join(tab.evaluate('window.drawn'))
     assert '차' not in tab.evaluate('window.drawn')
+    for i,word in ([(3,'해설'),(4,'정답')] if name=='long' else [(3,'정답')]):
+        tab.evaluate('window.drawn=[]')
+        tab.locator('.item').nth(i).locator('button').first.click()
+        assert word in tab.evaluate('window.drawn')
+        p=[380,540] if name=='long' else [539,1328]
+        px=tab.locator('#preview').evaluate('(c,p)=>Array.from(c.getContext("2d").getImageData(p[0],p[1],1,1).data)',p)
+        # Avoid glyphs and separator line when sampling the fill.
+        assert px[:3]==[31,64,55], px
     assert tab.locator('#endingPhrase option').all_text_contents() == [
         '더 많은 박보 문제는?', '더 많은 문제를 만나보세요', '다음 문제에 도전하세요',
         '재미있는 박보장기가 가득한 곳', '날마다 새로운 장기 문제',
@@ -194,8 +204,7 @@ def verify(page, name):
     with tab.expect_download(timeout=180000) as download:
         tab.click('#zip')
     size = (1920, 1080) if name == 'long' else (1080, 1920)
-    expected = ['10초.mp4','힌트1.png','힌트2.png','마무리.png'] if name=='long' else [
-        '박보장기_제001문_숏폼_'+n for n in ['인트로.png','카운트다운.mp4','힌트1.png','힌트2.png','정답.png','마무리화면.png']]
+    expected = ['10초.mp4','힌트1.png','힌트2.png','해설.png','정답.png','마무리.png'] if name=='long' else ['10초.mp4','힌트1.png','힌트2.png','정답.png','마무리.png']
     with zipfile.ZipFile(download.value.path()) as archive:
         assert archive.namelist() == expected
         assert len(archive.namelist()) == len(expected) and archive.testzip() is None
@@ -226,13 +235,19 @@ def verify(page, name):
         tab.wait_for_selector('#dock small')
         assert '5번째 수' in tab.inner_text('#dock small') and '차' in tab.inner_text('#dock small')
         assert tab.title()=='롱폼촬영'
-        assert tab.inner_text('#phaseBadge')=='해설'
+        assert tab.locator('#phaseBadge').is_hidden()
         assert '빅장 있음' in tab.inner_text('#bikjangStatus')
         before=tab.locator('#frame').bounding_box()
+        board_before=tab.locator('#board').bounding_box()
         tab.keyboard.press('h')
         assert tab.locator('#frame').bounding_box()==before
         tab.keyboard.press('j')
+        assert tab.inner_text('#phaseBadge')=='해설'
+        tab.keyboard.press('j')
         assert tab.inner_text('#phaseBadge')=='정답'
+        tab.keyboard.press('j')
+        assert tab.locator('#phaseBadge').is_hidden()
+        assert tab.locator('#board').bounding_box()==board_before
         assert tab.locator('#frame').bounding_box()==before
         tab.keyboard.press('h')
     else:
@@ -265,10 +280,10 @@ def verify_folder(page):
     assert result['picks']==2
     import io, base64
     with zipfile.ZipFile(io.BytesIO(base64.b64decode(result['bytes']))) as archive:
-        assert archive.namelist()==['10초.mp4','힌트1.png','힌트2.png','마무리.png'] and archive.testzip() is None
+        assert archive.namelist()==['10초.mp4','힌트1.png','힌트2.png','해설.png','정답.png','마무리.png'] and archive.testzip() is None
     assert tab.inner_text('#status .saved-path') == '\\'.join(['Desktop','11 박보장기 OBS','001','박보장기_제001문_롱폼.zip'])
-    # All four individually downloaded materials go to the same problem folder.
-    for i,filename in enumerate(['10초.mp4','힌트1.png','힌트2.png','마무리.png']):
+    # All six individually downloaded materials go to the same problem folder.
+    for i,filename in enumerate(['10초.mp4','힌트1.png','힌트2.png','해설.png','정답.png','마무리.png']):
         tab.locator('.item').nth(i).locator('button').last.click()
         tab.wait_for_function("document.querySelector('#status').classList.contains('saved')")
         assert tab.inner_text('#status .saved-path') == '\\'.join(['Desktop','11 박보장기 OBS','001',filename])
@@ -276,8 +291,8 @@ def verify_folder(page):
       const root=await (await navigator.storage.getDirectory()).getDirectoryHandle('11 박보장기 OBS');
       const d=await root.getDirectoryHandle('001');
       const names=[];for await(const name of d.keys())names.push(name);
-      return ['10초.mp4','힌트1.png','힌트2.png','마무리.png'].every(n=>names.includes(n))
-        &&names.filter(n=>n.endsWith('.png')).length===3&&names.filter(n=>n.endsWith('.mp4')).length===1;
+      return ['10초.mp4','힌트1.png','힌트2.png','해설.png','정답.png','마무리.png'].every(n=>names.includes(n))
+        &&names.filter(n=>n.endsWith('.png')).length===5&&names.filter(n=>n.endsWith('.mp4')).length===1;
     }''')
     # A reload proves the actual handle is persisted in IndexedDB.
     tab.reload()
@@ -331,7 +346,7 @@ def verify_folder(page):
     short.wait_for_function("document.querySelector('#status').classList.contains('saved')",timeout=180000)
     assert short.inner_text('#status .saved-path') == '\\'.join(['Desktop','11 박보장기 OBS','001','short','박보장기_제001문_숏폼.zip'])
     prefix='박보장기_제001문_숏폼'
-    materials=[prefix+'_'+name for name in ('인트로.png','카운트다운.mp4','힌트1.png','힌트2.png','정답.png','마무리화면.png')]
+    materials=['10초.mp4','힌트1.png','힌트2.png','정답.png','마무리.png']
     covers=['박보장기_제001문_중수_숏폼.'+ext for ext in ('jpg','png')]
     for i,filename in enumerate(materials):
         short.locator('.item').nth(i).locator('button').last.click()
@@ -339,7 +354,7 @@ def verify_folder(page):
         assert short.inner_text('#status .saved-path') == chr(92).join(
             ['Desktop','11 박보장기 OBS','001','short',filename])
     assert short.evaluate('window.pickCalls')==0
-    # The folder contains both thumbnails in addition to the six ZIP members.
+    # The folder contains both thumbnails in addition to the five ZIP members.
     saved=short.evaluate('''async zipName=>{
       const root=await (await navigator.storage.getDirectory()).getDirectoryHandle('11 박보장기 OBS');
       const problem=await root.getDirectoryHandle('001');

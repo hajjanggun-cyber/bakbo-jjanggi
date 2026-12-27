@@ -86,11 +86,12 @@ export async function saveFileToFolder(folder,filename,bytes){
   return name;
 }
 
-// Longform production uses fixed, short filenames inside each problem folder.
-// Keep existing shortform filenames and the selected video duration unchanged.
-export function mediaFilename(title,vertical,index,label){
-  return vertical?['박보장기',title,'숏폼',label.replaceAll(' ','')].join('_')+(index?'.png':'.mp4')
-    :['10초.mp4','힌트1.png','힌트2.png','마무리.png','인트로해설.png'][index];
+// Both formats use the same fixed names in their isolated problem folders.
+// Shortform has no explanation card. Countdown duration stays selectable.
+export function mediaFilename(_title,vertical,index){
+  const names=['10초.mp4','힌트1.png','힌트2.png','마무리.png','해설.png','정답.png'];
+  if(!names[index] || (vertical&&index===4))throw Error('지원하지 않는 편집 소재입니다.');
+  return names[index];
 }
 export function thumbnailFilename({title,level,vertical},ext){
   return (vertical?['박보장기',title,level,'숏폼'].join('_'):'썸네일')+'.'+ext;

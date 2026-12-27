@@ -55,9 +55,15 @@ test('풀이 상단에 빅장 설정과 유튜브 홈이 표시된다',async t=>
   await db.create({bikjang:false});
   const page=await screen(t,db,'?id=001');page.ready();
   assert.equal(page.get('viewerBikjang').textContent,'빅장 없음');
+  assert.equal(page.get('viewerBikjang').parentElement.tagName,'HEADER');
+  assert.equal(page.w.document.title,'놓아보기');
+  assert.match(page.w.document.querySelector('link[rel=icon]').getAttribute('href'),/favicon-play\.svg/);
   const link=page.get('viewerTopLinks').querySelector('a');
   assert.equal(link.href,'https://www.youtube.com/channel/UCQzNurLhUt-dXmVrkGIkNug');
   assert.equal(link.target,'_blank');
+  assert.match(link.getAttribute('aria-label'),/유튜브 채널 클릭/);
+  assert.equal(link.querySelector('img').getAttribute('src'),'/assets/viewer-channel-banner.webp');
+  assert.equal(link.querySelector('.channel-click').textContent,'클릭');
 });
 test('한수쉼: 실제 쉰 쪽 궁만 애니메이션, 순서와 판 유지, 무음 차단',async t=>{
   const db=local(t);await db.create({bikjang:false});

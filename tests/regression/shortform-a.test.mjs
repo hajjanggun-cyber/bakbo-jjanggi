@@ -19,6 +19,7 @@ test('숏폼 A안은 매니저에서 풀이 모드로 열고 J/H 및 음성 전�
   w.HTMLImageElement.prototype.decode=async()=>{};
   Object.defineProperty(w.HTMLImageElement.prototype,'naturalWidth',{get:()=>1274});
   w.eval(read('short-layout.js'));
+  w.eval(read('phase-badge.js'));
   w.eval([...w.document.scripts].at(-1).textContent+'\nsource.onload()');
   assert.ok(w.document.body.classList.contains('solving'));
   assert.equal(get('solve').getAttribute('aria-pressed'),'true');
@@ -26,12 +27,14 @@ test('숏폼 A안은 매니저에서 풀이 모드로 열고 J/H 및 음성 전�
   assert.equal(get('moves').value,'7');
   assert.deepEqual(Array.from(w.BakboShort.board),[70,348,790,874]);
   assert.match(get('live').src,/bikjang=0/);
+  assert.ok(!calls.includes('문제 풀이')&&!calls.includes('정답'));
   get('phase').click();
   assert.equal(get('phase').getAttribute('aria-pressed'),'true');
   assert.ok(calls.includes('정답'));
   const key=code=>w.document.dispatchEvent(new w.KeyboardEvent('keydown',{code,bubbles:true}));
   key('KeyH');assert.ok(w.document.body.classList.contains('clean'));
-  key('KeyJ');assert.equal(get('phase').getAttribute('aria-pressed'),'false');
+  calls.length=0;key('KeyJ');assert.equal(get('phase').getAttribute('aria-pressed'),'false');
+  assert.ok(!calls.includes('정답')&&!calls.includes('문제 풀이'));
   key('KeyH');assert.ok(!w.document.body.classList.contains('clean'));
   get('female').click();assert.equal(get('voice').value,'female');
   get('male').click();assert.equal(get('voice').value,'male');

@@ -21,7 +21,7 @@ function dir(name){
   };
 }
 
-test('롱폼 해설 PNG 제외·장기알 힌트·마무리 C안·개별 다운로드·ZIP 순서와 숏폼 보호',async()=>{
+test('롱폼 해설·정답, 숏폼 정답 원형 PNG·장기알 힌트·마무리 C안·개별 다운로드·ZIP 순서',async()=>{
   const root=dir('11 박보장기 OBS 녹화');
   const savedGlobals=new Map();
   const expose=(key,value)=>{
@@ -40,6 +40,8 @@ test('롱폼 해설 PNG 제외·장기알 힌트·마무리 C안·개별 다운�
           measureText:s=>({width:s.length*20}),
           fillText(...args){calls.push(['text',...args,this.fillStyle,this.font])},
           arc(...args){calls.push(['arc',...args])},
+          translate(...args){calls.push(['translate',...args])},
+          scale(...args){calls.push(['scale',...args])},
           roundRect(...args){calls.push(['roundRect',...args])},
           drawImage(...args){calls.push(['image',...args])},
           fill(){calls.push(['fill',this.fillStyle])},
@@ -69,7 +71,7 @@ test('롱폼 해설 PNG 제외·장기알 힌트·마무리 C안·개별 다운�
         assert.equal(w.document.title,'10초다운');
         const rows=[...w.document.querySelectorAll('.item')];
         assert.deepEqual(rows.map(r=>r.firstElementChild.textContent),[
-          ...(vertical?['인트로']:[]),'카운트다운','힌트 1','힌트 2',...(vertical?['정답']:[]),'마무리 화면']);
+          '카운트다운','힌트 1','힌트 2',...(vertical?[]:['해설']),'정답','마무리 화면']);
         assert.equal(get('preview').width,vertical?1080:1920);
         assert.equal(get('preview').height,vertical?1920:1080);
         if(vertical)assert.ok(calls.some(c=>c[0]==="image"&&c.slice(2).join(",")==="70,348,790,874"));
@@ -77,16 +79,19 @@ test('롱폼 해설 PNG 제외·장기알 힌트·마무리 C안·개별 다운�
           assert.ok(calls.some(c=>c[0]==='text'&&c[1]==='고정댓글창 링크'));
           assert.ok(calls.some(c=>c[0]==='image'&&c.slice(2).join(',')==='496,27,928,1026'));
         }
-        if(vertical){
-          for(const [index,label] of [[0,'인트로'],[4,'정답']]){
-            calls.length=0;rows[index].firstElementChild.click();
-            assert.ok(calls.some(c=>c[0]==='text'&&c[1]===label));
-          }
+        for(const [index,label] of (vertical?[[3,'정답']]:[[3,'해설'],[4,'정답']])){
+          calls.length=0;rows[index].firstElementChild.click();
+          assert.ok(calls.some(c=>c[0]==='text'&&c[1]===label));
+          const [x,y,r]=vertical?[465,1328,90]:[240,540,169];
+          assert.ok(calls.some(c=>c[0]==='translate'&&c[1]===x&&c[2]===y));
+          assert.ok(calls.some(c=>c[0]==='scale'&&c[1]===r/169&&c[2]===r/169));
+          assert.ok(calls.some(c=>c[0]==='arc'&&c[3]===166.5));
+          assert.ok(!calls.some(c=>c[0]==='text'&&c[1]==='정답을 확인해 보겠습니다'));
         }
-        calls.length=0;rows[vertical?2:1].firstElementChild.click();
+        calls.length=0;rows[1].firstElementChild.click();
         assert.ok(calls.some(c=>c[0]==='text'&&c[1].includes('총 25수')));
         assert.ok(calls.some(c=>c[0]==='image'&&c[1]?.src?.endsWith('han-king.png')));
-        calls.length=0;rows[vertical?3:2].firstElementChild.click();
+        calls.length=0;rows[2].firstElementChild.click();
         assert.ok(calls.some(c=>c[0]==='text'&&c[1]==='첫 기물은'));
         assert.ok(!calls.some(c=>c[0]==='text'&&c[1]==='병'));
         // Ending settings must still select the final row after inserting explanation.
@@ -109,14 +114,15 @@ test('롱폼 해설 PNG 제외·장기알 힌트·마무리 C안·개별 다운�
           assert.equal(798+222+4/2,kingBottom);
         }
         assert.equal(rows.at(-1).firstElementChild.getAttribute('aria-pressed'),'true');
-        const expected=vertical?['인트로.png','카운트다운.mp4','힌트1.png','힌트2.png','정답.png','마무리화면.png'].map(n=>'박보장기_제002문_숏폼_'+n):
-          ['10초.mp4','힌트1.png','힌트2.png','마무리.png'];
+        const expected=vertical?['10초.mp4','힌트1.png','힌트2.png','정답.png','마무리.png']:
+          ['10초.mp4','힌트1.png','힌트2.png','해설.png','정답.png','마무리.png'];
         for(let i=0;i<rows.length;i++){
           await rows[i].lastElementChild.onclick();
           assert.ok(get('status').classList.contains('saved'),get('status').textContent);
           assert.equal(get('status').querySelector('.saved-path').textContent,
             ['Desktop',root.name,'002',...(vertical?['short']:[]),expected[i]].join(String.fromCharCode(92)));
         }
+        await rows.at(-2).lastElementChild.onclick(); // overwrite the same answer PNG
         await get('zip').onclick();
         assert.ok(get('status').classList.contains('saved'),get('status').textContent);
         const problem=root.children.get('002'),dest=vertical?problem.children.get('short'):problem;

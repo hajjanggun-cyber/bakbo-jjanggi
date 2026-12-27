@@ -73,7 +73,7 @@ summary span{float:right}
 .pick{display:block;position:relative}
 #unitArt{position:absolute;width:36px;height:36px;left:8px;top:50%;transform:translateY(-50%);box-shadow:none;pointer-events:none}
 #unitArt:not([hidden])+select{padding-left:50px}
-</style></head><body>
+</style><style id="phaseFont">@font-face{font-family:Bakbo;src:url("/assets/cover.woff");font-weight:700;font-display:block}</style></head><body>
 <img id="titlePiece" hidden alt="將" src="assets/title-piece.png">
 <main><div id="screen"><canvas width="1080" height="1920" id="frame" aria-label="박보장기 숏폼 촬영 화면"></canvas><iframe id="live" title="풀이 장기판" hidden></iframe></div>
 <aside>
@@ -114,6 +114,7 @@ summary span{float:right}
 </aside></main>
 <script id="initial" type="application/json">{"num":"002","code":"HH03k04c09p10p11p12c67g76C85C","moves":7,"unit":"p","rating":null,"t1":25,"t2":30,"t3":35}</script>
 <script id="layoutScript" src="short-layout.js?v=sns1"></script>
+<script id="phaseScript" src="phase-badge.js?v=20261227phase1"></script>
 <script>
 const glyphs = {
   g: "漢",
@@ -370,10 +371,8 @@ function render(stage,turn=''){
  headerKing(a.h,470);text(568,236,46,'선수');text(631,236,45,'/');headerKing(a.w,710);text(805,236,46,'승리');
  ctx.shadowColor='transparent';
  if(solving){
-  ctx.beginPath();ctx.roundRect(70,1238,790,181,22);
-  ctx.fillStyle='#1f4037';ctx.fill();ctx.strokeStyle='#e8d596';ctx.lineWidth=2;ctx.stroke();
-  text(layout.center,1280,42,answerPhase?'정답':'문제 풀이',gold);
-  text(layout.center,1365,50,turn||'첫 수를 놓아 보세요');
+  // Blank initial recording; J displays only the approved 180px answer.
+  if(answerPhase)globalThis.BakboPhaseBadge(ctx,true,'정답');
  }else{
   if(stage<3){
    ctx.beginPath();ctx.roundRect(layout.center-100,layout.badge-35,200,70,32);
@@ -442,7 +441,7 @@ function toggleAnswer(){
  if(!solving||!position)return;
  answerPhase=!answerPhase;
  $('phase').setAttribute('aria-pressed',String(answerPhase));
- $('phase').textContent=answerPhase?'문제 풀이 전환 (J)':'정답 전환 (J)';
+ $('phase').textContent=answerPhase?'배지 숨기기 (J)':'정답 전환 (J)';
  render(0,$('turnText').textContent);
 }
 $('phase').onclick=toggleAnswer;
@@ -653,6 +652,10 @@ $('export').onclick=()=>{
  const script=copy.querySelector('#layoutScript');
  script.removeAttribute('src');
  script.textContent='globalThis.BakboShort='+JSON.stringify(layout)+';';
+ const phaseScript=copy.querySelector('#phaseScript');
+ phaseScript.removeAttribute('src');
+ phaseScript.textContent='globalThis.BakboPhaseBadge='+globalThis.BakboPhaseBadge.toString()+';';
+ copy.querySelector('#phaseFont')?.remove();
  copy.querySelector('#initial').textContent=JSON.stringify({...config,obs:true});
  if(!copy.querySelector('#art')){
  const temp=document.createElement('canvas');temp.width=source.naturalWidth;temp.height=source.naturalHeight;
@@ -705,7 +708,8 @@ source.onload=()=>{
  set(saved(id)||initial)
 };
 source.onerror=()=>{$('info').textContent='장기판 이미지를 열지 못했어요.'};
-$('titlePiece').decode().then(()=>{
+const phaseFont=hosted&&document.fonts?.load?document.fonts.load('700 112px Bakbo','정답').catch(()=>[]):Promise.resolve();
+Promise.all([$('titlePiece').decode(),phaseFont]).then(()=>{
  source.src=$('art')?.textContent||'assets/p.png?v=20261221a';
 }).catch(()=>{$('info').textContent='제목 장기알 이미지를 열지 못했어요.'});
 </script></body></html>

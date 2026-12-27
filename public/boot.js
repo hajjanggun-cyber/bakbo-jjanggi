@@ -47,7 +47,7 @@ async function boot() {
     : ["game.js"]) {
     await new Promise((resolve, reject) => {
       const script = document.createElement("script");
-      script.src = file + (file === "editor.js" ? "?v=20261227duplicate1" : "?v=20261227pass1");
+      script.src = file + "?v=20261227phase1";
       script.onload = resolve;
       script.onerror = () => reject(Error("화면을 불러오지 못했습니다."));
       document.body.append(script);
@@ -55,7 +55,7 @@ async function boot() {
   }
   if (studio) $("loginPane").hidden = false;
   else document.querySelector("main").hidden = false;
-  if (!studio && preview.has("draft") && document.body.hasAttribute("data-viewer")) document.title = "임시 배치 · " + (activeId ? "제" + activeId + "문" : "박보장기");
+  if (document.body.hasAttribute("data-viewer")) document.title = "놓아보기";
   $("loading").remove();
 }
 boot().catch(

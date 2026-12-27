@@ -1,8 +1,9 @@
 import './short-layout.js?v=sns1';
-import './long-header.js?v=20261227batch1';
+import './long-header.js?v=20261227phase1';
+import './phase-badge.js?v=20261227phase1';
 import {clock} from './clock.js?v=sns1';
 const short=globalThis.BakboShort;
-import {recallZipFolder,rememberZipFolder,chooseZipFolder,problemFolder,savedFolderPath,showSavedStatus,showPlainStatus,saveFileToFolder,mediaFilename} from './zip-folder.js?v=8';
+import {recallZipFolder,rememberZipFolder,chooseZipFolder,problemFolder,savedFolderPath,showSavedStatus,showPlainStatus,saveFileToFolder,mediaFilename} from './zip-folder.js?v=9';
 const $=id=>document.getElementById(id);
 $('close').onclick=()=>window.close();
 async function image(src){
@@ -54,8 +55,8 @@ async function init(){
       bg.strokeStyle=i<rating?'#ffda62':milk;bg.fillStyle=i<rating?'#ffda62':'#526f67';bg.fill();bg.stroke();
     }
   }
-  const labels=['카운트다운','힌트 1','힌트 2','마무리 화면','인트로','정답'];
-  const order=v?[4,0,1,2,5,3]:[0,1,2,3];
+  const labels=['카운트다운','힌트 1','힌트 2','마무리 화면','해설','정답'];
+  const order=v?[0,1,2,5,3]:[0,1,2,4,5,3];
   const phrases=['더 많은 박보 문제는?','더 많은 문제를 만나보세요','다음 문제에 도전하세요',
     '재미있는 박보장기가 가득한 곳','날마다 새로운 장기 문제','장기 실력을 키우고 싶다면?',
     '또 다른 묘수가 궁금하다면?','구독하고 다음 문제도 만나보세요'];
@@ -133,12 +134,10 @@ async function init(){
     ctx.drawImage(base,0,0);
     if(!i){if(!v&&total()===300)countdownNotice(ctx);return clock(ctx,v,frame,total());}
     const x=v?short.center:247;
-    // Shortform intro and answer title cards share the exact initial board.
-    // The played answer itself is captured in the shortform shooting page.
-    if(v&&(i===4||i===5)){
-      panel(x,short.badge,200,70,32);
-      text(ctx,labels[i],x,short.badge,44,gold);
-      text(ctx,i===4?'어떤 수로 외통을 낼까요?':'정답을 확인해 보겠습니다',x,short.caption,48,milk,790);
+    // The separate phase PNGs use the original position, not a played move.
+    // Shortform exports only the answer card.
+    if(i===4||i===5){
+      globalThis.BakboPhaseBadge(ctx,v,labels[i]);
       return;
     }
     if(i===3){

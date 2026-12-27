@@ -45,9 +45,7 @@ function showTitle() {
   }
   $("condition").hidden = free;
   if($("viewerBikjang")) $("viewerBikjang").textContent=free?"":"빅장 "+(given.bikjang===false?"없음":"있음");
-  if (!studio && !document.body.hasAttribute("data-play")) {
-    document.title = "박보장기 · " + (free ? "자유 놓기" : "제" + activeId + "문");
-  }
+  if (document.body.hasAttribute("data-viewer")) document.title = "놓아보기";
 }
 showTitle();
 function paint(a, canvas) {

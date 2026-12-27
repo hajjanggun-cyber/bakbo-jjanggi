@@ -15,6 +15,13 @@ def verify(page, width, height):
     page.set_viewport_size({'width': width, 'height': height})
     page.goto(f'http://127.0.0.1:{server.server_port}/play.html#draft=HC03k57p84g')
     page.wait_for_selector('#viewerControls')
+    assert page.title()=='놓아보기'
+    assert page.locator('link[rel=icon]').get_attribute('href').split('?')[0]=='/favicon-play.svg'
+    assert page.locator('#viewerBikjang').inner_text() in ['빅장 있음','빅장 없음']
+    assert page.locator('#viewerTopLinks a').get_attribute('href')=='https://www.youtube.com/channel/UCQzNurLhUt-dXmVrkGIkNug'
+    page.wait_for_function("document.querySelector('#viewerTopLinks img').naturalWidth===1012")
+    assert page.locator('#viewerTopLinks a').inner_text()=='클릭'
+    assert page.locator('#viewerBikjang').evaluate("(e)=>{const a=e.getBoundingClientRect(),b=e.parentElement.getBoundingClientRect();return a.right<=b.right+1&&a.top>=b.top-1&&a.bottom<=b.bottom+1}")
     sizes = page.evaluate("""() => {
       const rect = id => {
         const r = document.getElementById(id).getBoundingClientRect();
