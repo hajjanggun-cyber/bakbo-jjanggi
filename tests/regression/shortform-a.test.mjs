@@ -9,6 +9,10 @@ test('숏폼 A안은 매니저에서 풀이 모드로 열고 J/H 및 음성 전�
   const dom=new JSDOM(read('shortform.html'),{url:'https://test.invalid/shortform?id=002#'+params,runScripts:'outside-only'});
   t.after(()=>dom.window.close());
   const w=dom.window,get=id=>w.document.getElementById(id),calls=[];
+  const long=new JSDOM(read('longform.html'));
+  t.after(()=>long.window.close());
+  assert.equal(w.document.querySelector('link[rel=icon]')?.getAttribute('href'),long.window.document.querySelector('link[rel=icon]').getAttribute('href'));
+  assert.equal(w.document.title,'숏폼촬영');
   w.HTMLCanvasElement.prototype.getContext=()=>new Proxy({
     fillText(...a){calls.push(a[0])},measureText:s=>({width:s.length*20})
   },{get:(o,k)=>o[k]??(()=>{})});

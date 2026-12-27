@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>숏폼촬영</title>
+<link rel="icon" type="image/svg+xml" sizes="any" href="/favicon-studio.svg" />
 <style>
 *{box-sizing:border-box}body{margin:0;background:#101f1d;color:#fffdf2;font:16px/1.5 "Malgun Gothic",sans-serif}
 main{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center}
@@ -647,6 +648,8 @@ $('json').onclick=()=>{
 $('export').onclick=()=>{
  if(!refresh())return;
  const copy=document.documentElement.cloneNode(true);
+ // The independent OBS file must not request the hosted favicon.
+ copy.querySelector('link[rel=icon]')?.remove();
  const script=copy.querySelector('#layoutScript');
  script.removeAttribute('src');
  script.textContent='globalThis.BakboShort='+JSON.stringify(layout)+';';

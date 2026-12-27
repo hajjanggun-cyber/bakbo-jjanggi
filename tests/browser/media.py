@@ -55,6 +55,8 @@ def verify_short_layout(page):
         if link == 'shortLink':
             tab.wait_for_function("document.querySelector('#unit').value==='r'")
             assert tab.evaluate("boardCrop") == [70,348,790,874]
+            assert tab.title()=='숏폼촬영'
+            assert tab.locator('link[rel=icon]').get_attribute('href')=='/favicon-studio.svg'
             tab.wait_for_selector('#live')
             assert tab.locator('#solve').get_attribute('aria-pressed')=='true'
             assert tab.inner_text('#bikjangText')=='빅장 있음'
@@ -101,6 +103,7 @@ def verify_short_layout(page):
             with tab.expect_download() as obs:
                 tab.click('#export')
             exported=obs.value.path().read_text()
+            assert 'favicon-studio.svg' not in exported
             assert 'src="short-layout.js' not in exported and '"board":[70,348,790,874]' in exported
             tab.click('#solve')
             tab.wait_for_selector('#live')
@@ -123,6 +126,8 @@ def verify(page, name):
         page.click('#' + name + 'Media')
     tab = popup.value
     tab.wait_for_selector('#zip')
+    assert tab.title()=='10초다운'
+    assert tab.locator('link[rel=icon]').get_attribute('href')=='/favicon-download.svg'
     assert tab.is_disabled('nav button')
     assert '5수' in tab.inner_text('#details')
     ending_index=3 if name=='long' else 5
@@ -294,6 +299,8 @@ def verify_folder(page):
             page.click('#'+fmt+'Cover')
         cover=cover_popup.value
         cover.wait_for_selector('#cover')
+        assert cover.title()=='썸네일'
+        assert cover.locator('link[rel=icon]').get_attribute('href')=='/favicon-thumbnail.svg'
         for ext in ['jpg','png']:
             cover.click('#'+ext)
             cover.wait_for_function("document.querySelector('#status').classList.contains('saved')")

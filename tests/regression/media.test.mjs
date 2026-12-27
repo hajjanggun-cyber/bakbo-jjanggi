@@ -32,6 +32,8 @@ test('롱폼 해설 PNG 제외·장기알 힌트·마무리 C안·개별 다운�
     for(const vertical of [false,true]){
       const dom=new JSDOM(read('media.html'),{url:'https://test.invalid/media',runScripts:'outside-only'});
       const w=dom.window,get=id=>w.document.getElementById(id),calls=[];
+      assert.equal(w.document.title,'10초다운');
+      assert.equal(w.document.querySelector('link[rel=icon]').getAttribute('href'),'/favicon-download.svg');
       try{
         const nop=()=>{};
         const context=new Proxy({
@@ -64,6 +66,7 @@ test('롱폼 해설 PNG 제외·장기알 힌트·마무리 C안·개별 다운�
         await import('../../public/media.js?intro-test='+vertical);
         for(let i=0;i<100&&w.document.querySelector('main').hidden;i++)await new Promise(r=>setTimeout(r,5));
         assert.equal(w.document.querySelector('main').hidden,false,get('error').textContent);
+        assert.equal(w.document.title,'10초다운');
         const rows=[...w.document.querySelectorAll('.item')];
         assert.deepEqual(rows.map(r=>r.firstElementChild.textContent),[
           ...(vertical?['인트로']:[]),'카운트다운','힌트 1','힌트 2',...(vertical?['정답']:[]),'마무리 화면']);

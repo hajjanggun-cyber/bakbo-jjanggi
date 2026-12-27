@@ -185,7 +185,7 @@ import {recallZipFolder,rememberZipFolder,chooseZipFolder,problemFolder,savedFol
     layout = data.vertical ? layouts.short : layouts.long;
     canvas.width = layout.width;
     canvas.height = layout.height;
-    document.title = data.title + " · " + (el("format").textContent = data.vertical ? "숏폼 썸네일" : "롱폼 썸네일");
+    el("format").textContent = data.vertical ? "숏폼 썸네일" : "롱폼 썸네일";
     el("info").textContent = data.title + " · " + data.level + "　" + layout.width + " × " + layout.height;
     [background, board] = await Promise.all([
       image("/assets/mountains.webp"), image(data.board),

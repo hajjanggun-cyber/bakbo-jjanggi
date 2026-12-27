@@ -193,7 +193,6 @@ async function init(){
     }
   }
   $('title').textContent='박보장기 '+format+' 영상 편집';
-  document.title=title+' · '+$('title').textContent;
   const stars=document.createElement('b');stars.textContent='★'.repeat(rating)+'☆'.repeat(5-rating);
   $('meta').append(title,first,'선수',stars,level);
   $('size').textContent=W+' × '+H+' px';
