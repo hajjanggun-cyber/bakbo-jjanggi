@@ -58,7 +58,7 @@ test('대조 썸네일 새 창에 현재 문제 배치와 수동 난이도를 �
     for (const vertical of [false,true]){
       get(vertical?'shortCover':'longCover').click();
       assert.equal(key,'bakbo:cover');
-      assert.equal(destination,'/thumbnail?v=savedstatus2');
+      assert.equal(destination,'/thumbnail?v=filename1');
       assert.deepEqual(received,{vertical,title:'새 문제',firstHan:true,rating:i+1,level,board:'data:image/png;base64,fixture'});
       assert.equal(run('encodeBoard(window.painted,firstHan,winHan)'),code);
     }
@@ -118,7 +118,7 @@ test('썸네일 JPG·PNG 다운로드 완료 B안과 중복 저장 경로',async
     assert.equal(w.document.title,'썸네일');
     assert.equal(w.document.querySelector('link[rel=icon]').getAttribute('href'),'/favicon-thumbnail.svg');
     assert.equal(drawn.includes('[박보장기 놀이터]'),vertical);
-    const base=vertical?'박보장기_제001문_중수_숏폼':'썸네일';
+    const base='썸네일';
     const prompts=[];
     w.confirm=msg=>{prompts.push(msg);return true};
     for(const [ext,suffix] of [['jpg',''],['png',''],['png','']]){

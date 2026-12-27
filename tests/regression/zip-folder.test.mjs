@@ -118,7 +118,7 @@ test('롱폼·숏폼 개별 소재와 ZIP 내부 파일명 통일, 숏폼 해설
     assert.throws(()=>mediaFilename(title,true,4),/지원하지 않는/);
     for(const ext of ['png','jpg']){
       assert.equal(thumbnailFilename({title,level:'중수',vertical:false},ext),'썸네일.'+ext);
-      assert.equal(thumbnailFilename({title,level:'중수',vertical:true},ext),'박보장기_'+title+'_중수_숏폼.'+ext);
+      assert.equal(thumbnailFilename({title,level:'중수',vertical:true},ext),'썸네일.'+ext);
     }
   }
 });

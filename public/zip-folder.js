@@ -101,6 +101,6 @@ export function mediaFilename(_title,vertical,index){
   if(!names[index] || (vertical&&index===4))throw Error('지원하지 않는 편집 소재입니다.');
   return names[index];
 }
-export function thumbnailFilename({title,level,vertical},ext){
-  return (vertical?['박보장기',title,level,'숏폼'].join('_'):'썸네일')+'.'+ext;
+export function thumbnailFilename(_data,ext){
+  return '썸네일.'+ext;
 }

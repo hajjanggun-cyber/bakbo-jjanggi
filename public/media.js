@@ -180,6 +180,8 @@ async function init(){
   let selected=0,raf,cache;
   const folderSupported=typeof window.showDirectoryPicker==='function';
   let zipFolder=folderSupported?await recallZipFolder():null;
+  // Keep the fixed download filename; short videos start at five seconds.
+  $('duration').value=v?'5':'10';
   const total=()=>Number($('duration').value)*30;
   const seek=$('seek');
   function pause(){cancelAnimationFrame(raf);raf=null;$('play').textContent='▶ 재생'}

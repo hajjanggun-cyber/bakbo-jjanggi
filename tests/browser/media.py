@@ -134,6 +134,11 @@ def verify_short_layout(page):
           out.getContext('2d').drawImage(c,-72,-350);
           return out.toDataURL();
         }"""))
+        if link == 'shortCover':
+            for ext in ['jpg','png']:
+                with tab.expect_download() as picture:
+                    tab.click('#'+ext)
+                assert picture.value.suggested_filename == '썸네일.'+ext
         if link == 'shortLink':
             tab.click('summary:has-text("파일 내보내기")')
             with tab.expect_download() as settings:
@@ -174,6 +179,8 @@ def verify(page, name):
     tab = popup.value
     tab.wait_for_selector('#zip')
     assert tab.title()=='10초다운'
+    assert tab.input_value('#duration')==('10' if name=='long' else '5')
+    assert tab.locator('#seek').get_attribute('max')==('300' if name=='long' else '150')
     assert tab.locator('link[rel=icon]').get_attribute('href')=='/favicon-download.svg'
     assert tab.is_disabled('nav button')
     assert '5수' in tab.inner_text('#details')
@@ -243,7 +250,9 @@ def verify(page, name):
     px=tab.locator('#preview').evaluate("""(c)=>Array.from(c.getContext('2d').getImageData(
         c.width===1920?247:465,c.width===1920?909:1329,1,1).data)""")
     assert px[:3] == [255,229,142], px
-    tab.select_option('#duration', '5')
+    if name=='long':
+        tab.select_option('#duration', '5')
+    tab.locator('.item button:first-child').first.click()
     tab.click('#play')
     tab.wait_for_function("Number(document.querySelector('#seek').value)>0")
     with tab.expect_download(timeout=180000) as download:
@@ -370,7 +379,7 @@ def verify_folder(page):
         for ext in ['jpg','png']:
             cover.click('#'+ext)
             cover.wait_for_function("document.querySelector('#status').classList.contains('saved')")
-            filename=('썸네일' if fmt=='long' else '박보장기_제001문_중수_숏폼')+'.'+ext
+            filename='썸네일.'+ext
             parts=['Desktop','11 박보장기 OBS','001']+(['short'] if fmt=='short' else [])+[filename]
             assert cover.inner_text('#status .saved-path') == chr(92).join(parts)
         assert cover.evaluate('window.pickCalls')==0
@@ -378,9 +387,8 @@ def verify_folder(page):
           let d=await (await navigator.storage.getDirectory()).getDirectoryHandle('11 박보장기 OBS');
           d=await d.getDirectoryHandle('001');
           if(fmt==='short')d=await d.getDirectoryHandle('short');
-          const label=fmt==='long'?'롱폼':'숏폼';
           for(const ext of ['jpg','png']){
-            const f=await (await d.getFileHandle((fmt==='long'?'썸네일':'박보장기_제001문_중수_'+label)+'.'+ext)).getFile();
+            const f=await (await d.getFileHandle('썸네일.'+ext)).getFile();
             const bitmap=await createImageBitmap(f);
             if(bitmap.width!==(fmt==='long'?1280:1080)||bitmap.height!==(fmt==='long'?720:1920))return false;
             bitmap.close();
@@ -392,13 +400,13 @@ def verify_folder(page):
         page.click('#shortMedia')
     short=short_popup.value
     short.wait_for_selector('#zip')
-    short.select_option('#duration','5')
+    assert short.input_value('#duration')=='5'
     short.click('#zip')
     short.wait_for_function("document.querySelector('#status').classList.contains('saved')",timeout=180000)
     assert short.inner_text('#status .saved-path') == '\\'.join(['Desktop','11 박보장기 OBS','001','short','박보장기_제001문_숏폼.zip'])
     prefix='박보장기_제001문_숏폼'
     materials=['10초.mp4','힌트1.png','힌트2.png','정답.png','마무리.png']
-    covers=['박보장기_제001문_중수_숏폼.'+ext for ext in ('jpg','png')]
+    covers=['썸네일.'+ext for ext in ('jpg','png')]
     for i,filename in enumerate(materials):
         short.locator('.item').nth(i).locator('button').last.click()
         short.wait_for_function("document.querySelector('#status').classList.contains('saved')",timeout=180000)

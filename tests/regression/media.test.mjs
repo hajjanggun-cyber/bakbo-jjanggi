@@ -61,7 +61,7 @@ test('롱폼 해설·정답, 숏폼 정답 원형 PNG·장기알 힌트·마무�
         for(const [key,value] of Object.entries({window:w,document:w.document,sessionStorage:w.sessionStorage,
           localStorage:w.localStorage,Image:w.Image,Option:w.Option,cancelAnimationFrame:nop,
           createImageBitmap:async()=>({}),Worker:class {
-            postMessage(){this.onmessage({data:{bytes:new Uint8Array([4,5,6])}})}
+            postMessage({total}){calls.push(['frames',total]);this.onmessage({data:{bytes:new Uint8Array([4,5,6])}})}
             terminate(){}
           }}))expose(key,value);
         w.eval(read('vendor/fflate.js'));expose('fflate',w.fflate);
@@ -69,6 +69,9 @@ test('롱폼 해설·정답, 숏폼 정답 원형 PNG·장기알 힌트·마무�
         for(let i=0;i<100&&w.document.querySelector('main').hidden;i++)await new Promise(r=>setTimeout(r,5));
         assert.equal(w.document.querySelector('main').hidden,false,get('error').textContent);
         assert.equal(w.document.title,'10초다운');
+        assert.equal(get('duration').value,vertical?'5':'10');
+        assert.equal(get('time').textContent,vertical?'0.0 / 5초':'0.0 / 10초');
+        assert.equal(get('seek').max,vertical?'150':'300');
         const rows=[...w.document.querySelectorAll('.item')];
         assert.deepEqual(rows.map(r=>r.firstElementChild.textContent),[
           '카운트다운','힌트 1','힌트 2',...(vertical?[]:['해설']),'정답','마무리 화면']);
@@ -119,6 +122,7 @@ test('롱폼 해설·정답, 숏폼 정답 원형 PNG·장기알 힌트·마무�
           ['10초.mp4','힌트1.png','힌트2.png','해설.png','정답.png','마무리.png'];
         for(let i=0;i<rows.length;i++){
           await rows[i].lastElementChild.onclick();
+          if(i===0)assert.ok(calls.some(c=>c[0]==='frames'&&c[1]===(vertical?150:300)));
           assert.ok(get('status').classList.contains('saved'),get('status').textContent);
           assert.equal(get('status').querySelector('.saved-path').textContent,
             ['Desktop',root.name,'002',...(vertical?['short']:[]),expected[i]].join(String.fromCharCode(92)));
