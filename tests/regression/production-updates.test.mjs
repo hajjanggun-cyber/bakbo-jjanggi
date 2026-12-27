@@ -50,21 +50,34 @@ test('다른 번호로 저장은 취소 시 변경 없이 지정 대상만 덮�
   assert.equal(w.decodeBoard(get('outFen').value).problemNumber,'002');
   assert.equal(get('outLink').value,'');
 });
-test('풀이 상단에 빅장 설정과 유튜브 홈이 표시된다',async t=>{
-  const db=local(t);
-  await db.create({bikjang:false});
-  const page=await screen(t,db,'?id=001');page.ready();
-  assert.equal(page.get('viewerBikjang').textContent,'빅장 없음');
-  assert.equal(page.get('viewerBikjang').parentElement.tagName,'HEADER');
-  assert.equal(page.w.document.title,'놓아보기');
-  assert.match(page.w.document.querySelector('link[rel=icon]').getAttribute('href'),/favicon-play\.svg/);
-  const link=page.get('viewerTopLinks').querySelector('a');
-  assert.equal(link.href,'https://www.youtube.com/channel/UCQzNurLhUt-dXmVrkGIkNug');
-  assert.equal(link.target,'_blank');
-  assert.match(link.getAttribute('aria-label'),/유튜브 채널 클릭/);
-  assert.equal(link.querySelector('img').getAttribute('src'),'/assets/viewer-channel-banner.webp');
-  assert.equal(link.querySelector('.channel-click').textContent,'클릭');
-});
+for(const bikjang of [true,false]){
+  test('놓아보기 A-2 한 줄 헤더 및 B안 채널 로고 · 빅장 '+(bikjang?'있음':'없음'),async t=>{
+    const db=local(t);
+    await db.create({bikjang});
+    // Both the old root and current /play links share the header.
+    for(const route of ['play','index']){
+      const page=await screen(t,db,'?id=001',route);page.ready();
+      const status=page.get('viewerBikjang'),header=status.parentElement;
+      assert.equal(status.textContent,'빅장 '+(bikjang?'있음':'없음'));
+      assert.equal(header.tagName,'HEADER');
+      assert.equal(status.previousElementSibling.tagName,'H1');
+      assert.equal(status.previousElementSibling.lastElementChild.id,'condition');
+      assert.equal(page.w.document.title,'놓아보기');
+      assert.match(page.w.document.querySelector('link[rel=icon]').getAttribute('href'),/favicon-play\.svg/);
+      const link=page.get('viewerChannelLink');
+      assert.equal(status.nextElementSibling,link);
+      assert.equal(header.lastElementChild,link);
+      assert.equal(link.href,'https://www.youtube.com/channel/UCQzNurLhUt-dXmVrkGIkNug');
+      assert.equal(link.target,'_blank');
+      assert.match(link.rel,/noopener/);
+      assert.match(link.getAttribute('aria-label'),/유튜브 채널 클릭/);
+      assert.equal(link.querySelector('img').getAttribute('src'),'/assets/viewer-channel-logo.webp');
+      assert.equal(link.querySelector('img').alt,'박보 클릭');
+      assert.equal(page.get('viewerTopLinks'),null);
+      assert.equal(page.w.document.querySelector('img[src*="viewer-channel-banner"]'),null);
+    }
+  });
+}
 test('한수쉼: 실제 쉰 쪽 궁만 애니메이션, 순서와 판 유지, 무음 차단',async t=>{
   const db=local(t);await db.create({bikjang:false});
   const {w,run,get}=await screen(t,db,'?id=001');

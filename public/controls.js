@@ -73,14 +73,19 @@ document.getElementById("stage").innerHTML = `<header>
 // Only the public viewer gets the responsive two-row toolbar. The studio
 // pages still receive the original footer/nav and audio controls.
 if (document.body.hasAttribute("data-viewer")) {
-  const status=document.createElement("div");
-  status.id="viewerTopLinks";
   const header=document.querySelector("#stage > header");
   const bikjang=document.createElement("span");
   bikjang.id="viewerBikjang";
-  header.append(bikjang);
-  status.innerHTML='<a href="https://www.youtube.com/channel/UCQzNurLhUt-dXmVrkGIkNug" target="_blank" rel="noopener noreferrer" aria-label="박보장기 놀이터 유튜브 채널 클릭"><img src="/assets/viewer-channel-banner.webp" alt="박보장기 놀이터" width="1012" height="245"><span class="channel-action"><span class="channel-click"><svg viewBox="0 0 28 20" aria-hidden="true"><rect width="28" height="20" rx="4" fill="#fff"/><path d="M11 5L21 10L11 15Z" fill="#af2527"/></svg>클릭</span></span></a>';
-  header.after(status);
+  const channel=document.createElement("a");
+  channel.id="viewerChannelLink";
+  channel.href="https://www.youtube.com/channel/UCQzNurLhUt-dXmVrkGIkNug";
+  channel.target="_blank";
+  channel.rel="noopener noreferrer";
+  channel.setAttribute("aria-label","박보장기 놀이터 유튜브 채널 클릭");
+  channel.title="박보장기 놀이터 유튜브 채널로 이동";
+  channel.innerHTML='<img src="/assets/viewer-channel-logo.webp" alt="박보 클릭" width="244" height="256">';
+  // A-2: status immediately after the game condition; B logo at the far right.
+  header.append(bikjang,channel);
   const toolbar = document.createElement("div");
   toolbar.id = "viewerToolbar";
   const footer = document.querySelector("#stage > footer");

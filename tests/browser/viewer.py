@@ -11,17 +11,54 @@ class Handler(SimpleHTTPRequestHandler):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, directory=str(ROOT), **kwargs)
 
+def verify_header(page, width, bikjang):
+    assert page.title()=='놓아보기'
+    assert page.locator('link[rel=icon]').get_attribute('href').split('?')[0]=='/favicon-play.svg'
+    assert page.locator('#viewerBikjang').inner_text()=='빅장 '+('있음' if bikjang else '없음')
+    assert page.locator('#viewerChannelLink').get_attribute('href')=='https://www.youtube.com/channel/UCQzNurLhUt-dXmVrkGIkNug'
+    assert page.locator('#viewerChannelLink').get_attribute('target')=='_blank'
+    assert page.locator('#viewerChannelLink img').get_attribute('alt')=='박보 클릭'
+    page.wait_for_function("document.querySelector('#viewerChannelLink img').naturalWidth===244")
+    assert page.locator('#viewerTopLinks').count()==0
+    header=page.evaluate("""() => {
+      const rect = el => {
+        const r=el.getBoundingClientRect();
+        return {x:r.x,y:r.y,width:r.width,height:r.height,right:r.right,bottom:r.bottom,center:r.y+r.height/2};
+      };
+      return Object.fromEntries(Object.entries({
+        header:document.querySelector('#stage > header'),
+        title:document.querySelector('#stage > header h1'),
+        condition:document.querySelector('#condition'),
+        status:document.querySelector('#viewerBikjang'),
+        logo:document.querySelector('#viewerChannelLink'),
+        board:document.querySelector('#board')
+      }).map(([key,value])=>[key,rect(value)]));
+    }""")
+    h,t,c,s,l,b=[header[k] for k in ['header','title','condition','status','logo','board']]
+    # No wrapping, no overlapping, and no second banner row.
+    assert max(t['center'],c['center'],s['center'],l['center'])-min(t['center'],c['center'],s['center'],l['center'])<1.5, header
+    assert h['x']<=t['x']+1 and t['right']<=s['x']+1 and s['right']<=l['x']+1, header
+    assert abs(l['right']-h['right'])<1.5 and l['right']<=width+1, header
+    assert 43<=l['width']<=52.5 and 43<=l['height']<=52.5, header
+    assert h['height']<=54 and 0<=b['y']-h['bottom']<=13, header
+    # A-2 uses precisely 18px on sufficiently wide boards and a smaller
+    # responsive gap on narrow phones/short desktop windows.
+    gap=s['x']-c['right']
+    expected=max(4,min(18,.064*h['width']-16))
+    assert abs(gap-expected)<1.5, (width,gap,expected,header)
+    assert page.locator('#viewerBikjang').evaluate("(el)=>getComputedStyle(el).backgroundColor")=='rgb(35, 74, 62)'
+    return header
+
 def verify(page, width, height):
     page.set_viewport_size({'width': width, 'height': height})
     page.goto(f'http://127.0.0.1:{server.server_port}/play.html#draft=HC03k57p84g')
     page.wait_for_selector('#viewerControls')
-    assert page.title()=='놓아보기'
-    assert page.locator('link[rel=icon]').get_attribute('href').split('?')[0]=='/favicon-play.svg'
-    assert page.locator('#viewerBikjang').inner_text() in ['빅장 있음','빅장 없음']
-    assert page.locator('#viewerTopLinks a').get_attribute('href')=='https://www.youtube.com/channel/UCQzNurLhUt-dXmVrkGIkNug'
-    page.wait_for_function("document.querySelector('#viewerTopLinks img').naturalWidth===1012")
-    assert page.locator('#viewerTopLinks a').inner_text()=='클릭'
-    assert page.locator('#viewerBikjang').evaluate("(e)=>{const a=e.getBoundingClientRect(),b=e.parentElement.getBoundingClientRect();return a.right<=b.right+1&&a.top>=b.top-1&&a.bottom<=b.bottom+1}")
+    first=verify_header(page,width,True)
+    page.goto(f'http://127.0.0.1:{server.server_port}/play.html?test=1#draft=HC03k57p84g&bikjang=0')
+    page.wait_for_selector('#viewerControls')
+    second=verify_header(page,width,False)
+    # Both status values occupy the same position/width.
+    assert first['status']==second['status'], (first,second)
     sizes = page.evaluate("""() => {
       const rect = id => {
         const r = document.getElementById(id).getBoundingClientRect();
