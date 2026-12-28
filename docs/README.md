@@ -4,6 +4,8 @@
 
 ## 어디를 확인할까
 
+먼저 [작업 규모별 로컬 검사 원칙](harness/automation.md#작업-규모별-로컬-검사-원칙)으로 등급을 정한다. 아래 표는 해당 등급에서 필요한 검사와 문서를 찾기 위한 지도이며, 모든 검사 명령을 매번 실행하라는 뜻이 아니다.
+
 검사명은 [회귀 검사 폴더](../tests/regression)의 파일명에서 `.test.mjs`를 뺀 것이다. 예를 들어 `node --test tests/regression/play.test.mjs`로 한 파일만 실행할 수 있다.
 
 | 변경 범위 | 문서 | 우선 검사 | 추가 확인 |
@@ -46,7 +48,7 @@ python tests/browser/media.py
 
 ```text
 https://github.com/hajjanggun-cyber/bakbo-jjanggi 최신 main에서 AGENTS.md와 docs/project-status.md를 읽어.
-이번 작업과 관련된 명세·검사만 대조하고 승인 범위를 지켜.
+승인 범위를 지키고 작업 규모별 검사 원칙에 따라 필요한 최소 검사만 실시해.
 이번 작업은 [작업 내용과 허용 범위]야.
 ```
 
