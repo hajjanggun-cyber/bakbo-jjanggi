@@ -1,9 +1,37 @@
 import './short-layout.js?v=sns1';
+// E안: the short countdown and its search notice share one plaque.
+function shortNotice(ctx){
+  const [x,y,w,h]=[72,1240,786,190], r=15;
+  ctx.beginPath();
+  ctx.moveTo(x+r*2,y);ctx.lineTo(x+w-r*2,y);
+  ctx.quadraticCurveTo(x+w-r*2,y+r,x+w-r,y+r);
+  ctx.quadraticCurveTo(x+w,y+r,x+w,y+r*2);
+  ctx.lineTo(x+w,y+h-r*2);
+  ctx.quadraticCurveTo(x+w,y+h-r,x+w-r,y+h-r);
+  ctx.quadraticCurveTo(x+w-r*2,y+h-r,x+w-r*2,y+h);
+  ctx.lineTo(x+r*2,y+h);
+  ctx.quadraticCurveTo(x+r*2,y+h-r,x+r,y+h-r);
+  ctx.quadraticCurveTo(x,y+h-r,x,y+h-r*2);
+  ctx.lineTo(x,y+r*2);
+  ctx.quadraticCurveTo(x,y+r,x+r,y+r);
+  ctx.quadraticCurveTo(x+r*2,y+r,x+r*2,y);
+  ctx.closePath();
+  ctx.fillStyle='#143d34';ctx.fill();
+  ctx.lineWidth=4;ctx.strokeStyle='#e9cc82';ctx.stroke();
+  ctx.beginPath();ctx.moveTo(318,1270);ctx.lineTo(318,1400);
+  ctx.lineWidth=1.5;ctx.stroke();
+  ctx.textAlign='left';ctx.textBaseline='middle';
+  ctx.font='700 39px Bakbo';ctx.fillStyle='#fffdf2';ctx.fillText('실제 놓아보기는',342,1281,490);
+  ctx.font='700 44px Bakbo';ctx.fillStyle='#ffe58e';ctx.fillText('[박보장기 놀이터]를',342,1335,490);
+  ctx.font='700 39px Bakbo';ctx.fillStyle='#fffdf2';ctx.fillText('검색하세요',342,1389,490);
+}
+
 // Same timer for the live player and the exported frames.
 export function clock(ctx,vertical,frame,total){
   ctx.save();
-  ctx.translate(vertical?BakboShort.center:240,vertical?BakboShort.clock:540);
-  if(vertical)ctx.scale(.55,.55);
+  if(vertical)shortNotice(ctx);
+  ctx.translate(vertical?197:240,vertical?1335:540);
+  if(vertical)ctx.scale(.46,.46);
   const circle=(r,color,width,end=1.5*Math.PI)=>{
     ctx.beginPath();ctx.arc(0,0,r,-Math.PI/2,end);
     if(width){ctx.strokeStyle=color;ctx.lineWidth=width;ctx.stroke()}

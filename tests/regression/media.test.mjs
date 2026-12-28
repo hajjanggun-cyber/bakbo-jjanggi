@@ -79,7 +79,13 @@ test('롱폼 해설·정답, 숏폼 정답 원형 PNG·장기알 힌트·마무�
         assert.equal(get('preview').height,vertical?1920:1080);
         if(vertical)assert.ok(calls.some(c=>c[0]==="image"&&c.slice(2).join(",")==="70,348,790,874"));
         if(vertical)assert.ok(calls.some(c=>c[0]==="text"&&c[1]==="빅장 있음"));
-        if(!vertical){
+        if(vertical){
+          assert.ok(calls.some(c=>c[0]==='translate'&&c[1]===197&&c[2]===1335));
+          for(const line of ['실제 놓아보기는','[박보장기 놀이터]를','검색하세요'])
+            assert.ok(calls.some(c=>c[0]==='text'&&c[1]===line));
+          assert.ok(!calls.some(c=>c[0]==='text'&&c[1]==='고정댓글창 링크'));
+        }else{
+          assert.ok(!calls.some(c=>c[0]==='text'&&c[1]==='실제 놓아보기는'));
           assert.ok(calls.some(c=>c[0]==='text'&&c[1]==='고정댓글창 링크'));
           assert.ok(calls.some(c=>c[0]==='image'&&c.slice(2).join(',')==='496,27,928,1026'));
         }
@@ -90,7 +96,7 @@ test('롱폼 해설·정답, 숏폼 정답 원형 PNG·장기알 힌트·마무�
           assert.ok(calls.some(c=>c[0]==='translate'&&c[1]===x&&c[2]===y));
           assert.ok(calls.some(c=>c[0]==='scale'&&c[1]===r/169&&c[2]===r/169));
           assert.ok(calls.some(c=>c[0]==='arc'&&c[3]===166.5));
-          assert.ok(!calls.some(c=>c[0]==='text'&&c[1]==='정답을 확인해 보겠습니다'));
+          assert.ok(!calls.some(c=>c[0]==='text'&&['정답을 확인해 보겠습니다','실제 놓아보기는'].includes(c[1])));
         }
         calls.length=0;rows[1].firstElementChild.click();
         assert.ok(calls.some(c=>c[0]==='text'&&c[1].includes('총 25수')));

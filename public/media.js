@@ -2,7 +2,7 @@ import './short-header.js?v=20261228cornerA1';
 import './short-layout.js?v=sns1';
 import './long-header.js?v=20261227phase1';
 import './phase-badge.js?v=20261227phase1';
-import {clock} from './clock.js?v=sns1';
+import {clock} from './clock.js?v=countdownE1';
 const short=globalThis.BakboShort;
 import {recallZipFolder,rememberZipFolder,chooseZipFolder,problemFolder,savedFolderPath,showSavedStatus,showPlainStatus,saveFileToFolder,mediaFilename} from './zip-folder.js?v=10';
 const $=id=>document.getElementById(id);
@@ -216,7 +216,7 @@ async function init(){
       const c=source.getContext('2d');c.drawImage(base,0,0);countdownNotice(c);
     }
     const bitmap=await createImageBitmap(source);
-    const worker=new Worker('/encode.js?v=sns1');
+    const worker=new Worker('/encode.js?v=countdownE1');
     try{
       cache=await new Promise((resolve,reject)=>{
         worker.onmessage=({data:d})=>{
