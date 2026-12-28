@@ -1,0 +1,267 @@
+{
+  "commit": "d7b7e6e88777a7bfc1aa5e448841d3c6098e1a4a",
+  "profile": {
+    "browser": "158.0.8127.0",
+    "font": "4609c3356e536fafe38f4add0daeceb3d8595d3057bce13c428c33ddbd43d362",
+    "cover": "d5739ffbf32d73516c8669dd71e8364f0f1b8b32e2c331c3b67f5e8d34bbc430",
+    "fixture": {
+      "code": "HH04c12R17R22e23k30r33p41C44s57s58s85C86g",
+      "rating": 3,
+      "bikjang": 1,
+      "id": 1,
+      "revision": 1,
+      "archived": 0,
+      "moves": 5,
+      "unit": "r",
+      "updated": "2026-12-23"
+    },
+    "locale": "ko-KR",
+    "scale": 1,
+    "system_render": "cf0487622557952f8611f7a8255437f2d8876c1c139b253fd44aee465e474bea"
+  },
+  "shots": {
+    "play-pc": {
+      "size": [
+        1440,
+        1000
+      ],
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "sha256": "5d43b7915f8f586d6c1199f513ae5cd9a72fda0ac84fbf2528960f60938feaae"
+    },
+    "play-mobile": {
+      "size": [
+        390,
+        844
+      ],
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "sha256": "ca74afc9b5f84cf031243374ce28c7721c397c28bf8090193af254f0e42b887a"
+    },
+    "scanner": {
+      "size": [
+        1440,
+        1000
+      ],
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "sha256": "93c2c63bce4cc0dc309679938189acdd9af51ed258a6c1671cbf0ccb253097ad"
+    },
+    "manager": {
+      "size": [
+        1440,
+        1000
+      ],
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "sha256": "1611475d4b18e1f533cf0db07d4f5ed69f26a5efcb207a50fa41eb450f6e6fb6"
+    },
+    "long-record": {
+      "size": [
+        1920,
+        1080
+      ],
+      "viewport": {
+        "width": 1920,
+        "height": 1150
+      },
+      "sha256": "17a607c0a3537f583d934bc4da2fe611f96e3346eed74e512fb5385cc6112747"
+    },
+    "long-cover": {
+      "size": [
+        1280,
+        720
+      ],
+      "viewport": {
+        "width": 1280,
+        "height": 720
+      },
+      "sha256": "91d86ea9544eecbf8e0736b759e3dec238db5771ecc4e7bcd49bca700b32fae3"
+    },
+    "long-clock": {
+      "size": [
+        1920,
+        1080
+      ],
+      "viewport": {
+        "width": 1280,
+        "height": 720
+      },
+      "sha256": "358fca597a1748ad5c49c9b535d79ddbd2e78b4fd7443c531e16d515efe5418e"
+    },
+    "long-clock5": {
+      "size": [
+        1920,
+        1080
+      ],
+      "viewport": {
+        "width": 1280,
+        "height": 720
+      },
+      "sha256": "c490edfddb8b1aaf71ace7a2177a65410ea65af432b6976d5e7adc6a6111908c"
+    },
+    "long-clock15": {
+      "size": [
+        1920,
+        1080
+      ],
+      "viewport": {
+        "width": 1280,
+        "height": 720
+      },
+      "sha256": "7b1992ea406f6f778e3a33a94e16f53ba278015847c3632eba183de18306a199"
+    },
+    "long-clock20": {
+      "size": [
+        1920,
+        1080
+      ],
+      "viewport": {
+        "width": 1280,
+        "height": 720
+      },
+      "sha256": "d85d6a7351df66e29f69e51d156e71c1764c0380c45ff0123e5ad657244c8565"
+    },
+    "long-hint1": {
+      "size": [
+        1920,
+        1080
+      ],
+      "viewport": {
+        "width": 1280,
+        "height": 720
+      },
+      "sha256": "b0a8582c716972af0684bc5dee5450c2a1806418ef4e141ad1f40b3f805d5460"
+    },
+    "long-hint2": {
+      "size": [
+        1920,
+        1080
+      ],
+      "viewport": {
+        "width": 1280,
+        "height": 720
+      },
+      "sha256": "f6b85b6fe79930cfc4db748cf1a51d00a248ef0adfe0f0abc7f77cfea39662d8"
+    },
+    "long-explain": {
+      "size": [
+        1920,
+        1080
+      ],
+      "viewport": {
+        "width": 1280,
+        "height": 720
+      },
+      "sha256": "4f316125fd8ecd992df7c2949ab6dd1fa4bdbe00e221e67b6de1ce95f974a9b5"
+    },
+    "long-answer": {
+      "size": [
+        1920,
+        1080
+      ],
+      "viewport": {
+        "width": 1280,
+        "height": 720
+      },
+      "sha256": "c6ec0eee9859d78bbf7a5128ea316744ffd25ffda1ae0d1ca56810d073fa8cdd"
+    },
+    "long-end": {
+      "size": [
+        1920,
+        1080
+      ],
+      "viewport": {
+        "width": 1280,
+        "height": 720
+      },
+      "sha256": "1bbfa6e96f464717b823ac01567a8f3eade151e855b03f36f6187f4c5cf6e97b"
+    },
+    "short-record": {
+      "size": [
+        1080,
+        1920
+      ],
+      "viewport": {
+        "width": 1920,
+        "height": 1920
+      },
+      "sha256": "1a9ee0fba86ffa4c6bb60e79dadad15fb8ea9919aaba60cda74db49e5bbeaa31"
+    },
+    "short-cover": {
+      "size": [
+        1080,
+        1920
+      ],
+      "viewport": {
+        "width": 1280,
+        "height": 720
+      },
+      "sha256": "d5ebb84a883955c1db02099c4a354ec7f6e80d831f5620182d07d79d3dff7ef4"
+    },
+    "short-clock": {
+      "size": [
+        1080,
+        1920
+      ],
+      "viewport": {
+        "width": 1280,
+        "height": 720
+      },
+      "sha256": "1f5e85eebcd17fde118612ef15cd9be59070e43bc1d3cd57ab1d0c9e67c999b4"
+    },
+    "short-hint1": {
+      "size": [
+        1080,
+        1920
+      ],
+      "viewport": {
+        "width": 1280,
+        "height": 720
+      },
+      "sha256": "0b40cf12d9e84bfdd07d71908feeb1ab0f4cd69dd8bd1543fae8c1d25dee1c91"
+    },
+    "short-hint2": {
+      "size": [
+        1080,
+        1920
+      ],
+      "viewport": {
+        "width": 1280,
+        "height": 720
+      },
+      "sha256": "45724f5f599701f837783bc524e262424577258d90ec11471f3ace3c545ce6bc"
+    },
+    "short-answer": {
+      "size": [
+        1080,
+        1920
+      ],
+      "viewport": {
+        "width": 1280,
+        "height": 720
+      },
+      "sha256": "2e4ac1fd23880035feec8fc88b1638d6ccff8d593179120c2495431bb5bc78bd"
+    },
+    "short-end": {
+      "size": [
+        1080,
+        1920
+      ],
+      "viewport": {
+        "width": 1280,
+        "height": 720
+      },
+      "sha256": "bcb54a38626f964d5193812bd30c15ffd9f468e00523f7175283e6f0fcd07aa2"
+    }
+  },
+  "movie": true
+}
