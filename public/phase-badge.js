@@ -4,7 +4,7 @@
 // can embed it without another network request.
 globalThis.BakboPhaseBadge = function(ctx,vertical,word){
   if(word!=='해설'&&word!=='정답')return;
-  const x=vertical?465:240,y=vertical?1328:540,r=vertical?90:169;
+  const x=vertical?465:240,y=vertical?globalThis.BakboShort.bottom+106:540,r=vertical?90:169;
   ctx.save();
   ctx.translate(x,y);ctx.scale(r/169,r/169);
   ctx.shadowColor='transparent';ctx.lineCap='butt';

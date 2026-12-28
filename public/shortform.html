@@ -133,9 +133,9 @@ summary span{float:right}
 <script id="initial" type="application/json">{"num":"002","code":"HH03k04c09p10p11p12c67g76C85C","moves":7,"unit":"p","rating":null,"t1":25,"t2":30,"t3":35}</script>
 <script id="positionScript" src="position.js?v=20261227batch1"></script>
 <script id="boardScript" src="board-render.js?v=20261228board1"></script>
-<script id="headerScript" src="short-header.js?v=20261228cornerA1"></script>
-<script id="layoutScript" src="short-layout.js?v=sns1"></script>
-<script id="phaseScript" src="phase-badge.js?v=20261227phase1"></script>
+<script id="headerScript" src="short-header.js?v=shortSafe1"></script>
+<script id="layoutScript" src="short-layout.js?v=shortSafe1"></script>
+<script id="phaseScript" src="phase-badge.js?v=shortSafe1"></script>
 <script>
 const $=id=>document.getElementById(id), screenCanvas=$('frame'),ctx=screenCanvas.getContext('2d');
 const source=new Image(), board=document.createElement('canvas');
@@ -206,7 +206,7 @@ function render(stage,turn=''){
   else if(stage===1)caption([[a.w?'g':'k',null,true],['의 '+c.moves+'수 (총 '+(2*c.moves-(a.h===a.w?1:0))+'수)에 외통',gold]],layout.caption,45);
   else if(stage===2)caption([['첫 기물은 '],[c.unit,null,true],['입니다']],layout.caption,56);
   else{
-   text(layout.center,1285,54,'정답과 해설은 본편에서');
+   text(layout.center,layout.bottom+63,54,'정답과 해설은 본편에서');
    text(layout.center,layout.channel,59,'박보장기 놀이터',gold);
   }
  }
@@ -518,7 +518,7 @@ $('export').onclick=()=>{
  headerScript.textContent='globalThis.BakboShortHeader='+globalThis.BakboShortHeader.toString()+';';
  // Freeze the selected header for OBS machines without the hosted Korean font.
  const strip=document.createElement('canvas');
- strip.width=1080;strip.height=320;
+ strip.width=1080;strip.height=320+layout.shift;
  strip.getContext('2d').drawImage(screenCanvas,0,0);
  copy.querySelector('#obsHeader')?.remove();
  const still=document.createElement('img');

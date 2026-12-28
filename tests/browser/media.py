@@ -24,7 +24,7 @@ def verify_short_layout(page):
     def header(tab, selector):
         return tab.locator(selector).evaluate("""c=>{
           const strip=document.createElement('canvas');
-          strip.width=1080;strip.height=320;
+          strip.width=1080;strip.height=450;
           strip.getContext('2d').drawImage(c,0,0);
           return strip.toDataURL();
         }""")
@@ -36,7 +36,7 @@ def verify_short_layout(page):
         tab.wait_for_selector(selector)
         if link == 'shortLink':
             tab.wait_for_function("document.querySelector('#unit').value==='r'")
-            assert tab.evaluate("boardCrop") == [70,348,790,874]
+            assert tab.evaluate("boardCrop") == [70,478,790,874]
             recording = header(tab, selector)
             assert tab.title()=='숏폼촬영'
             assert tab.locator('link[rel=icon]').get_attribute('href')=='/favicon-studio.svg'
@@ -105,7 +105,7 @@ def verify_short_layout(page):
         if link != 'shortCover':
             assert header(tab, selector) == recording, 'short header differs'
         # C안 only moves the thumbnail board down; its scaled pixels stay identical.
-        board_y=432 if link=='shortCover' else 348
+        board_y=548 if link=='shortCover' else 478
         assert tab.evaluate('y=>boardRects.length && boardRects.every(r=>r.join() === [70,y,790,874].join())',board_y)
         samples.append(tab.locator(selector).evaluate("""(c,y)=>{
           if(c.width!==1080||c.height!==1920)throw Error('wrong size');
@@ -123,7 +123,7 @@ def verify_short_layout(page):
             tab.click('summary:has-text("파일 내보내기")')
             with tab.expect_download() as settings:
                 tab.click('#json')
-            assert json.loads(settings.value.path().read_text())['board_crop']==[70,348,790,874]
+            assert json.loads(settings.value.path().read_text())['board_crop']==[70,478,790,874]
             with tab.expect_download() as obs:
                 tab.click('#export')
             exported=obs.value.path().read_text()
@@ -140,12 +140,12 @@ def verify_short_layout(page):
             offline.close()
             assert 'src="phase-badge.js' not in exported and 'BakboPhaseBadge' in exported
             assert 'id="phaseFont"' not in exported
-            assert 'src="short-layout.js' not in exported and '"board":[70,348,790,874]' in exported
+            assert 'src="short-layout.js' not in exported and '"board":[70,478,790,874]' in exported
             tab.click('#solve')
             tab.wait_for_selector('#live')
             frame=tab.locator('#frame').bounding_box()
             live=tab.locator('#live').bounding_box()
-            for key,expected in zip(['x','y','width','height'],[70,348,790,874]):
+            for key,expected in zip(['x','y','width','height'],[70,478,790,874]):
                 origin=frame[key] if key in ['x','y'] else 0
                 assert abs(live[key]-origin-expected*frame['width']/1080)<1
             cells=tab.frame_locator('#live').locator('#board button')
@@ -186,7 +186,7 @@ def verify(page, name):
     # The center of the top edge of the shortform badge matches its fill,
     # with no yellow stroke. Longform retains its existing outline.
     if name == 'short':
-        px = tab.locator('#preview').evaluate('(c)=>Array.from(c.getContext("2d").getImageData(465,1251,1,1).data)')
+        px = tab.locator('#preview').evaluate('(c)=>Array.from(c.getContext("2d").getImageData(465,1381,1,1).data)')
         assert px[:3] == [31,64,55], px
     tab.locator('.item').nth(hint2_index).locator('button').first.click()
     assert ('[HINT2]' if name=='long' else '힌트 2') in tab.evaluate('window.drawn')
@@ -196,7 +196,7 @@ def verify(page, name):
         tab.evaluate('window.drawn=[]')
         tab.locator('.item').nth(i).locator('button').first.click()
         assert word in tab.evaluate('window.drawn')
-        p=[380,540] if name=='long' else [539,1328]
+        p=[380,540] if name=='long' else [539,1458]
         px=tab.locator('#preview').evaluate('(c,p)=>Array.from(c.getContext("2d").getImageData(p[0],p[1],1,1).data)',p)
         # Avoid glyphs and separator line when sampling the fill.
         assert px[:3]==[31,64,55], px
@@ -230,10 +230,10 @@ def verify(page, name):
     assert tab.locator('#preview').evaluate('(c)=>c.toDataURL()') != ending
     tab.select_option('#endingPhrase','custom')
     assert tab.locator('#preview').evaluate('(c)=>c.toDataURL()') == ending
-    # A thin gold separator at the selected C (long) or SNS (short) position.
+    # Long separator or inner gold edge of the short ending plaque.
     px=tab.locator('#preview').evaluate("""(c)=>Array.from(c.getContext('2d').getImageData(
-        c.width===1920?247:465,c.width===1920?909:1329,1,1).data)""")
-    assert px[:3] == [255,229,142], px
+        c.width===1920?247:465,c.width===1920?909:1380,1,1).data)""")
+    assert px[:3] == ([255,229,142] if name=="long" else [255,219,88]), px
     if name=='long':
         tab.select_option('#duration', '5')
     tab.locator('.item button:first-child').first.click()

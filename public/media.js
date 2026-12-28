@@ -1,8 +1,8 @@
-import './short-header.js?v=20261228cornerA1';
-import './short-layout.js?v=sns1';
+import './short-header.js?v=shortSafe1';
+import './short-layout.js?v=shortSafe1';
 import './long-header.js?v=longAlign1';
-import './phase-badge.js?v=20261227phase1';
-import {clock} from './clock.js?v=countdownE1';
+import './phase-badge.js?v=shortSafe1';
+import {clock} from './clock.js?v=shortSafe1';
 const short=globalThis.BakboShort;
 import {recallZipFolder,rememberZipFolder,chooseZipFolder,problemFolder,savedFolderPath,showSavedStatus,showPlainStatus,saveFileToFolder,mediaFilename} from './zip-folder.js?v=10';
 const $=id=>document.getElementById(id);
@@ -63,11 +63,11 @@ async function init(){
   phrase.onchange=updateEnding;custom.oninput=updateEnding;
   $('endingReset').onclick=()=>{phrase.value='0';custom.value='';updateEnding();};
   function endingText(x,offset=0){
-    const value=endingPhrase(), width=v?780:425, size=v?46:39;
+    const value=endingPhrase(), width=v?510:425, size=39;
     ctx.save();ctx.font='700 '+size+'px Bakbo';
     const measured=ctx.measureText(value).width;
     if(measured<=width){
-      ctx.restore();text(ctx,value,x,v?1285:469+offset,size,milk,width);return;
+      ctx.restore();text(ctx,value,x,v?short.bottom+76:469+offset,size,milk,width);return;
     }
     // Split close to the middle, preferring a nearby space. Fit both lines
     // without changing the board, separator or channel name.
@@ -79,9 +79,9 @@ async function init(){
     }
     const lines=[chars.slice(0,split).join('').trim(),chars.slice(split).join('').trim()];
     const longest=Math.max(...lines.map(s=>ctx.measureText(s).width));
-    const fitted=Math.min(size,Math.floor(size*width/Math.max(1,longest)));
+    const fitted=Math.min(v?32:size,Math.floor(size*width/Math.max(1,longest)));
     ctx.restore();
-    const center=v?1279:469+offset,step=Math.min(v?45:43,fitted+5);
+    const center=v?short.bottom+72:469+offset,step=Math.min(v?36:43,fitted+5);
     lines.forEach((s,i)=>text(ctx,s,x,center+(i-.5)*step,fitted,milk,width));
   }
   const enabled=[true,!!moves,!!piece,true,true,true];
@@ -125,6 +125,25 @@ async function init(){
       return;
     }
     if(i===3){
+      if(v){
+        const w=Math.round(short.board[2]*.72), y=short.bottom+20, h=172;
+        ctx.save();
+        ctx.translate(x-w/2,y);
+        for(const d of [0,8]){
+          const r=22, right=w-d, bottom=h-d;
+          ctx.beginPath();
+          ctx.moveTo(d+r,d);ctx.lineTo(right-r,d);ctx.lineTo(right,d+r);
+          ctx.lineTo(right,bottom-r);ctx.lineTo(right-r,bottom);
+          ctx.lineTo(d+r,bottom);ctx.lineTo(d,bottom-r);ctx.lineTo(d,d+r);
+          ctx.closePath();
+          if(!d){ctx.fillStyle='#043b2c';ctx.fill();}
+          ctx.strokeStyle='#ffdb58';ctx.lineWidth=d?2:4;ctx.stroke();
+        }
+        ctx.restore();
+        endingText(x);
+        text(ctx,'박보장기 놀이터',x,y+121,52,'#ffda43',w-52);
+        return;
+      }
       // C안: 롱폼만 청록색 패널을 추가하고 외곽선 밑변을 맨 아래 줄 초 궁의 팔각형 밑변(1022px)에 정렬한다.
       // game.js paint(): y=97+9*135, radius=109*.54, octagon bottom=radius*cos(π/8).
       const offset=v?0:386;
@@ -219,7 +238,7 @@ async function init(){
       const c=source.getContext('2d');c.drawImage(base,0,0);countdownNotice(c);
     }
     const bitmap=await createImageBitmap(source);
-    const worker=new Worker('/encode.js?v=countdownE1');
+    const worker=new Worker('/encode.js?v=shortSafe1');
     try{
       cache=await new Promise((resolve,reject)=>{
         worker.onmessage=({data:d})=>{

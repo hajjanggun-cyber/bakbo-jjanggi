@@ -122,7 +122,7 @@ test('썸네일 JPG·PNG 다운로드 완료 B안과 중복 저장 경로',async
     assert.equal(drawn.includes('[박보장기 놀이터]'),false);
     assert.equal(drawn.includes('박보장기 놀이터'),vertical);
     assert.ok(drawn.includes('당신의') && drawn.includes('첫 수는?'));
-    if(vertical)assert.ok(drawRects.some(r=>r.join()==='70,432,790,874'));
+    if(vertical)assert.ok(drawRects.some(r=>r.join()==='70,548,790,874'));
     const base='썸네일';
     const prompts=[];
     w.confirm=msg=>{prompts.push(msg);return true};

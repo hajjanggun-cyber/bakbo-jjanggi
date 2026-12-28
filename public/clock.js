@@ -1,4 +1,4 @@
-import './short-layout.js?v=sns1';
+import './short-layout.js?v=shortSafe1';
 // E안: the short countdown and its search notice share one plaque.
 function shortNotice(ctx){
   const [x,y,w,h]=[72,1240,786,190], r=15;
@@ -29,7 +29,7 @@ function shortNotice(ctx){
 // Same timer for the live player and the exported frames.
 export function clock(ctx,vertical,frame,total){
   ctx.save();
-  if(vertical)shortNotice(ctx);
+  if(vertical){ctx.translate(0,globalThis.BakboShort.shift);shortNotice(ctx);}
   ctx.translate(vertical?197:240,vertical?1335:540);
   if(vertical)ctx.scale(.46,.46);
   const circle=(r,color,width,end=1.5*Math.PI)=>{

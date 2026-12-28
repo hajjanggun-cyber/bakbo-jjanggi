@@ -1,7 +1,8 @@
-// Shared 1080×1920 recording and editing artwork. The board starts at y=348.
+// Shared 1080×1920 recording and editing artwork. The board starts at y=478.
 globalThis.BakboShortHeader = function(c,{seal,first,win,title,rating,bikjang=true}){
   const cream='#fffdf2',gold='#ffe58e';
   c.save();
+  c.translate(0,globalThis.BakboShort.shift);
   c.shadowColor='transparent';
   c.imageSmoothingQuality='high';
   c.textAlign='center';

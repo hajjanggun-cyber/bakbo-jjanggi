@@ -1,4 +1,4 @@
-import './short-layout.js?v=sns1';
+import './short-layout.js?v=shortSafe1';
 import {recallZipFolder,rememberZipFolder,chooseZipFolder,problemFolder,savedFolderPath,showSavedStatus,showPlainStatus,saveFileToFolder,thumbnailFilename} from './zip-folder.js?v=11';
 "use strict";
 (() => {
@@ -15,9 +15,9 @@ import {recallZipFolder,rememberZipFolder,chooseZipFolder,problemFolder,savedFol
     },
     short: {
       // C안: 썸네일만 두 줄 제목 공간을 확보한다. 판 크기와 SNS 우측 여백은 유지.
-      width: 1080, height: 1920, board: [70, 432, 790, 874],
-      number: [398, 86, 55, 245], side: [584, 86, 76],
-      rating: [292, 163, 48, 42], headline: [globalThis.BakboShort.center, 310, 775, 210, 132],
+      width: 1080, height: 1920, board: [70, 548, 790, 874],
+      number: [398, 199, 55, 245], side: [584, 199, 76],
+      rating: [292, 276, 48, 42], headline: [globalThis.BakboShort.center, 431, 775, 188, 97],
     },
   };
   const cuts = ["당신의", "첫 수,", "외통이", "숨겨진", "이 수가", "어떤 말을", "외통까지"];
@@ -85,7 +85,7 @@ import {recallZipFolder,rememberZipFolder,chooseZipFolder,problemFolder,savedFol
         const baseline = cy + (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2;
         ctx.save();
         ctx.beginPath();
-        ctx.rect(70, 210, 790, 216);
+        ctx.rect(70, 334, 790, 208);
         ctx.clip(); // Keep text and shadow clear of the divider and board.
         ctx.lineJoin = "round";
         // Widen and embolden the existing Korean gothic face without a dark outline.
@@ -104,8 +104,8 @@ import {recallZipFolder,rememberZipFolder,chooseZipFolder,problemFolder,savedFol
         ctx.restore();
       };
       if (split) {
-        line(lines[0], 251, 71, "#ffffff");
-        line(lines[1], 356, maximum - 6, "#ffdf13");
+        line(lines[0], 376, 57, "#ffffff");
+        line(lines[1], 464, maximum - 6, "#ffdf13");
       } else {
         const slot = height / lines.length;
         lines.forEach((value, i) => line(value, y + (i - (lines.length - 1) / 2) * slot,
@@ -121,7 +121,7 @@ import {recallZipFolder,rememberZipFolder,chooseZipFolder,problemFolder,savedFol
     });
   }
   function shortChannel() {
-    const x = 135, y = 1322, w = 660, h = 100, r = 25;
+    const w = Math.round(layout.board[2] * .72), x = globalThis.BakboShort.center - w/2, y = layout.board[1] + layout.board[3] + 16, h = 100, r = 25;
     ctx.save();
     ctx.beginPath();
     ctx.moveTo(x + 2*r, y); ctx.lineTo(x + w - 2*r, y);
@@ -155,6 +155,8 @@ import {recallZipFolder,rememberZipFolder,chooseZipFolder,problemFolder,savedFol
     const { width, height, board: [x, y, w] } = layout;
     ctx.textAlign = "center";
     ctx.imageSmoothingQuality = "high";
+    ctx.save();
+    if (data.vertical) ctx.translate(0, 113);
     ctx.drawImage(background, 0, 0, background.width * height / background.height, height);
     if (data.vertical) {
       const tint = ctx.createLinearGradient(0, 0, 0, height);
@@ -183,10 +185,21 @@ import {recallZipFolder,rememberZipFolder,chooseZipFolder,problemFolder,savedFol
       ctx.fillStyle = fade;
       ctx.fillRect(0, 0, 553, 420);
       ctx.restore();
+      ctx.restore();
+      // Extend the sky without repeating the moon or cloud ornaments.
+      ctx.fillStyle = "#03241f";
+      ctx.fillRect(0,0,width,113);
+      const mist = ctx.createLinearGradient(0,0,0,126);
+      mist.addColorStop(0,"#03241f");
+      mist.addColorStop(.6,"#09332cf0");
+      mist.addColorStop(1,"#03241f00");
+      ctx.fillStyle = mist;
+      ctx.fillRect(0,0,width,126);
       ctx.fillStyle = "#ffdf65";
-      ctx.fillRect(150, 204, 630, 3);
+      ctx.fillRect(150, 319, 630, 3);
       shortChannel();
     } else {
+      ctx.restore();
       ctx.fillStyle = "#01272280";
       ctx.fillRect(0, 0, width, height);
       ctx.fillStyle = "#ebd898";
