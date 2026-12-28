@@ -67,7 +67,9 @@ async function init(){
     ctx.save();ctx.font='700 '+size+'px Bakbo';
     const measured=ctx.measureText(value).width;
     if(measured<=width){
-      ctx.restore();text(ctx,value,x,v?short.bottom+76:469+offset,size,milk,width);return;
+      ctx.restore();
+      if(v)return [{value,y:short.bottom+76,size}];
+      text(ctx,value,x,469+offset,size,milk,width);return;
     }
     // Split close to the middle, preferring a nearby space. Fit both lines
     // without changing the board, separator or channel name.
@@ -82,7 +84,9 @@ async function init(){
     const fitted=Math.min(v?32:size,Math.floor(size*width/Math.max(1,longest)));
     ctx.restore();
     const center=v?short.bottom+72:469+offset,step=Math.min(v?36:43,fitted+5);
-    lines.forEach((s,i)=>text(ctx,s,x,center+(i-.5)*step,fitted,milk,width));
+    const rows=lines.map((value,i)=>({value,y:center+(i-.5)*step,size:fitted}));
+    if(v)return rows;
+    rows.forEach(row=>text(ctx,row.value,x,row.y,row.size,milk,width));
   }
   const enabled=[true,!!moves,!!piece,true,true,true];
   function panel(x,y,w,h,r){
@@ -140,8 +144,21 @@ async function init(){
           ctx.strokeStyle='#ffdb58';ctx.lineWidth=d?2:4;ctx.stroke();
         }
         ctx.restore();
-        endingText(x);
-        text(ctx,'박보장기 놀이터',x,y+121,52,'#ffda43',w-52);
+        const rows=endingText(x);
+        const channel={value:'박보장기 놀이터',y:y+121,size:52};
+        // Center the visible glyphs together, preserving the line spacing.
+        ctx.save();
+        ctx.textBaseline='middle';
+        const bounds=row=>{
+          ctx.font='700 '+row.size+'px Bakbo';
+          return ctx.measureText(row.value);
+        };
+        const top=rows[0].y-bounds(rows[0]).actualBoundingBoxAscent;
+        const bottom=channel.y+bounds(channel).actualBoundingBoxDescent;
+        ctx.restore();
+        const dy=Math.round(y+(h-top-bottom)/2);
+        rows.forEach(row=>text(ctx,row.value,x,row.y+dy,row.size,milk,510));
+        text(ctx,channel.value,x,channel.y+dy,channel.size,'#ffda43',w-52);
         return;
       }
       // C안: 롱폼만 청록색 패널을 추가하고 외곽선 밑변을 맨 아래 줄 초 궁의 팔각형 밑변(1022px)에 정렬한다.

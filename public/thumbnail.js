@@ -104,8 +104,9 @@ import {recallZipFolder,rememberZipFolder,chooseZipFolder,problemFolder,savedFol
         ctx.restore();
       };
       if (split) {
-        line(lines[0], 376, 57, "#ffffff");
-        line(lines[1], 464, maximum - 6, "#ffdf13");
+        const question = split === "이 수가";
+        line(lines[0], 376, question ? 68 : 57, "#ffffff");
+        line(lines[1], 464, question ? 80 : maximum - 6, "#ffdf13");
       } else {
         const slot = height / lines.length;
         lines.forEach((value, i) => line(value, y + (i - (lines.length - 1) / 2) * slot,
