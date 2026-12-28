@@ -153,3 +153,34 @@ test('숏폼 두 줄 제목·선수·빅장 영역이 장기판 위에서 겹치
     }
   }finally{dom.window.close()}
 });
+
+
+test('숏폼 제목판 A안 금색 전통 격자 문양은 네 모서리에서만 대칭으로 그린다',()=>{
+  const dom=new JSDOM("",{runScripts:"outside-only"});
+  try{
+    dom.window.eval(read("short-header.js"));
+    let current=[],strokes=[];
+    const ctx={save(){},restore(){},beginPath(){current=[]},fill(){},closePath(){},
+      roundRect(){},drawImage(){},fillText(){},
+      moveTo(x,y){current.push(['M',x,y])},lineTo(x,y){current.push(['L',x,y])},
+      stroke(){strokes.push({color:this.strokeStyle,width:this.lineWidth,points:current})}};
+    dom.window.BakboShortHeader(ctx,{title:'제1001문',rating:5,bikjang:false});
+    // Four orthogonal, mirrored corner ornaments, all inside the existing 790×120 plate.
+    const ornaments=strokes.filter(s=>s.color==='#f3d273' && s.points.length>0);
+    assert.equal(ornaments.length,4);
+    const anchors=[[80,80,1,1],[850,80,-1,1],[80,180,1,-1],[850,180,-1,-1]];
+    let first;
+    for(const [i,{points,width}] of ornaments.entries()){
+      const [x,y,sx,sy]=anchors[i];
+      const normalized=points.map(([cmd,px,py])=>[cmd,(px-x)*sx||0,(py-y)*sy||0]);
+      assert.equal(width,3);
+      assert.ok(normalized.every(([,u,v])=>u>=0&&u<=30&&v>=0&&v<=30));
+      assert.equal(normalized.filter(([command])=>command==='M').length,3);
+      assert.ok(normalized.some(([,u])=>u===30)&&normalized.some(([,u,v])=>v===30));
+      if(i===0)first=normalized;else assert.deepEqual(normalized,first);
+    }
+    assert.match(read('shortform.html'),/short-header\.js\?v=20261228cornerA1/);
+    assert.match(read('media.js'),/short-header\.js\?v=20261228cornerA1/);
+    assert.match(read('media.html'),/media\.js\?v=20261228cornerA1/);
+  }finally{dom.window.close()}
+});

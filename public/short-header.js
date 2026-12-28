@@ -23,6 +23,25 @@ globalThis.BakboShortHeader = function(c,{seal,first,win,title,rating,bikjang=tr
   }
   // A-2 title, centered on the board, with room for longer problem numbers.
   plate(70,70,790,120,7);
+  // A: traditional geometric fretwork mirrored into the four inside corners.
+  // Keep the original plate, seal, text and adjacent status row untouched.
+  const cornerPaths=[
+    [[0,30],[0,0],[30,0],[30,10],[20,10],[20,0]],
+    [[0,20],[10,20],[10,30],[0,30]],
+    [[0,10],[20,10],[20,20],[10,20],[10,0]]
+  ];
+  c.strokeStyle='#f3d273';
+  c.lineWidth=3;
+  for(const [x,y,sx,sy] of [[80,80,1,1],[850,80,-1,1],[80,180,1,-1],[850,180,-1,-1]]){
+    c.beginPath();
+    for(const path of cornerPaths){
+      for(const [i,[u,v]] of path.entries()){
+        if(i===0)c.moveTo(x+sx*u,y+sy*v);
+        else c.lineTo(x+sx*u,y+sy*v);
+      }
+    }
+    c.stroke();
+  }
   c.drawImage(seal,182,86,88,88);
   label('박보장기',400,130,57,226);
   label(title,643,130,48,224,gold);
