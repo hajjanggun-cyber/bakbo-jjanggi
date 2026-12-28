@@ -1,6 +1,6 @@
 import './short-header.js?v=20261228cornerA1';
 import './short-layout.js?v=sns1';
-import './long-header.js?v=20261227phase1';
+import './long-header.js?v=20261228cornerA1';
 import './phase-badge.js?v=20261227phase1';
 import {clock} from './clock.js?v=countdownE1';
 const short=globalThis.BakboShort;

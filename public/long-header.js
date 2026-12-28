@@ -7,7 +7,37 @@ globalThis.BakboLongHeader = function(c,{seal,first,win,title,rating,bikjang=tru
     c.shadowColor='#193b36aa';c.shadowBlur=5;c.shadowOffsetY=4;
     c.fillStyle=color;c.fillText(str,x,y,max);c.restore();
   }
+  // A안: 숏폼의 금색 전통 격자 모서리를 롱폼의 두 제목판에도 적용.
+  // 원래 텍스트·기물·별점·빅장판 좌표는 그대로 둔다.
+  function titlePlate(x){
+    const y=35,w=464,h=108;
+    c.save();
+    c.shadowColor='transparent';
+    c.lineJoin='round';
+    c.beginPath();c.roundRect(x,y,w,h,7);
+    c.fillStyle='#104637';c.fill();
+    c.strokeStyle='#f3d273';c.lineWidth=3;c.stroke();
+    const cornerPaths=[
+      [[0,18],[0,0],[18,0],[18,6],[12,6],[12,0]],
+      [[0,12],[6,12],[6,18],[0,18]],
+      [[0,6],[12,6],[12,12],[6,12],[6,0]]
+    ];
+    c.lineWidth=2;
+    for(const [cx,cy,sx,sy] of [[x+8,y+8,1,1],[x+w-8,y+8,-1,1],
+        [x+8,y+h-8,1,-1],[x+w-8,y+h-8,-1,-1]]){
+      c.beginPath();
+      for(const path of cornerPaths){
+        for(const [i,[u,v]] of path.entries()){
+          if(i===0)c.moveTo(cx+sx*u,cy+sy*v);
+          else c.lineTo(cx+sx*u,cy+sy*v);
+        }
+      }
+      c.stroke();
+    }
+    c.restore();
+  }
   c.save();
+  titlePlate(20);titlePlate(1436);
   c.drawImage(seal,48,50,78,78);
   text('박보장기',224,89,45,milk,170);
   text(title,399,89,41,gold,153);
