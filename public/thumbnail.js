@@ -30,8 +30,8 @@ import {recallZipFolder,rememberZipFolder,chooseZipFolder,problemFolder,savedFol
     await img.decode();
     return img;
   };
-  function measure(text, size) {
-    ctx.font = "700 " + size + "px Cover, sans-serif";
+  function measure(text, size, family = "Cover") {
+    ctx.font = "700 " + size + "px " + family + ", sans-serif";
     return ctx.measureText(text);
   }
   function label(text, x, y, size, maxWidth, color = white) {
@@ -76,31 +76,23 @@ import {recallZipFolder,rememberZipFolder,chooseZipFolder,problemFolder,savedFol
     const split = cuts[preset.selectedIndex];
     const text = split ? preset.value : custom.value.trim().normalize("NFC");
     const lines = split ? [split, text.slice(split.length).trim()] : text.split("\n");
-    // C안: 굵은 고딕 두 줄, 흰 첫 줄과 더 큰 금색 둘째 줄.
+    // 숏폼 B안: 나눔고딕 Bold 자체 굵기, 흰 첫 줄과 더 큰 금색 둘째 줄.
     if (data.vertical) {
       const line = (value, cy, limit, color) => {
         if (!value.trim()) return;
-        const size = Math.min(limit, Math.floor(limit * width / Math.max(1, measure(value, limit).width)));
-        const m = measure(value, size);
+        const size = Math.min(limit, Math.floor(limit * width / Math.max(1, measure(value, limit, "ShortHeadline").width)));
+        const m = measure(value, size, "ShortHeadline");
         const baseline = cy + (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2;
         ctx.save();
         ctx.beginPath();
         ctx.rect(70, 334, 790, 208);
         ctx.clip(); // Keep text and shadow clear of the divider and board.
-        ctx.lineJoin = "round";
-        // Widen and embolden the existing Korean gothic face without a dark outline.
-        const stretch = Math.min(1.22, (width - 12) / Math.max(1, m.width));
-        ctx.translate(x, baseline);
-        ctx.scale(stretch, 1);
-        ctx.lineWidth = size * .049;
-        ctx.strokeStyle = color;
+        // Use the font's natural width and weight without an artificial outline.
         ctx.shadowColor = "#071d19bb";
         ctx.shadowBlur = 8;
         ctx.shadowOffsetY = 4;
-        ctx.strokeText(value, 0, 0);
-        ctx.shadowColor = "transparent";
         ctx.fillStyle = color;
-        ctx.fillText(value, 0, 0);
+        ctx.fillText(value, x, baseline);
         ctx.restore();
       };
       if (split) {
@@ -290,6 +282,11 @@ import {recallZipFolder,rememberZipFolder,chooseZipFolder,problemFolder,savedFol
       document.fonts.load("700 56px Cover", "한글漢楚").then(fonts => {
         if (!fonts.length) throw Error();
       }),
+      ...(data.vertical ? [
+        document.fonts.load("700 56px ShortHeadline", "외통이 보이시나요?").then(fonts => {
+          if (!fonts.length) throw Error();
+        }),
+      ] : []),
     ]);
     if(folderSupported)zipFolder=await recallZipFolder();
     canvas.hidden = false;

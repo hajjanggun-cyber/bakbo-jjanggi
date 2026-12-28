@@ -1,4 +1,5 @@
 @font-face{font-family:Cover;src:url(/assets/cover.woff) format("woff");font-weight:700}
+@font-face{font-family:ShortHeadline;src:url(/assets/nanum-gothic-bold.ttf) format("truetype");font-weight:700}
 *{box-sizing:border-box}
 body{margin:auto;max-width:1500px;padding:20px;background:#f8f4e9;color:#33261e;font:16px system-ui,sans-serif}
 header,main,.downloads{display:flex;gap:16px;align-items:center;justify-content:space-between}
