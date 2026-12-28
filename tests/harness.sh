@@ -17,15 +17,13 @@ case "${1:-core}" in
     run=$(mktemp -d)
     trap 'rm -rf "$run"' EXIT
     if [ -n "${BAKBO_REFERENCE:-}" ]; then
-      reference=$BAKBO_REFERENCE
-      echo "Comparing against supplied reference"
+      set -- --reference "$BAKBO_REFERENCE"
     else
-      echo "Repeatability only: comparing two renders of the same revision"
-      reference=$run/candidate
-      python -B tests/browser/visual.py --candidate --font "$font" --out "$reference"
+      set -- --reference tests/visual-baselines/c8bcbe5 \
+        --approved-hash 04a05fa4a5b2acf39217f07c36644734eae4bdf966989d6ee2ea8f87166ce2ba
     fi
-    python -B tests/browser/visual.py --reference "$reference" --font "$font" \
-      --out "${BAKBO_OUTPUT:-$run/repeat}" --movie
+    python -B tests/browser/visual.py "$@" --font "$font" \
+      --out "${BAKBO_OUTPUT:-$run/result}" --movie
     ;;
   *) echo "Usage: sh tests/harness.sh core|browser|visual" >&2; exit 2 ;;
 esac

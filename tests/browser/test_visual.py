@@ -6,7 +6,7 @@ from tempfile import TemporaryDirectory
 
 from PIL import Image
 
-from visual import compare, digest
+from visual import compare, digest, needs_replay, validate_reference
 
 
 class VisualTest(unittest.TestCase):
@@ -47,6 +47,32 @@ class VisualTest(unittest.TestCase):
         self.result['profile']['browser'] = 'other'
         with self.assertRaises(ValueError):
             compare(self.base, self.out, self.result)
+
+    def test_replay_only_for_browser_or_system_render(self):
+        base = json.loads((self.base/'manifest.json').read_text())
+        self.result['shots']['sample']['sha256'] = 'different pixels'
+        self.assertFalse(needs_replay(base, self.result))
+        self.result['profile']['browser'] = 'other'
+        self.assertTrue(needs_replay(base, self.result))
+        self.result['shots']['sample']['size'] = [21, 10]
+        with self.assertRaises(ValueError):
+            needs_replay(base, self.result)
+
+    def test_approval_hash_and_assets_checked_before_replay(self):
+        shots = {}
+        for index in range(22):
+            image = self.base/f'{index}.png'
+            self.image.save(image)
+            shots[str(index)] = {'sha256':digest(image)}
+        manifest = self.base/'manifest.json'
+        manifest.write_text(json.dumps({'shots':shots}))
+        expected = digest(manifest)
+        validate_reference(self.base, expected)
+        with self.assertRaises(ValueError):
+            validate_reference(self.base, 'wrong hash')
+        (self.base/'1.png').write_bytes(b'damaged')
+        with self.assertRaises(ValueError):
+            validate_reference(self.base, expected)
 
     def test_damaged_reference(self):
         (self.base/'sample.png').write_bytes(b'damaged')

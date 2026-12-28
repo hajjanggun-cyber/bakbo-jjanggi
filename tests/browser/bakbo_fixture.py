@@ -8,7 +8,8 @@ record = dict(code='HH04c12R17R22e23k30r33p41C44s57s58s85C86g', rating=3, bikjan
 
 class Handler(SimpleHTTPRequestHandler):
     def __init__(self, *args, **kwargs):
-        super().__init__(*args, directory=str(ROOT), **kwargs)
+        kwargs.setdefault('directory', str(ROOT))
+        super().__init__(*args, **kwargs)
 
     def do_GET(self):
         if self.path.split('?')[0] in ['/admin', '/media', '/thumbnail', '/longform', '/shortform', '/play']:

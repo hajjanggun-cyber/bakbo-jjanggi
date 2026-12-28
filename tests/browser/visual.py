@@ -7,6 +7,9 @@ import json
 import os
 import subprocess
 import threading
+import tempfile
+import zipfile
+from functools import partial
 from http.server import ThreadingHTTPServer
 from pathlib import Path
 
@@ -162,6 +165,50 @@ def compare(reference, out, result):
     print('PASS', len(result['shots']))
 
 
+def validate_reference(reference, expected_hash):
+    manifest = reference/'manifest.json'
+    if digest(manifest) != expected_hash:
+        raise ValueError('승인한 목록과 일치하지 않습니다')
+    base = json.loads(manifest.read_text(encoding='utf8'))
+    if len(base['shots']) != 22:
+        raise ValueError('승인 화면 22개 필요')
+    for name, shot in base['shots'].items():
+        if digest(reference/(name+'.png')) != shot['sha256']:
+            raise ValueError('승인 이미지 손상: '+name)
+    return base
+
+
+def needs_replay(base, result):
+    # Never use a pixel mismatch as a reason to switch references.
+    env = {'system_render', 'browser'}
+    for key in (base['profile'].keys() | result['profile'].keys()) - env:
+        if base['profile'][key] != result['profile'][key]:
+            raise ValueError('검사 조건 변경: '+key)
+    if base['shots'].keys() != result['shots'].keys():
+        raise ValueError('승인 화면 목록 불일치')
+    for name, shot in base['shots'].items():
+        actual = result['shots'][name]
+        if any(shot[k] != actual[k] for k in ('size', 'viewport')):
+            raise ValueError('승인 화면 크기 변경: '+name)
+    return base['profile'] != result['profile']
+
+
+def replay(base, result, args):
+    revision = base['commit']
+    print('브라우저 또는 시스템 글꼴 차이. 승인 커밋을 같은 환경에서 재현합니다.', revision, flush=True)
+    with tempfile.TemporaryDirectory() as tmp:
+        archive = Path(tmp)/'reference.zip'
+        subprocess.run(['git','archive','--format=zip','-o',str(archive),revision,'public'],
+                       cwd=ROOT.parent, check=True)
+        with zipfile.ZipFile(archive) as z:
+            z.extractall(tmp)
+        ref = args.out/'approved-render'
+        rendered = render(Path(tmp)/'public', ref, revision, args.font, False)
+        if needs_replay(base, rendered) is False:
+            raise ValueError('기준 환경이 실행 중 변경됐습니다')
+        compare(ref, args.out, result)
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--font', type=Path, required=True)
@@ -169,14 +216,30 @@ def main():
     mode = parser.add_mutually_exclusive_group(required=True)
     mode.add_argument('--candidate', action='store_true')
     mode.add_argument('--reference', type=Path)
+    parser.add_argument('--approved-hash')
     parser.add_argument('--movie', action='store_true')
     args = parser.parse_args()
     if not __debug__ or digest(args.font) != FONT:
         parser.error('일반 Python과 Pretendard Bold 1.3.9 필요')
     if args.reference and args.out.resolve().is_relative_to(args.reference.resolve()):
         parser.error('기준 폴더에 출력할 수 없습니다')
-    args.out.mkdir(parents=True, exist_ok=False)
-    with ThreadingHTTPServer(('127.0.0.1', 0), Handler) as server, sync_playwright() as pw:
+    if args.approved_hash and not args.reference:
+        parser.error('승인 원본 경로 필요')
+    base = validate_reference(args.reference, args.approved_hash) if args.approved_hash else None
+    revision = subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip()
+    result = render(ROOT, args.out, revision, args.font, args.movie)
+    if base and needs_replay(base, result):
+        replay(base, result, args)
+    elif args.reference:
+        print('원본 PNG 직접 비교', args.reference)
+        compare(args.reference, args.out, result)
+    else:
+        print('검토용 후보 생성', len(result['shots']))
+
+
+def render(root, out, revision, font, movie):
+    out.mkdir(parents=True, exist_ok=False)
+    with ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, directory=str(root))) as server, sync_playwright() as pw:
         threading.Thread(target=server.serve_forever, daemon=True).start()
         url = f'http://127.0.0.1:{server.server_port}'
         browser = pw.chromium.launch(executable_path=os.getenv('CHROMIUM'))
@@ -191,11 +254,11 @@ def main():
             elif address.startswith(url+'/'):
                 route.continue_()
             elif address == 'https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/packages/pretendard/dist/web/static/woff2/Pretendard-Bold.woff2':
-                route.fulfill(path=args.font, content_type='font/woff2', headers={'Access-Control-Allow-Origin':'*'})
+                route.fulfill(path=font, content_type='font/woff2', headers={'Access-Control-Allow-Origin':'*'})
             else:
                 route.abort()
         context.route('**/*', route_request)
-        profile = dict(browser=browser.version, font=FONT, cover=digest(ROOT/'assets/cover.woff'),
+        profile = dict(browser=browser.version, font=FONT, cover=digest(root/'assets/cover.woff'),
                        fixture=record, locale='ko-KR', scale=1)
         probe = context.new_page()
         sample = probe.evaluate('''() => {
@@ -210,16 +273,12 @@ def main():
         }''')
         profile['system_render'] = hashlib.sha256(sample.encode()).hexdigest()
         probe.close()
-        shots = capture(context, url, args.out, args.movie)
+        shots = capture(context, url, out, movie)
         browser.close()
         server.shutdown()
-    revision = subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip()
-    result = dict(commit=revision, profile=profile, shots=shots, movie=args.movie)
-    (args.out/'manifest.json').write_text(json.dumps(result, indent=2), encoding='utf8')
-    if args.reference:
-        compare(args.reference, args.out, result)
-    else:
-        print('검토용 후보 생성', len(shots))
+    result = dict(commit=revision, profile=profile, shots=shots, movie=movie)
+    (out/'manifest.json').write_text(json.dumps(result, indent=2), encoding='utf8')
+    return result
 
 
 if __name__ == '__main__':

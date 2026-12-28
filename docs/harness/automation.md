@@ -6,7 +6,7 @@
 |---|---|---|
 | core | npm test, 전체 Node 회귀 | 기본 검사와 모든 회귀 명령의 종료 상태 |
 | browser | 비교기 자체 검사, viewer.py, media.py | 모의 API, 화면 배치, 저장·취소, 제작 파일 |
-| visual | 22개 화면, 10초 MP4 | 기본은 같은 소스의 두 실행 일치와 영상 검증 |
+| visual | 22개 화면, 10초 MP4 | 승인 기준과 변경본의 일치 및 영상 검증 |
 
 ## 로컬 재현
 
@@ -21,13 +21,13 @@ sh tests/harness.sh browser
 sh tests/harness.sh visual
 ```
 
-기본 visual 실행의 임시 결과는 종료 시 삭제한다. [9단계 기준 이미지](visual.md)와 비교할 때는 아래처럼 승인본과 새 출력 위치를 명시한다. 이 경우 기준 파일이 없거나 손상되면 실패한다. 출력 폴더는 미리 만들지 않는다.
+기본 visual 실행은 [9단계 승인 기준](visual.md)을 사용한다. 결과를 남기려면 BAKBO_OUTPUT만 지정한다. 별도 로컬 비교용으로 다른 원본을 지정하려면 아래처럼 실행한다. 이 경우 기준 파일이 없거나 손상되면 실패한다. 출력 폴더는 미리 만들지 않는다.
 
 ```sh
 BAKBO_REFERENCE=/path/to/approved BAKBO_OUTPUT=/path/to/new-run sh tests/harness.sh visual
 ```
 
-승인본이 없는 기본 CI는 두 실행에 똑같이 나타난 디자인 변경을 검출할 수 없다. 실제 사용자 PC와 OBS, 운영 서비스도 별도 확인한다.
+GitHub Actions는 BAKBO_REFERENCE를 지정하지 않고 저장소에 고정된 승인 기준을 사용한다. 실제 사용자 PC와 OBS, 운영 서비스도 별도 확인한다.
 
 ## 선택형 로컬 훅
 
