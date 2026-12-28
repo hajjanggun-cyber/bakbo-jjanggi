@@ -104,14 +104,16 @@ def verify_short_layout(page):
             tab.wait_for_selector('#zip')
         if link != 'shortCover':
             assert header(tab, selector) == recording, 'short header differs'
-        assert tab.evaluate('boardRects.length && boardRects.every(r=>r.join() === "70,348,790,874")')
-        samples.append(tab.locator(selector).evaluate("""c=>{
+        # C안 only moves the thumbnail board down; its scaled pixels stay identical.
+        board_y=432 if link=='shortCover' else 348
+        assert tab.evaluate('y=>boardRects.length && boardRects.every(r=>r.join() === [70,y,790,874].join())',board_y)
+        samples.append(tab.locator(selector).evaluate("""(c,y)=>{
           if(c.width!==1080||c.height!==1920)throw Error('wrong size');
           const out=document.createElement('canvas');
           out.width=786;out.height=870;
-          out.getContext('2d').drawImage(c,-72,-350);
+          out.getContext('2d').drawImage(c,-72,-y-2);
           return out.toDataURL();
-        }"""))
+        }""",board_y))
         if link == 'shortCover':
             for ext in ['jpg','png']:
                 with tab.expect_download() as picture:

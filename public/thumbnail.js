@@ -14,9 +14,10 @@ import {recallZipFolder,rememberZipFolder,chooseZipFolder,problemFolder,savedFol
       rating: [766, 613, 60, 52], headline: [952, 367, 523, 295, 124],
     },
     short: {
-      width: 1080, height: 1920, board: globalThis.BakboShort.board,
+      // C안: 썸네일만 두 줄 제목 공간을 확보한다. 판 크기와 SNS 우측 여백은 유지.
+      width: 1080, height: 1920, board: [70, 432, 790, 874],
       number: [398, 86, 55, 245], side: [584, 86, 76],
-      rating: [292, 163, 48, 42], headline: [globalThis.BakboShort.center, 262, 775, 123, 84],
+      rating: [292, 163, 48, 42], headline: [globalThis.BakboShort.center, 310, 775, 210, 132],
     },
   };
   const cuts = ["당신의", "첫 수,", "외통이", "숨겨진", "이 수가", "어떤 말을", "외통까지"];
@@ -75,13 +76,37 @@ import {recallZipFolder,rememberZipFolder,chooseZipFolder,problemFolder,savedFol
     const split = cuts[preset.selectedIndex];
     const text = split ? preset.value : custom.value.trim().normalize("NFC");
     const lines = split ? [split, text.slice(split.length).trim()] : text.split("\n");
-    // The approved vertical title uses two colors on a single line.
-    if (data.vertical && split) {
-      const words = [split + " ", lines[1]];
-      const size = Math.min(maximum, Math.floor(maximum * width / measure(text, maximum).width));
-      const [a, b] = words.map(w => measure(w, size).width);
-      label(words[0], x - b / 2, y, size, width);
-      label(words[1], x + a / 2, y, size, width, gold);
+    // C안: 굵은 고딕 두 줄, 흰 첫 줄과 더 큰 금색 둘째 줄.
+    if (data.vertical) {
+      const line = (value, cy, limit, color) => {
+        if (!value.trim()) return;
+        const size = Math.min(limit, Math.floor(limit * width / Math.max(1, measure(value, limit).width)));
+        const m = measure(value, size);
+        const baseline = cy + (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2;
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(70, 210, 790, 216);
+        ctx.clip(); // Keep text and shadow clear of the divider and board.
+        ctx.lineJoin = "round";
+        ctx.lineWidth = Math.max(2, size * .055);
+        ctx.strokeStyle = "#071d19";
+        ctx.shadowColor = "#071d19bb";
+        ctx.shadowBlur = 5;
+        ctx.shadowOffsetY = 4;
+        ctx.strokeText(value, x, baseline, width);
+        ctx.shadowColor = "transparent";
+        ctx.fillStyle = color;
+        ctx.fillText(value, x, baseline, width);
+        ctx.restore();
+      };
+      if (split) {
+        line(lines[0], 248, 76, white);
+        line(lines[1], 353, maximum, "#ffdf37");
+      } else {
+        const slot = height / lines.length;
+        lines.forEach((value, i) => line(value, y + (i - (lines.length - 1) / 2) * slot,
+          Math.min(maximum, slot * .94), i === lines.length - 1 ? "#ffdf37" : white));
+      }
       return;
     }
     const slot = height / lines.length;
@@ -90,6 +115,37 @@ import {recallZipFolder,rememberZipFolder,chooseZipFolder,problemFolder,savedFol
       const size = Math.min(slot * .93, maximum * (i ? 1.12 : 1), maximum * width / measure(line, maximum).width);
       label(line, x, y + (i - (lines.length - 1) / 2) * slot, size, width, i === lines.length - 1 ? gold : white);
     });
+  }
+  function shortChannel() {
+    const x = 135, y = 1322, w = 660, h = 100, r = 25;
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(x + 2*r, y); ctx.lineTo(x + w - 2*r, y);
+    ctx.quadraticCurveTo(x + w - r, y, x + w - r, y + r);
+    ctx.quadraticCurveTo(x + w, y + r, x + w, y + h/2);
+    ctx.quadraticCurveTo(x + w, y + h-r, x+w-r, y+h-r);
+    ctx.quadraticCurveTo(x + w - r, y+h, x+w-2*r, y+h);
+    ctx.lineTo(x + 2*r, y+h);
+    ctx.quadraticCurveTo(x+r, y+h, x+r, y+h-r);
+    ctx.quadraticCurveTo(x, y+h-r, x, y+h/2);
+    ctx.quadraticCurveTo(x, y+r, x+r, y+r);
+    ctx.quadraticCurveTo(x+r, y, x+2*r, y);
+    ctx.closePath();
+    ctx.fillStyle = "#0a3528";
+    ctx.strokeStyle = "#ffdf65";
+    ctx.lineJoin = "round";
+    ctx.lineWidth = 4;
+    ctx.shadowColor = "#081b17bb";
+    ctx.shadowBlur = 4;
+    ctx.shadowOffsetY = 2;
+    ctx.fill(); ctx.stroke();
+    ctx.shadowColor = "transparent";
+    ctx.fillStyle = "#ffdf65";
+    for (const cx of [x+24,x+w-24]) {
+      ctx.beginPath(); ctx.arc(cx,y+h/2,5,0,Math.PI*2); ctx.fill();
+    }
+    label("박보장기 놀이터", globalThis.BakboShort.center, y+h/2, 58, w-86, "#ffedac");
+    ctx.restore();
   }
   function render() {
     const { width, height, board: [x, y, w] } = layout;
@@ -102,7 +158,9 @@ import {recallZipFolder,rememberZipFolder,chooseZipFolder,problemFolder,savedFol
       tint.addColorStop(1, "#012e28aa");
       ctx.fillStyle = tint;
       ctx.fillRect(0, 0, width, height);
-      label("[박보장기 놀이터]", globalThis.BakboShort.center, 1326, 59, 790, "#ffedac");
+      ctx.fillStyle = "#ffdf65";
+      ctx.fillRect(150, 204, 630, 3);
+      shortChannel();
     } else {
       ctx.fillStyle = "#01272280";
       ctx.fillRect(0, 0, width, height);
