@@ -48,6 +48,13 @@ def check_movie(tab, preview, out):
             assert error < 12, (index, y, error)
 
 
+def check_long_alignment(record, material):
+    # Same puzzle, board edges, title, stars and objective must match at a cut.
+    for box in [(0,0,1920,240), (486,0,1434,1080)]:
+        diff = ImageChops.difference(record.crop(box), material.crop(box))
+        assert not diff.getbbox(), (box, diff.getbbox())
+
+
 def capture(context, url, out, movie):
     errors = []
     context.on('weberror', lambda event: errors.append(str(event.error)))
@@ -105,7 +112,7 @@ def capture(context, url, out, movie):
         tab = popup(fmt+'Link')
         tab.set_viewport_size(dict(width=1920, height=1150 if long else 1920))
         if long:
-            tab.wait_for_selector('#board canvas')
+            tab.wait_for_selector('#frame.board-raster.header-raster #board canvas')
         else:
             tab.frame_locator('#live').locator('#board canvas').wait_for()
         frame = save(tab, fmt+'-record', '#frame' if long else '#screen')
@@ -124,12 +131,15 @@ def capture(context, url, out, movie):
         for i, label in enumerate(names):
             tab.locator('.item').nth(i).locator('button').first.click()
             preview = save(tab, fmt+'-'+label, '#preview', True)
+            if long:
+                check_long_alignment(frame, preview)
             if long and i == 0:
                 if movie:
                     check_movie(tab, preview, out)
                 for seconds in ('5', '15', '20'):
                     tab.select_option('#duration', seconds)
                     other = save(tab, fmt+'-clock'+seconds, '#preview', True)
+                    check_long_alignment(frame, other)
                     assert ImageChops.difference(preview.crop(NOTICE), other.crop(NOTICE)).getbbox()
                 tab.select_option('#duration', '10')
         tab.close()

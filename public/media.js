@@ -1,6 +1,6 @@
 import './short-header.js?v=20261228cornerA1';
 import './short-layout.js?v=sns1';
-import './long-header.js?v=20261228cornerA1';
+import './long-header.js?v=longAlign1';
 import './phase-badge.js?v=20261227phase1';
 import {clock} from './clock.js?v=countdownE1';
 const short=globalThis.BakboShort;
@@ -31,9 +31,12 @@ async function init(){
     c.fillStyle=color;c.fillText(str,x,y,max);c.restore();
   }
   bg.fillStyle='#829e96';bg.fillRect(0,0,W,H);
-  bg.save();bg.shadowColor='#132e2877';bg.shadowBlur=9;bg.shadowOffsetY=6;
-  if(v)bg.imageSmoothingQuality="high";
-  bg.drawImage(board,...(v?short.board:[496,27,928,1026]));bg.restore();
+  if(!v)globalThis.BakboLongBoard(bg,board);
+  else{
+    bg.save();bg.shadowColor='#132e2877';bg.shadowBlur=9;bg.shadowOffsetY=6;
+    bg.imageSmoothingQuality="high";
+    bg.drawImage(board,...short.board);bg.restore();
+  }
   if(!v)globalThis.BakboLongHeader(bg,{seal,first,win,title,rating,bikjang:data.bikjang!==false});
   else globalThis.BakboShortHeader(bg,{seal,first,win,title,rating,bikjang:data.bikjang!==false});
   const labels=['카운트다운','힌트 1','힌트 2','마무리 화면','해설','정답'];

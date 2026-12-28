@@ -88,20 +88,24 @@ import {recallZipFolder,rememberZipFolder,chooseZipFolder,problemFolder,savedFol
         ctx.rect(70, 210, 790, 216);
         ctx.clip(); // Keep text and shadow clear of the divider and board.
         ctx.lineJoin = "round";
-        ctx.lineWidth = Math.max(2, size * .055);
-        ctx.strokeStyle = "#071d19";
+        // Widen and embolden the existing Korean gothic face without a dark outline.
+        const stretch = Math.min(1.22, (width - 12) / Math.max(1, m.width));
+        ctx.translate(x, baseline);
+        ctx.scale(stretch, 1);
+        ctx.lineWidth = size * .049;
+        ctx.strokeStyle = color;
         ctx.shadowColor = "#071d19bb";
-        ctx.shadowBlur = 5;
+        ctx.shadowBlur = 8;
         ctx.shadowOffsetY = 4;
-        ctx.strokeText(value, x, baseline, width);
+        ctx.strokeText(value, 0, 0);
         ctx.shadowColor = "transparent";
         ctx.fillStyle = color;
-        ctx.fillText(value, x, baseline, width);
+        ctx.fillText(value, 0, 0);
         ctx.restore();
       };
       if (split) {
-        line(lines[0], 248, 76, white);
-        line(lines[1], 353, maximum, "#ffdf37");
+        line(lines[0], 251, 71, "#ffffff");
+        line(lines[1], 356, maximum - 6, "#ffdf13");
       } else {
         const slot = height / lines.length;
         lines.forEach((value, i) => line(value, y + (i - (lines.length - 1) / 2) * slot,
@@ -158,6 +162,27 @@ import {recallZipFolder,rememberZipFolder,chooseZipFolder,problemFolder,savedFol
       tint.addColorStop(1, "#012e28aa");
       ctx.fillStyle = tint;
       ctx.fillRect(0, 0, width, height);
+      // Reframe the original moon in the left margin. Fade the sky into the
+      // original mountains below the title, keeping the plaque and board intact.
+      const sky = ctx.createLinearGradient(0, 0, 0, 660);
+      sky.addColorStop(0, "#03241f");
+      sky.addColorStop(.65, "#03241f");
+      sky.addColorStop(1, "#03241f00");
+      ctx.fillStyle = sky;
+      ctx.fillRect(0, 0, width, 660);
+      ctx.save();
+      ctx.drawImage(background, 0, 0, 600, 420, -48, 0, 600, 420);
+      const shade = ctx.createLinearGradient(125, 0, 212, 0);
+      shade.addColorStop(0, "#03241f00");
+      shade.addColorStop(1, "#03241f");
+      ctx.fillStyle = shade;
+      ctx.fillRect(0, 0, 553, 420);
+      const fade = ctx.createLinearGradient(0, 205, 0, 420);
+      fade.addColorStop(0, "#03241f00");
+      fade.addColorStop(.68, "#03241f");
+      ctx.fillStyle = fade;
+      ctx.fillRect(0, 0, 553, 420);
+      ctx.restore();
       ctx.fillStyle = "#ffdf65";
       ctx.fillRect(150, 204, 630, 3);
       shortChannel();

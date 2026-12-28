@@ -85,8 +85,9 @@ test('롱폼 해설·정답, 숏폼 정답 원형 PNG·장기알 힌트·마무�
             assert.ok(calls.some(c=>c[0]==='text'&&c[1]===line));
           assert.ok(!calls.some(c=>c[0]==='text'&&c[1]==='고정댓글창 링크'));
         }else{
-          for(const x of [20,1436])
-            assert.ok(calls.some(c=>c[0]==='roundRect'&&c.slice(1).join()===[x,35,464,108,7].join()));
+          assert.ok(calls.some(c=>c.join()==='roundRect,20,35,464,108,7'));
+          assert.ok(calls.some(c=>c.join()==='move,1453,35'));
+          assert.ok(calls.some(c=>c.join()==='line,1900,52'));
           assert.ok(!calls.some(c=>c[0]==='text'&&c[1]==='실제 놓아보기는'));
           assert.ok(calls.some(c=>c[0]==='text'&&c[1]==='고정댓글창 링크'));
           assert.ok(calls.some(c=>c[0]==='image'&&c.slice(2).join(',')==='496,27,928,1026'));

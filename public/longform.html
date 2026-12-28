@@ -50,6 +50,8 @@ button:focus-visible{outline:3px solid #ffe593;outline-offset:-3px}
 #bikjangStatus{position:absolute;left:77.2916667%;top:13.8888889%;width:19.375%;height:7.2222222%;display:grid;place-items:center;white-space:nowrap;background:#234a3e;border:.10417cqw solid #e4cb88;box-shadow:inset 0 0 0 .26cqw #234a3e,inset 0 0 0 .36458cqw #a89c67;border-radius:.88542cqw;color:#fffdf2;font:700 2.13542cqw Bakbo,system-ui,sans-serif}
 #phaseBadge{position:absolute;left:3.698%;top:50%;transform:translateY(-50%);width:17.604%;aspect-ratio:1;border:.26cqw solid #e2c77f;border-radius:50%;display:grid;place-items:center;background:#1f4037;color:#fffdf2;font-size:5.83cqw;font-weight:700;box-shadow:inset 0 0 0 .6cqw #1f4037,inset 0 0 0 .7cqw #b9a473}
 #phaseBadge{font-family:Bakbo,system-ui,sans-serif}
+.board-raster #board{left:25.833333333%;width:48.333333333%;transform:none;box-shadow:none;border-radius:0}
+.board-raster #board>canvas:first-child{opacity:0}
 #longHeaderCanvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .header-raster #identity,.header-raster #objective,.header-raster #bikjangStatus,.header-raster #phaseBadge{opacity:0}
 #phaseBadge:before,#phaseBadge:after{content:"";position:absolute;width:37%;height:.15cqw;background:#d5b86b;left:31.5%}
@@ -61,7 +63,7 @@ button:focus-visible{outline:3px solid #ffe593;outline-offset:-3px}
 <body data-play data-call-gain="0.05" data-effect-gain="0.05">
 <div id="loading" role="status">장기판을 불러오는 중입니다…</div>
 <main id="stage" hidden></main>
-<script src="/long-header.js?v=20261228cornerA1"></script>
+<script src="/long-header.js?v=longAlign1"></script>
 <script src="/phase-badge.js?v=20261227phase1"></script>
 <script src="/controls.js?v=20261227voice1"></script>
 <script src="/board-render.js?v=20261228board1"></script>
@@ -80,6 +82,11 @@ button:focus-visible{outline:3px solid #ffe593;outline-offset:-3px}
   dock.innerHTML=`<form action="/longform"><input name="id" aria-label="문제 번호" inputmode="numeric" pattern="[0-9]{1,9}" required><button>열기</button></form>`;
   get("stage").append(frame,dock);
   frame.append(get("board"));
+  const raster=get("longHeaderCanvas").getContext("2d");
+  get("board").onLongBoardPaint=canvas=>{
+    BakboLongBoard(raster,canvas);
+    frame.classList.add("board-raster");
+  };
   for(const id of ["first","prev","next","pass","count","turn","voicePicker","testSound"])dock.append(get(id));
   for(const tag of ["header","footer","nav","#help","#soundInfo"])document.querySelector(tag).hidden=true;
   const rating=get("stars"),form=dock.querySelector("form");
@@ -148,7 +155,9 @@ button:focus-visible{outline:3px solid #ffe593;outline-offset:-3px}
     try{
       const seal=get("headline").querySelector("img"),first=get("firstBadge"),win=get("winBadge");
       await Promise.all([seal.decode(),first.decode(),win.decode(),document.fonts.load("700 50px Bakbo","한글")]);
-      BakboLongHeader(get("longHeaderCanvas").getContext("2d"),{seal,first,win,
+      raster.fillStyle="#829e96";
+      raster.fillRect(0,0,486,250);raster.fillRect(1434,0,486,250);
+      BakboLongHeader(raster,{seal,first,win,
         title:get("episode").textContent,rating:given.rating,bikjang:given.bikjang!==false});
       frame.classList.add("header-raster");
       renderPhase();
@@ -165,7 +174,7 @@ button:focus-visible{outline:3px solid #ffe593;outline-offset:-3px}
     return;
   }
   const bootScript=document.createElement("script");
-  bootScript.src="/boot.js?v=20261228board1";
+  bootScript.src="/boot.js?v=longAlign1";
   document.body.append(bootScript);
 })();
 </script>

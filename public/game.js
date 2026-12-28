@@ -40,6 +40,7 @@ function paint(a, canvas) {
         ctx.lineWidth = 2;
         ctx.stroke();
       }
+  board.onLongBoardPaint?.(canvas);
 }
 const red = (c) => "rphgEAC".includes(c),
   X = (i) => i % 9,
