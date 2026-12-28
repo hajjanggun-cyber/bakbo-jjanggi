@@ -17,7 +17,15 @@
 2. [편집 로직](../public/editor.js)이 현재 배치와 힌트를 관리한다. 저장은 [서버 검증](../verify.mjs)과 [저장 계약](data-contract.md)을 거친다. 미저장 편집은 브라우저의 현재 상태다.
 3. 공개 주소는 번호로 조회한다. [초기 설정](../public/setup.js)과 [불러오기](../public/boot.js)는 임시 배치, 예전 링크, 자유 놓기와 번호 조회를 구분한다. [조작부](../public/controls.js)와 [게임](../public/game.js)은 여러 화면이 공유한다.
 4. 촬영 링크는 필요한 현재 값을 URL의 # 뒤에 담는다. 썸네일과 편집기는 새 창의 sessionStorage에 전달된 시점의 자료를 읽는다. 썸네일·편집기를 직접 열어도 매니저 데이터가 자동으로 생기지 않는다.
-5. [숏폼](screens/shortform.md)은 배치 해석 코드를 내장하고 풀이에는 내부 판을 사용한다. 공통 코드 변경 시 독립 HTML과 설정 JSON까지 비교한다. [Python 템플릿](screens/media.md)은 웹 인코더와 별개다.
+5. [숏폼](screens/shortform.md)은 [배치 해석기](../public/position.js)를 직접 사용하고 풀이에는 내부 판을 사용한다. 독립 OBS HTML을 저장할 때만 해석기와 그리기 함수를 파일에 넣는다. 공통 코드 변경 시 독립 HTML과 설정 JSON까지 비교한다. [Python 템플릿](screens/media.md)은 웹 인코더와 별개다.
+
+## 장기판과 기물
+
+[공통 그리기 함수](../public/board-render.js)는 원본 그림을 인자로 받아 1274×1409 판, 기물 14종의 이미지 좌표, 팔각형 자르기와 선택 테두리를 제공한다. OBS 내보내기는 이 함수의 소스를 사용하므로 외부 변수에 의존하지 않는다.
+
+- game.js는 규칙과 착수 가능한 칸 표시를 담당한다. 스캐너는 나무판과 좌표를 공유하고 사진 인식·인쇄용 판·기물 가공·확인 표시는 자체 처리한다.
+- admin, index, play, longform, shortboard, scanner, shortform에서 공통 파일의 캐시 버전을 함께 관리한다. 동적으로 game.js를 불러오는 boot.js와 숏폼 내부 판 주소도 확인한다.
+- [기물·좌표 검사](../tests/regression/board-render.test.mjs), [FEN 검사](../tests/regression/fen-compat.test.mjs), [브라우저 검사](../tests/browser/media.py)에서 원본 좌표, 반전 배치, 독립 파일의 온라인·오프라인 동등성을 확인한다.
 
 ## 변경 시 확인
 

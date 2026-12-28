@@ -133,8 +133,8 @@ test('C01 공유 스크립트별 캐시 버전 일치', async t=>{
     assert.ok(tag,file);
     return tag;
   };
-  const pages=['admin','index','play','longform','shortboard','scanner'].map(name=>read(name+'.html'));
-  for (const [file,n] of [['position',6],['boot',4],['controls',5],['setup',5]]) {
+  const pages=['admin','index','play','longform','shortboard','scanner','shortform'].map(name=>read(name+'.html'));
+  for (const [file,n] of [['position',7],['board-render',7],['boot',4],['controls',5],['setup',5]]) {
     assert.equal(new Set(pages.slice(0,n).map(html=>version(html,file))).size,1,file);
   }
   const view=await viewer(t);

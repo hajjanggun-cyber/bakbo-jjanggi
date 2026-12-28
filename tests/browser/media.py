@@ -123,9 +123,13 @@ def verify_short_layout(page):
             assert 'favicon-studio.svg' not in exported
             assert 'src="short-header.js' not in exported
             offline = page.context.new_page()
+            offline.route('**/*', lambda route: route.abort())
             offline.set_content(exported)
+            assert offline.locator('script[src]').count() == 0
             offline.wait_for_function("document.querySelector('#frame').getContext('2d').getImageData(80,100,1,1).data[3]===255")
             assert header(offline, '#frame') == recording
+            assert offline.evaluate('board.toDataURL()') == tab.evaluate('board.toDataURL()')
+            assert offline.evaluate('position.a') == tab.evaluate('position.a')
             offline.close()
             assert 'src="phase-badge.js' not in exported and 'BakboPhaseBadge' in exported
             assert 'id="phaseFont"' not in exported

@@ -17,7 +17,7 @@
 | 영상·ZIP | [영상편집](screens/media.md), [소재 상세](harness/media.md) | media, zip-folder, hints | media.py, 10초 안내판 별도 확인 |
 | Python 편집기 | [롱폼 패키지](../templates/longform/README.md), [숏폼 패키지](../templates/shortform/README.md) | archive | 합성 입력으로 두 렌더러 확인 |
 | 시각 회귀 | [22개 화면·10초 영상](harness/visual.md) | test_visual.py, visual.py | 승인된 원본과 같은 환경에서 비교 |
-| 화면 공통·정적 자산 | [디자인](design.md), [보호 자산](protected-assets.md) | runtime 및 소비 화면 검사 | 승인 화면과 비교 |
+| 화면 공통·정적 자산 | [디자인](design.md), [보호 자산](protected-assets.md) | board-render, fen-compat, runtime 및 소비 화면 검사 | 승인 화면과 비교 |
 
 ## 실행과 판정
 

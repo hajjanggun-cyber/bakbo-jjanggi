@@ -24,7 +24,7 @@ test('숏폼 B안 기본 수동 조작부와 별도 출제·내보내기 경로�
   w.eval(read('short-header.js'));
   w.eval(read('phase-badge.js'));
   const script=[...w.document.scripts].at(-1).textContent;
-  w.eval(script.replace("await import('./zip-folder.js?v=10')","await Promise.resolve(window.exportModuleForTest)")+'\nsource.onload()');
+  w.eval(read('position.js')+'\n'+read('board-render.js')+'\n'+script.replace("await import('./zip-folder.js?v=10')","await Promise.resolve(window.exportModuleForTest)")+'\nsource.onload()');
   return {w,get,calls};
   }
   let {w,get,calls}=fixture();

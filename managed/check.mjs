@@ -87,7 +87,7 @@ async function screen(page) {
     load(s.getAttribute("src").split("?")[0]);
     s.onload();
   };
-  for (const f of ["controls.js","puzzles.js", "position.js", "setup.js", "boot.js"]) load(f);
+  for (const f of ["controls.js","puzzles.js", "position.js", "board-render.js", "setup.js", "boot.js"]) load(f);
   await wait();
   return w;
 }

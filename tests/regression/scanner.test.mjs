@@ -18,7 +18,7 @@ test('대조 스캐너 8행 6열 한 궁을 병으로 교체한 뒤 선택 완�
   w.HTMLDialogElement.prototype.close=function(){this.open=false};
   w.HTMLElement.prototype.scrollIntoView=()=>{};
   const run=text=>runInContext(text,dom.getInternalVMContext());
-  for(const name of ['position.js','scanner.js'])run(read(name));
+  for(const name of ['position.js','board-render.js','scanner.js'])run(read(name));
   const get=id=>w.document.getElementById(id);
   function put(index,name){
     get('grid').querySelectorAll('button')[index].click();
@@ -74,7 +74,7 @@ test('로그인한 매니저와 스캐너 연결, 여러 번호와 수정·초�
   const manager=admin.run('connectScanner(api)');
   t.after(()=>manager.close());
   const {w,run}=open('scanner',admin.w.document.querySelector('a[href*="/scanner#check="]').href);
-  run(read('scanner.js'));
+  run(read('board-render.js'));run(read('scanner.js'));
   const scanner=run('checkChannel');
   t.after(()=>scanner.close());
   const status=w.document.querySelector('#duplicate');

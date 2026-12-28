@@ -130,222 +130,15 @@ summary span{float:right}
 </div>
 </aside></main>
 <script id="initial" type="application/json">{"num":"002","code":"HH03k04c09p10p11p12c67g76C85C","moves":7,"unit":"p","rating":null,"t1":25,"t2":30,"t3":35}</script>
+<script id="positionScript" src="position.js?v=20261227batch1"></script>
+<script id="boardScript" src="board-render.js?v=20261228board1"></script>
 <script id="headerScript" src="short-header.js?v=20261227a2"></script>
 <script id="layoutScript" src="short-layout.js?v=sns1"></script>
 <script id="phaseScript" src="phase-badge.js?v=20261227phase1"></script>
 <script>
-const glyphs = {
-  g: "漢",
-  r: "車",
-  h: "馬",
-  E: "象",
-  C: "包",
-  A: "士",
-  p: "兵",
-  k: "楚",
-  R: "車",
-  m: "馬",
-  e: "象",
-  c: "包",
-  a: "士",
-  s: "卒",
-};
-function validation(a) {
-  if (!a || typeof a !== "object" || Array.isArray(a)) return "잘못된 배치입니다.";
-  for (const [i, c] of Object.entries(a)) {
-    if (!/^(?:[0-9]|[1-8][0-9])$/.test(i)) return "칸 번호는 0부터 89까지입니다.";
-    if (typeof c !== "string" || !Object.prototype.hasOwnProperty.call(glyphs, c))
-      return "잘못된 기물 기호입니다.";
-  }
-  const values = Object.values(a);
-  for (const c of ["g", "k"])
-    if (values.filter((v) => v === c).length !== 1)
-      return "漢과 楚 궁을 하나씩 놓아 주세요.";
-  const g = Number(Object.keys(a).find((i) => a[i] === "g")),
-    k = Number(Object.keys(a).find((i) => a[i] === "k"));
-  const palace = (i) => i % 9 >= 3 && i % 9 <= 5 && (i < 27 || i >= 63);
-  if (!palace(g) || !palace(k) || g < 27 === k < 27)
-    return "두 궁을 위아래 궁성 안에 하나씩 놓아 주세요.";
-  for (const c of Object.keys(glyphs))
-    if (values.filter((v) => v === c).length > ("ps".includes(c) ? 5 : 2))
-      return glyphs[c] + "의 개수가 너무 많습니다.";
-  for (const i of Object.keys(a))
-    if (
-      "aA".includes(a[i]) &&
-      (!palace(+i) || +i < 27 !== (a[i] === "A" ? g : k) < 27)
-    )
-      return "사는 자기 궁성 안에 놓아 주세요.";
-  return "";
-}
-function encodeBoard(a, h, w, bikjang) {
-  return (
-    (h ? "H" : "C") +
-    (w ? "H" : "C") +
-    (typeof bikjang === "boolean" ? String(Number(bikjang)) : "") +
-    Object.entries(a)
-      .map(([i, c]) => i.padStart(2, "0") + c)
-      .join("")
-  );
-}
-function decodeBoard(raw) {
-  let code = raw.trim();
-  if (/^https?:/i.test(code)) code = new URL(code).searchParams.get("p") || "";
-  // Legacy codes have 2 header characters. Extended codes carry one additional bit.
-  let bikjang;
-  if (code.includes("|")) return fromScannerFen(code);
-  if (/^[HC]{2}[01]/.test(code) && code.length % 3 === 0) {
-    bikjang = code[2] === "1";
-    code = code.slice(0,2) + code.slice(3);
-  }
-  if (!/^[HC]{2}(?:[0-8][0-9][grhECApkRmecas]){2,32}$/.test(code))
-    throw Error("배치 코드를 다시 확인해 주세요.");
-  const a = {};
-  for (let t = 2; t < code.length; t += 3) {
-    const i = +code.slice(t, t + 2),
-      c = code[t + 2];
-    if (a[i] || !glyphs[c])
-      throw Error("기물 위치가 겹치거나 기호가 잘못됐습니다.");
-    a[i] = c;
-  }
-  return { a, h: code[0] === "H", w: code[1] === "H", ...(bikjang === undefined ? {} : {bikjang}) };
-}
-function topHan(a) {
-  return Object.keys(a).some((i) => a[i] === "g" && +i < 27);
-}
-globalThis.BakboPosition = { decodeBoard, validation };
-
-function fromScannerFen(text) {
-  const match = /^([1-9rheakcpRHEAKCP/]+) ([bw]) - - 0 1\s*\|\s*선수:\s*([한초])\s*\|\s*승리:\s*([한초])\s*\|\s*남쪽:\s*([한초])\s*\|\s*빅장:\s*(있음|없음|적용|미적용)(?:\s*\|\s*문제번호:\s*([0-9]{1,9}))?$/.exec(text);
-  if (!match) throw Error("스캐너에서 설정 포함 FEN 전체를 복사하세요.");
-  const rows=match[1].split("/"), h=match[2]==="b", south=match[5]==="한", a={};
-  if (h !== (match[3]==="한")) throw Error("FEN 차례와 선수 정보가 다릅니다.");
-  const map={k:"g",r:"r",h:"h",e:"E",a:"A",c:"C",p:"p",K:"k",R:"R",H:"m",E:"e",A:"a",C:"c",P:"s"};
-  if (rows.length!==10) throw Error("장기판은 10줄입니다.");
-  rows.forEach((row,y)=>{
-    let x=0;
-    for (const v of row) {
-      if (+v) x+=Number(v);
-      else {const i=y*9+x++; a[south?89-i:i]=map[v];}
-    }
-    if(x!==9)throw Error("한 줄은 9칸입니다.");
-  });
-  const err=validation(a);
-  if(err || topHan(a)===south) throw Error(err||"궁의 위치를 확인하세요.");
-  return {a,h,w:match[4]==="한",bikjang:["있음","적용"].includes(match[6]),...(match[7]?{problemNumber:match[7].padStart(3,"0")}:{})};
-}
-
-
-
-const step = 135,
-  margin = 97,
-  W = 2 * margin + 8 * step,
-  H = 2 * margin + 9 * step;
-const gridPoint = (_, i) => margin + i * step;
-const xs = Array.from({ length: 9 }, gridPoint),
-  ys = Array.from({ length: 10 }, gridPoint);
-const pieces = {
-  m: [369, 1080, 79],
-  k: [630, 968, 109],
-  r: [99, 102, 79],
-  p: [908, 437, 68],
-  h: [233, 103, 80],
-  s: [637, 747, 68],
-  g: [634, 217, 110],
-  E: [372, 103, 80],
-  e: [236, 1082, 80],
-  R: [100, 1083, 80],
-  A: [508, 106, 65],
-  a: [506, 1083, 65],
-  C: [234, 328, 80],
-  c: [236, 859, 80],
-};
-  function oct(ctx,x, y, w) {
-    ctx.beginPath();
-    for (let j = 0; j < 8; j++) {
-      let t = ((j + 0.5) * Math.PI) / 4;
-      ctx.lineTo(x + w * 0.54 * Math.cos(t), y + w * 0.54 * Math.sin(t));
-    }
-    ctx.closePath();
-  }
-
-// One sprite and one clipping path for board pieces and the first-move hint.
-function drawPiece(context, code, x, y, size=pieces[code][2], crop=pieces[code]){
-  const [u,v,w]=crop;
-  context.save();
-  context.shadowColor='transparent';
-  oct(context,x,y,size);
-  context.clip();
-  context.drawImage(source,u-w/2,v-w/2,w,w,x-size/2,y-size/2,size,size);
-  context.restore();
-}
-function paint(a, canvas) {
-  if (!source.naturalWidth) return;
-  canvas.width = W;
-  canvas.height = H;
-  const ctx = canvas.getContext("2d");
-  ctx.drawImage(source, 0, 0, W, 46, 0, 0, W, 46);
-  ctx.drawImage(source, 0, 46, W, 1101, 0, 46, W, H - 92);
-  ctx.drawImage(source, 0, 1147, W, 46, 0, H - 46, W, 46);
-  {
-    ctx.save();
-    ctx.beginPath();
-    ctx.rect(44, 46, 1185, H - 92);
-    ctx.clip();
-    for (let y = 46; y < H - 46; y += 84)
-      for (let x = 44; x < 1230; x += 119)
-        ctx.drawImage(
-          source,
-          110 + 135 * ((x + y) % 8),
-          557,
-          110,
-          79,
-          x,
-          y,
-          119,
-          84,
-        );
-    ctx.beginPath();
-    for (let x of xs) {
-      ctx.moveTo(x, ys[0]);
-      ctx.lineTo(x, ys[9]);
-    }
-    for (let y of ys) {
-      ctx.moveTo(xs[0], y);
-      ctx.lineTo(xs[8], y);
-    }
-    for (let t of [0, 7])
-      for (let f of [3, 5]) {
-        ctx.moveTo(xs[f], ys[t]);
-        ctx.lineTo(xs[8 - f], ys[t + 2]);
-      }
-    ctx.strokeStyle = "#261300";
-    ctx.lineWidth = 2.6;
-    ctx.stroke();
-    // Initial cannon and soldier intersections, clipped at the outer files.
-    ctx.beginPath();
-    for (const row of [2, 3, 6, 7]) {
-      const files = row === 2 || row === 7 ? [1, 7] : [0, 2, 4, 6, 8];
-      for (const file of files) {
-        for (const dx of [-10, 10]) {
-          if ((file === 0 && dx < 0) || (file === 8 && dx > 0)) continue;
-          for (const dy of [-11, 11]) {
-            ctx.moveTo(xs[file], ys[row]);
-            ctx.lineTo(xs[file] + dx, ys[row] + dy);
-          }
-        }
-      }
-    }
-    ctx.lineCap = "round";
-    ctx.lineWidth = 2.8;
-    ctx.stroke();
-    ctx.restore();
-  }
-  for(const [key,c] of Object.entries(a))drawPiece(ctx,c,xs[X(key)],ys[Y(key)]);
-}
-
 const $=id=>document.getElementById(id), screenCanvas=$('frame'),ctx=screenCanvas.getContext('2d');
 const source=new Image(), board=document.createElement('canvas');
-const X=i=>i%9,Y=i=>Math.floor(i/9);
+const {paint, drawPiece} = BakboBoard(source);
 const gold='#ffe58e',cream='#fffdf2';
 const units={p:'병',C:'포',r:'차',h:'마',E:'상',A:'사',g:'궁',s:'졸',c:'포',R:'차',m:'마',e:'상',a:'사',k:'궁'};
 const initial=JSON.parse($('initial').textContent);
@@ -540,7 +333,7 @@ function solveMode(on){
    frame.hidden=false;applyAudio();update();
  };
  const hash=new URLSearchParams({draft:$('code').value,bikjang:position.bikjang===false?'0':'1'});
- frame.src='shortboard.html?v=20261227voice1#'+hash;
+ frame.src='shortboard.html?v=20261228board1#'+hash;
  previous.replaceWith(frame);
 }
 $('quiz').onclick=()=>{if(!manualOnly&&solving)solveMode(false)};
@@ -700,11 +493,22 @@ $('json').onclick=()=>{
   board_frame:0,board_crop:boardCrop};
  return saveExport(c.num,c.num+'.json',new Blob([JSON.stringify(settings,null,2)],{type:'application/json'}));
 };
+// Serialize only trusted program declarations. No user text or second download.
+function obsPositionSource(){
+ return ['const glyphs = '+JSON.stringify(glyphs)+';',
+   validation, encodeBoard, decodeBoard, topHan, fromScannerFen,
+   'globalThis.BakboPosition = { decodeBoard, validation };'].join('\n');
+}
 $('export').onclick=()=>{
  if(!refresh())return;
  const copy=document.documentElement.cloneNode(true);
  // The independent OBS file must not request the hosted favicon.
  copy.querySelector('link[rel=icon]')?.remove();
+ for(const [id,code] of [['positionScript',obsPositionSource()],['boardScript',BakboBoard.toString()]]){
+  const node=copy.querySelector('#'+id);
+  node.removeAttribute('src');
+  node.textContent=code;
+ }
  const script=copy.querySelector('#layoutScript');
  script.removeAttribute('src');
  script.textContent='globalThis.BakboShort='+JSON.stringify(layout)+';';
