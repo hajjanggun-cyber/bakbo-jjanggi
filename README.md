@@ -13,7 +13,7 @@
 
 ## 로컬 확인
 
-Node.js 24와 jsdom 26.1.0을 사용합니다. 새 사본에서 의존성이 없으면 저장소 루트에서 `npm install --no-package-lock`을 실행합니다.
+Node.js 24와 jsdom 26.1.0을 사용합니다. 새 사본에서 의존성이 없으면 저장소 루트에서 `npm ci --ignore-scripts`를 실행합니다. [자동 검사와 선택형 훅](docs/harness/automation.md)에서 브라우저와 시각 검사 환경을 확인할 수 있습니다.
 
 ```sh
 npm test

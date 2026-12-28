@@ -24,7 +24,7 @@
 
 ## 로컬 검사
 
-롱폼 10초 전용 안내판과 글꼴은 [별도 확인 절차](../screens/media.md)를 따른다. 아래 자동 검사는 5초 출력을 사용한다.
+롱폼 10초 전용 안내판과 글꼴은 [별도 확인 절차](../screens/media.md)를 따른다. 아래 media.py는 5초 출력을 사용한다. [시각 검사](visual.md)의 --movie는 롱폼 기본 10초 영상의 프레임 수와 안내판을 비교한다.
 
 1. Node 24에서 npm test와 node --test tests/regression/*.test.mjs 실행. hints.test.mjs는 메모리 SQLite와 모의 브라우저로 저장·복원·변경·초기화와 공개 API 제외를 검사한다.
 2. Python Playwright, Chromium, ffprobe가 있는 환경에서 python tests/browser/media.py 실행. 별도 Chromium 경로는 CHROMIUM 환경변수로 지정한다. 로컬 전용 서버 및 모의 API를 사용한다. 두 형식의 재생·5초 MP4·PNG·ZIP 일치와 촬영 연동을 검사한다.

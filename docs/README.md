@@ -16,9 +16,12 @@
 | 표지·폴더 | [썸네일](screens/thumbnail.md) | thumbnail, zip-folder | media.py, 실제 출력 크기 |
 | 영상·ZIP | [영상편집](screens/media.md), [소재 상세](harness/media.md) | media, zip-folder, hints | media.py, 10초 안내판 별도 확인 |
 | Python 편집기 | [롱폼 패키지](../templates/longform/README.md), [숏폼 패키지](../templates/shortform/README.md) | archive | 합성 입력으로 두 렌더러 확인 |
+| 시각 회귀 | [22개 화면·10초 영상](harness/visual.md) | test_visual.py, visual.py | 승인된 원본과 같은 환경에서 비교 |
 | 화면 공통·정적 자산 | [디자인](design.md), [보호 자산](protected-assets.md) | runtime 및 소비 화면 검사 | 승인 화면과 비교 |
 
 ## 실행과 판정
+
+[자동 검사와 로컬 훅](harness/automation.md)에서 GitHub Actions의 세 검사와 로컬 실행 방법을 확인한다.
 
 저장소 루트에서 [기본 환경](../README.md)을 준비한다. 브라우저 검사는 Python 3.11 이상, Playwright, Chromium을 사용한다. 영상 확인에는 ffprobe, Python 편집에는 FFmpeg와 각 템플릿의 requirements.txt가 필요하다. Playwright 기본 Chromium 대신 별도 실행 파일을 쓰면 환경변수 CHROMIUM에 실제 경로를 지정한다.
 

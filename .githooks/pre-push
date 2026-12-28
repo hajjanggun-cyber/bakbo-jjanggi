@@ -1,0 +1,19 @@
+#!/bin/sh
+# Optional. Test the outgoing main commit, even when the working tree differs.
+set -eu
+while read -r local_ref oid remote_ref remote_oid; do
+  [ "$remote_ref" = refs/heads/main ] || continue
+  [ "$local_ref" != "(delete)" ] || continue
+  if [ ! -d node_modules/jsdom ]; then
+    echo "Run npm ci --ignore-scripts before checking main." >&2
+    exit 1
+  fi
+  temp=$(mktemp -d ./node_modules/bakbo-hook.XXXXXXXX)
+  trap 'rm -rf "$temp"' EXIT
+  git archive --format=tar -o "$temp/source.tar" "$oid"
+  mkdir "$temp/tree"
+  tar -xf "$temp/source.tar" -C "$temp/tree"
+  echo "Checking outgoing main $oid"
+  (cd "$temp/tree" && npm test && node --test tests/regression/*.test.mjs) </dev/null
+  exit 0
+done
