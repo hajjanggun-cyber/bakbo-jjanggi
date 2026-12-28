@@ -79,12 +79,17 @@ def verify_short_layout(page):
             cells.nth(31).click()
             assert '한 차' in cells.nth(31).get_attribute('aria-label')
             assert tab.inner_text('#countText')=='1 / 1수'
+            first = tab.locator('[data-move=first]')
+            assert first.is_enabled()
+            assert first.evaluate("el=>getComputedStyle(el).borderColor") == 'rgb(140, 241, 190)'
+            assert first.evaluate("el=>getComputedStyle(el).boxShadow") == 'rgb(140, 241, 190) 0px 0px 0px 1px inset'
             tab.click('[data-move=prev]')
             assert '한 차' in cells.nth(30).get_attribute('aria-label')
             tab.click('[data-move=next]')
             assert '한 차' in cells.nth(31).get_attribute('aria-label')
             tab.click('[data-move=first]')
             assert tab.inner_text('#countText')=='0 / 1수'
+            assert first.is_disabled() and first.evaluate("el=>getComputedStyle(el).opacity") == '0.5'
             tab.click('[data-move=pass]')
             assert tab.inner_text('#countText')=='1 / 1수'
             assert '한 차' in cells.nth(30).get_attribute('aria-label')

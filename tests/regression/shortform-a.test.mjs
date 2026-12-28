@@ -4,6 +4,26 @@ import {readFileSync} from 'node:fs';
 import {JSDOM} from 'jsdom';
 import * as folderFiles from '../../public/zip-folder.js';
 const read=name=>readFileSync(new URL('../../public/'+name,import.meta.url),'utf8');
+test('숏폼 수동 처음으로 버튼만 B안 청록색 이중 굵기 테두리',t=>{
+  const {window:w}=new JSDOM(read('shortform.html'));
+  t.after(()=>w.close());
+  const first=w.document.querySelector('[data-move=first]');
+  const prev=w.document.querySelector('[data-move=prev]');
+  const original=w.getComputedStyle(first).borderColor;
+  w.document.body.classList.add('manual');
+  const style=w.getComputedStyle(first);
+  assert.equal(style.borderColor,'rgb(140, 241, 190)');
+  assert.equal(style.borderWidth,'1px');
+  assert.equal(style.boxShadow,'inset 0 0 0 1px #8cf1be');
+  assert.equal(style.color,'rgb(140, 241, 190)');
+  assert.equal(style.backgroundColor,w.getComputedStyle(prev).backgroundColor);
+  assert.equal(w.getComputedStyle(prev).borderColor,original);
+  first.disabled=true;
+  assert.equal(w.getComputedStyle(first).opacity,'0.5');
+  w.document.body.classList.remove('manual');
+  assert.equal(w.getComputedStyle(first).borderColor,original);
+});
+
 test('숏폼 B안 기본 수동 조작부와 별도 출제·내보내기 경로를 유지한다',async t=>{
   const code='HH0'+'03k04c09p10p11p12c67g76C85C';
   const params=new URLSearchParams({draft:code,rating:'2',moves:'7',unit:'p',bikjang:'0'});
