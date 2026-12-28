@@ -19,8 +19,8 @@ case "${1:-core}" in
     if [ -n "${BAKBO_REFERENCE:-}" ]; then
       set -- --reference "$BAKBO_REFERENCE"
     else
-      set -- --reference tests/visual-baselines/8b3995b \
-        --approved-hash c424149fd9409b66e690ad35f1b98a0c47fb87270c35b407ecfb1824e21209d0
+      set -- --reference tests/visual-baselines/303b4d8 \
+        --approved-hash bd05c7ead9e1d8a882f03025464f4a3afec54e526f35ab46b9657a9090ecb61c
     fi
     python -B tests/browser/visual.py "$@" --font "$font" \
       --out "${BAKBO_OUTPUT:-$run/result}" --movie
