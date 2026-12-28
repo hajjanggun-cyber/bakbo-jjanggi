@@ -4,6 +4,12 @@
 
 새 작업은 [공통 지침](../AGENTS.md)과 [업무별 검사표](README.md)를 따른다. 위 SHA는 아래 수정 전의 비교 기준이다. 문서 자체의 커밋이나 현재 운영 버전을 뜻하지 않는다. 새 main에서 시작할 때 해당 SHA 이후 관련 파일 차이를 먼저 확인한다.
 
+## 2026-12-28 콘텐츠 제작 순서와 숏폼 처음으로 B안
+
+- 제품 커밋 [8b3995b](https://github.com/hajjanggun-cyber/bakbo-jjanggi/commit/8b3995bf679d43f181b97dac2cca140792e8debb). [매니저](screens/manager.md)는 썸네일 생성 → MP4/PNG → 촬영 순으로 배치하고 각 버튼의 색상·아이콘·크기·기능은 유지했다. [숏폼](screens/shortform.md) 수동 조작부는 처음으로 버튼만 민트 청록색으로 강조하며 비활성화 상태·위치·크기를 유지한다.
+- 변경 전 npm test·회귀 86건과 승인 PNG 22개 및 10초 영상 검사 통과. 변경 요구 검사 2건은 수정 전 예상대로 실패했고 변경 후 npm test 및 회귀 87건 통과(실패·건너뜀 0). 동일 환경에서 21개 승인 화면과 영상의 3개 안내판 프레임은 RGB 일치, 매니저는 제작 그리드(825,763,1241,933) 안에서만 40,230픽셀 변경. 숏폼 처음으로 활성·비활성 상태의 차이도 버튼 사각형 안에만 존재했다. 브라우저 비교기 7건 및 viewer.py·media.py도 통과했다.
+- 기존 승인 이미지 22개를 보존하고 [새 승인 기준](harness/visual.md)은 승인된 매니저 변경만 반영했다. 원본 판·기물·촬영 영역·운영 데이터 변경 없음.
+
 ## 2026-12-28 시각 기준 승인
 
 - [c8bcbe5](https://github.com/hajjanggun-cyber/bakbo-jjanggi/commit/c8bcbe5955b844a986f16164a9dbd6c286f0906d)의 모의 제001문 화면 22개를 승인했다. [변경 절차](harness/visual.md)와 [자동 검사](harness/automation.md)를 함께 확인한다.

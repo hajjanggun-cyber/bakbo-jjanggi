@@ -4,7 +4,7 @@
 
 ## 승인 기준과 변경 절차
 
-2026-12-28 승인본은 [c8bcbe5 기준 화면 22개](../../tests/visual-baselines/c8bcbe5)와 [목록](../../tests/visual-baselines/c8bcbe5/manifest.json)이다. [공통 실행 파일](../../tests/harness.sh)에 승인 경로와 목록의 SHA-256을 고정한다. 실제 비교는 저장소 루트에서 `sh tests/harness.sh visual`로 실행한다.
+2026-12-28 콘텐츠 제작 순서 변경 승인본은 [8b3995b 기준 화면 22개](../../tests/visual-baselines/8b3995b)와 [목록](../../tests/visual-baselines/8b3995b/manifest.json)이다. 기존 [c8bcbe5 승인 화면 22개](../../tests/visual-baselines/c8bcbe5)는 보존한다. 매니저의 제작 버튼 영역만 달라지고 다른 21개 화면과 숏폼 촬영 영역은 동일하다. 숏폼의 처음으로 버튼 강조는 촬영 영역 밖이므로 제작 브라우저 검사로 확인한다. [공통 실행 파일](../../tests/harness.sh)에 승인 경로와 목록의 SHA-256을 고정한다. 실제 비교는 저장소 루트에서 `sh tests/harness.sh visual`로 실행한다.
 
 1. 검사 전 목록과 22개 PNG의 해시를 확인한다. 파일이 없거나 바뀌면 중단한다.
 2. 브라우저 버전과 시스템 글꼴 렌더링이 같으면 승인 PNG를 직접 비교한다. 둘 중 하나가 다르면 승인 커밋의 public 폴더를 Git에서 별도로 추출하고 현재 실행 환경에서 다시 그린 뒤 변경본과 비교한다. 이 경우 Git 이력에 승인 커밋이 필요하다. GitHub의 visual 작업은 전체 이력을 가져온다.
