@@ -236,10 +236,10 @@ const capture = $("captureSound"),
 const callCheckMale = $("checkSoundMale"),
   replyMale = $("replySoundMale"),
   clipMale = $("mateSoundMale");
-const bikjangFemale = new Audio("assets/bikjang.wav?v=20261221a"),
-  bikjangMale = new Audio("assets/bikjang-male.wav?v=20261221a");
-const passFemale = new Audio("assets/pass.wav?v=20261227pass1"),
-  passMale = new Audio("assets/pass-male.wav?v=20261227voice1");
+const bikjangFemale = new Audio("assets/bikjang.wav?v=voiceLevel1"),
+  bikjangMale = new Audio("assets/bikjang-male.wav?v=voiceLevel1");
+const passFemale = new Audio("assets/pass.wav?v=voiceLevel1"),
+  passMale = new Audio("assets/pass-male.wav?v=voiceLevel1");
 const sounds = [
   bikjangFemale, bikjangMale, passFemale, passMale,
   stone,

@@ -1,12 +1,13 @@
 "use strict";
 const el=id=>document.getElementById(id), canvas=el("photo"), ctx=canvas.getContext("2d",{willReadFrequently:true});
 let board={}, flags=[], historyList=[], chosen, im, corners=null, seq=0;
+let turnedImage=null, scanRotation=false, photoRotation=null, alignRotation=false;
 const cells=[], names={g:"궁",k:"궁",r:"차",h:"마",E:"상",C:"포",A:"사",p:"병",R:"차",m:"마",e:"상",c:"포",a:"사",s:"졸"};
 const sideOf=c=>"grhECAp".includes(c)?"han":"cho";
 const label=c=>c?(sideOf(c)==="han"?"한 ":"초 ")+names[c]:"빈자리";
 const where=i=>(1+Math.floor(i/9))+"행 "+(1+i%9)+"열";
 function remember(){
-  historyList.push([{...board},[...flags],flipped,original,el("first").value]);
+  historyList.push([{...board},[...flags],flipped,original,el("first").value,scanRotation]);
   if(historyList.length>100)historyList.shift();
 }
 // Gulbi FEN always reads from Han's back rank, even on a rotated board.
@@ -92,7 +93,7 @@ function boardView(a,can,book){
  if(!chips.k)return;
  boardView(board,el("preview"),false);el("grid").classList.add("wood");
  if(original)boardView(flipped?reverse(original):original,el("paper"),true);
- el("photo").style.transform=flipped&&!corners?"rotate(180deg)":"";
+ if(im&&!corners)paintPhoto(visibleRotation());
  const ctx=el("preview").getContext("2d");ctx.strokeStyle="#e77900";ctx.lineWidth=7;
  for(let i of flags){ctx.beginPath();ctx.arc(xs[X(i)],ys[Y(i)],pieces[board[i]][2]/2+6,0,7);ctx.stroke()}
  for(let b of document.querySelectorAll(".option")){
@@ -214,7 +215,7 @@ el("erase").onclick=()=>setPiece(null);el("cancel").onclick=()=>el("dlg").close(
 el("undo").onclick=()=>{
  if(!historyList.length)return;
  let previousFirst;
- [board,flags,flipped,original,previousFirst]=historyList.pop();
+ [board,flags,flipped,original,previousFirst,scanRotation]=historyList.pop();
  // A piece edit alone must never rotate a photo with misidentified kings.
  if(previousFirst!==el("first").value)orient();
  render();
@@ -241,7 +242,31 @@ function paper(on){
  el("paper").hidden=!on;canvas.hidden=on;el("compare").textContent=on?"원본 사진 보기":"같은 말로 보기";
  info("");
 }
-el("compare").onclick=()=>{corners=null;canvas.style.cursor="";ctx.putImageData(im,0,0);paper(el("paper").hidden);drawPreview()};
+// Rotate pixels, not the DOM: recognition and corner coordinates use the same image.
+function photoPixels(rotated){
+  if(!rotated)return im;
+  if(!turnedImage){
+    turnedImage=ctx.createImageData(im.width,im.height);
+    const src=new Uint32Array(im.data.buffer,im.data.byteOffset,im.width*im.height);
+    const dst=new Uint32Array(turnedImage.data.buffer);
+    for(let i=0,n=src.length;i<n;i++)dst[i]=src[n-1-i];
+  }
+  return turnedImage;
+}
+function visibleRotation(){return photoRotation??(scanRotation!==flipped)}
+function paintPhoto(rotated){
+  if(!im)return;
+  canvas.style.transform="";
+  ctx.putImageData(photoPixels(rotated),0,0);
+}
+el("compare").onclick=()=>{corners=null;canvas.style.cursor="";paintPhoto(visibleRotation());paper(el("paper").hidden);drawPreview()};
+el("rotatePhoto").onclick=()=>{
+  if(!im)return;
+  photoRotation=!(corners?alignRotation:visibleRotation());
+  corners=null;canvas.style.cursor="";
+  paper(false);paintPhoto(photoRotation);
+  info("원본 사진을 180° 회전했습니다. 다시 인식하거나 판 모서리를 지정하세요.");
+};
 function showCopyMessage(field,message){
   const code=field.id==="code";
   el("codeStatus").hidden=!code;
@@ -273,19 +298,22 @@ el("copyFen").onclick=e=>copyField(e.currentTarget,el("fen"),"FEN을 지원하�
 function info(msg){el("info").textContent=msg}
 function scan(rect){
   if(!im)return;
+  const rotation=rect?alignRotation:(photoRotation??scanRotation), pixels=photoPixels(rotation);
   if(!rect){
-    let [l,r]=locate(im,false),[t,b]=locate(im,true);rect=[l,t,r,b];
+    let [l,r]=locate(pixels,false),[t,b]=locate(pixels,true);rect=[l,t,r,b];
   }
   remember();
-  const result=recognize(im,rect,patterns);
+  const result=recognize(pixels,rect,patterns);
+  scanRotation=rotation;photoRotation=null;
   board=result.board;flags=result.uncertain;original={...board};flipped=false;el("compare").hidden=false;paper(false);
-  corners=null;canvas.style.cursor="";ctx.putImageData(im,0,0);
+  corners=null;canvas.style.cursor="";paintPhoto(scanRotation);
   info(rect[3]>=im.height?"사진 아래쪽이 잘렸습니다. 마지막 줄을 확인하거나 전체 사진을 선택하세요.":Object.keys(board).length?"":"기물을 찾지 못했습니다. 판 모서리를 지정하거나 오른쪽 장기판에서 직접 입력하세요.");
   render();
 }
 el("scan").onclick=()=>scan();
 el("align").onclick=()=>{
-  paper(false);canvas.style.transform="";corners=[];ctx.putImageData(im,0,0);canvas.style.cursor="crosshair";
+  alignRotation=photoRotation??scanRotation;
+  paper(false);corners=[];paintPhoto(alignRotation);canvas.style.cursor="crosshair";
   info("사진에서 맨 왼쪽 위 장기판 선의 교차점을 누르세요.");
 };
 canvas.onclick=e=>{
@@ -299,7 +327,7 @@ canvas.onclick=e=>{
 };
 async function read(file){
   if(!file||!file.type.startsWith("image/"))return info("이미지 파일을 선택하세요.");
-  const current=++seq;el("result").hidden=true;el("complete").disabled=true;
+  const current=++seq;el("result").hidden=true;el("complete").disabled=true;el("rotatePhoto").disabled=true;
   checkBoard(true);
   info("사진을 읽고 있습니다…");
   try{
@@ -308,10 +336,10 @@ async function read(file){
     const scale=Math.min(1,1400/Math.max(pic.width,pic.height));
     canvas.width=Math.max(1,Math.round(pic.width*scale));canvas.height=Math.max(1,Math.round(pic.height*scale));
     ctx.drawImage(pic,0,0,canvas.width,canvas.height);pic.close();
-    im=ctx.getImageData(0,0,canvas.width,canvas.height);
-    el("start").hidden=true;canvas.hidden=false;el("align").disabled=el("scan").disabled=false;
+    im=ctx.getImageData(0,0,canvas.width,canvas.height);turnedImage=null;scanRotation=false;photoRotation=null;corners=null;
+    el("start").hidden=true;canvas.hidden=false;el("align").disabled=el("scan").disabled=el("rotatePhoto").disabled=false;
     el("first").value=el("win").value="H";bikjang=true;scan();historyList=[];render();
-  }catch{if(current!==seq)return;render();info("사진을 읽지 못했습니다. JPG 또는 PNG 파일로 다시 시도하세요.")}
+  }catch{if(current!==seq)return;el("rotatePhoto").disabled=!im;render();info("사진을 읽지 못했습니다. JPG 또는 PNG 파일로 다시 시도하세요.")}
 }
 el("start").onclick=el("pick").onclick=()=>el("file").click();
 el("file").onchange=e=>{const f=e.target.files[0];e.target.value="";if(f)read(f)};

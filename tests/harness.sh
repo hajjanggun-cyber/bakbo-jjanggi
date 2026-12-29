@@ -9,6 +9,7 @@ case "${1:-core}" in
   browser)
     export PYTHONDONTWRITEBYTECODE=1
     python -B tests/browser/test_visual.py
+    python -B tests/browser/voice_levels.py
     python -B tests/browser/viewer.py
     python -B tests/browser/media.py
     ;;

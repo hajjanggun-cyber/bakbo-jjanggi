@@ -6,7 +6,7 @@
 |---|---|---|
 | 판과 기물 | public/assets/p.png, title-piece.png, han-king.png, cho-king.png, templates 양쪽의 pieces | 청자색 배경, 원본 비율·좌표·팔각형, 기존 그림자 없는 표현. 한은 붉은 漢, 초는 녹색 楚 |
 | 사진 판독 | public/recognize.js, patterns.js, scanner.js | 인식 패턴·좌표와 원본 비교. 실제 개인 사진은 검사 자료로 커밋하지 않는다 |
-| 음성 | public/assets의 check, reply, mate, bikjang, pass WAV와 -male 변형 | 기본 남성, 남녀 선택, 음성 gain 0.05. 장군·멍군·외통·빅장·한수쉼 구분 |
+| 음성 | public/assets의 check, reply, mate, bikjang, pass WAV와 -male 변형 | 기본 남성, 남녀 선택, 음성 gain 0.05. 장군·멍군·외통·빅장·한수쉼 구분, 2026-12-29 승인 기준 남녀 10개 목표 -18.94 LUFS(기존 남성 장군 +1.21dB) |
 | 효과음 | place.wav, capture.wav | 착수·포획 gain 0.05. 시청자 무음에서 진행 중인 소리까지 중단 |
 | 글꼴·배경 | cover.woff, mountains.webp, Noto 라이선스와 분할 글꼴, media.js의 Pretendard Bold | 글자 폭·간격·테두리·여백·라이선스를 유지하고 대체 글꼴 여부 확인 |
 | 배포·다운로드 | public/vendor, zip-folder.js, templates/longform의 Join.cmd와 ZIP 분할본 | 기존 파일명·복원 경로·라이선스·무결성, OBS 독립 HTML과 설정 JSON |

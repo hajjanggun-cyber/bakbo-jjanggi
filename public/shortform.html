@@ -334,7 +334,7 @@ function solveMode(on){
    frame.hidden=false;applyAudio();update();
  };
  const hash=new URLSearchParams({draft:$('code').value,bikjang:position.bikjang===false?'0':'1'});
- frame.src='shortboard.html?v=20261228board1#'+hash;
+ frame.src='shortboard.html?v=voiceLevel1#'+hash;
  previous.replaceWith(frame);
 }
 $('quiz').onclick=()=>{if(!manualOnly&&solving)solveMode(false)};
