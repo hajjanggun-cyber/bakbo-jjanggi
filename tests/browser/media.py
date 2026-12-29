@@ -192,14 +192,32 @@ def verify(page, name):
     assert ('[HINT2]' if name=='long' else '힌트 2') in tab.evaluate('window.drawn')
     assert '총 9수' in ''.join(tab.evaluate('window.drawn'))
     assert '차' not in tab.evaluate('window.drawn')
+    # The short answer must share the countdown's board, header and plaque geometry.
+    def short_regions():
+        return tab.locator('#preview').evaluate('''c=>{
+          const ctx=c.getContext('2d');
+          const regions=[[0,0,1080,1368],[0,1562,1080,358],[70,1368,790,12],[330,1440,520,122]];
+          return regions.map(([x,y,w,h])=>{
+            const strip=document.createElement('canvas');strip.width=w;strip.height=h;
+            strip.getContext('2d').putImageData(ctx.getImageData(x,y,w,h),0,0);
+            return strip.toDataURL();
+          });
+        }''')
+    if name=='short':
+        tab.locator('.item').nth(count_index).locator('button').first.click()
+        clock_regions=short_regions()
     for i,word in ([(3,'해설'),(4,'정답')] if name=='long' else [(3,'정답')]):
         tab.evaluate('window.drawn=[]')
         tab.locator('.item').nth(i).locator('button').first.click()
         assert word in tab.evaluate('window.drawn')
-        p=[380,540] if name=='long' else [539,1458]
+        p=[380,540] if name=='long' else [800,1465]
         px=tab.locator('#preview').evaluate('(c,p)=>Array.from(c.getContext("2d").getImageData(p[0],p[1],1,1).data)',p)
         # Avoid glyphs and separator line when sampling the fill.
-        assert px[:3]==[31,64,55], px
+        assert px[:3]==([31,64,55] if name=='long' else [20,61,52]), px
+        if name=='short':
+            assert all(line in tab.evaluate('window.drawn') for line in ('함정수와 해설은','[박보장기 놀이터]를','검색하세요'))
+            assert '초' not in tab.evaluate('window.drawn')
+            assert short_regions()==clock_regions
     assert tab.locator('#endingPhrase option').all_text_contents() == [
         '더 많은 박보 문제는?', '더 많은 문제를 만나보세요', '다음 문제에 도전하세요',
         '재미있는 박보장기가 가득한 곳', '날마다 새로운 장기 문제',

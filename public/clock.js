@@ -1,6 +1,6 @@
 import './short-layout.js?v=shortSafe1';
 // E안: the short countdown and its search notice share one plaque.
-function shortNotice(ctx){
+function shortNotice(ctx,answer){
   const [x,y,w,h]=[72,1240,786,190], r=15;
   ctx.beginPath();
   ctx.moveTo(x+r*2,y);ctx.lineTo(x+w-r*2,y);
@@ -21,15 +21,15 @@ function shortNotice(ctx){
   ctx.beginPath();ctx.moveTo(318,1270);ctx.lineTo(318,1400);
   ctx.lineWidth=1.5;ctx.stroke();
   ctx.textAlign='left';ctx.textBaseline='middle';
-  ctx.font='700 39px Bakbo';ctx.fillStyle='#fffdf2';ctx.fillText('실제 놓아보기는',342,1281,490);
+  ctx.font='700 39px Bakbo';ctx.fillStyle='#fffdf2';ctx.fillText(answer?'함정수와 해설은':'실제 놓아보기는',342,1281,490);
   ctx.font='700 44px Bakbo';ctx.fillStyle='#ffe58e';ctx.fillText('[박보장기 놀이터]를',342,1335,490);
   ctx.font='700 39px Bakbo';ctx.fillStyle='#fffdf2';ctx.fillText('검색하세요',342,1389,490);
 }
 
 // Same timer for the live player and the exported frames.
-export function clock(ctx,vertical,frame,total){
+function drawClock(ctx,vertical,frame,total,answer=false){
   ctx.save();
-  if(vertical){ctx.translate(0,globalThis.BakboShort.shift);shortNotice(ctx);}
+  if(vertical){ctx.translate(0,globalThis.BakboShort.shift);shortNotice(ctx,answer);}
   ctx.translate(vertical?197:240,vertical?1335:540);
   if(vertical)ctx.scale(.46,.46);
   const circle=(r,color,width,end=1.5*Math.PI)=>{
@@ -43,7 +43,15 @@ export function clock(ctx,vertical,frame,total){
   ctx.lineCap='round';
   for(const [w,c] of [[17,'#ed943c'],[12,'#ffcb68'],[6,'#fff3b3']])circle(146,c,w,end);
   ctx.fillStyle='#ffe58e';ctx.textAlign='center';ctx.textBaseline='middle';
-  ctx.font='700 139px Bakbo';ctx.fillText(String(Math.ceil((total-frame)/30)),0,-26);
-  ctx.font='700 44px Bakbo';ctx.fillText('초',0,82);
+  if(answer){
+    ctx.fillStyle='#fffdf2';ctx.font='700 112px Bakbo';ctx.fillText('정답',0,0);
+  }else{
+    ctx.font='700 139px Bakbo';ctx.fillText(String(Math.ceil((total-frame)/30)),0,-26);
+    ctx.font='700 44px Bakbo';ctx.fillText('초',0,82);
+  }
   ctx.restore();
 }
+
+export function clock(ctx,vertical,frame,total){drawClock(ctx,vertical,frame,total);}
+// Static short answer PNG: reuse the first-frame plaque and ring, without a timer.
+export function shortAnswer(ctx){drawClock(ctx,true,0,1,true);}

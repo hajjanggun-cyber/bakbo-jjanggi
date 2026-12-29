@@ -2,7 +2,7 @@ import './short-header.js?v=shortSafe1';
 import './short-layout.js?v=shortSafe1';
 import './long-header.js?v=longAlign1';
 import './phase-badge.js?v=shortSafe1';
-import {clock} from './clock.js?v=shortSafe1';
+import {clock,shortAnswer} from './clock.js?v=shortAnswer1';
 const short=globalThis.BakboShort;
 import {recallZipFolder,rememberZipFolder,chooseZipFolder,problemFolder,savedFolderPath,showSavedStatus,showPlainStatus,saveFileToFolder,mediaFilename} from './zip-folder.js?v=10';
 const $=id=>document.getElementById(id);
@@ -125,7 +125,8 @@ async function init(){
     // The separate phase PNGs use the original position, not a played move.
     // Shortform exports only the answer card.
     if(i===4||i===5){
-      globalThis.BakboPhaseBadge(ctx,v,labels[i]);
+      if(v&&i===5)shortAnswer(ctx);
+      else globalThis.BakboPhaseBadge(ctx,v,labels[i]);
       return;
     }
     if(i===3){
@@ -255,7 +256,7 @@ async function init(){
       const c=source.getContext('2d');c.drawImage(base,0,0);countdownNotice(c);
     }
     const bitmap=await createImageBitmap(source);
-    const worker=new Worker('/encode.js?v=shortSafe1');
+    const worker=new Worker('/encode.js?v=shortAnswer1');
     try{
       cache=await new Promise((resolve,reject)=>{
         worker.onmessage=({data:d})=>{

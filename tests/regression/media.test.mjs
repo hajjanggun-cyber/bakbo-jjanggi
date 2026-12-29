@@ -21,7 +21,7 @@ function dir(name){
   };
 }
 
-test('롱폼 해설·정답, 숏폼 정답 원형 PNG·장기알 힌트·마무리 C안·개별 다운로드·ZIP 순서',async()=>{
+test('롱폼 해설·정답, 숏폼 정답 안내판 PNG·장기알 힌트·마무리 C안·개별 다운로드·ZIP 순서',async()=>{
   const root=dir('11 박보장기 OBS 녹화');
   const savedGlobals=new Map();
   const expose=(key,value)=>{
@@ -37,7 +37,7 @@ test('롱폼 해설·정답, 숏폼 정답 원형 PNG·장기알 힌트·마무�
       try{
         const nop=()=>{};
         const context=new Proxy({
-          measureText:s=>({width:s.length*20}),
+          measureText:s=>({width:s.length*20,actualBoundingBoxAscent:20,actualBoundingBoxDescent:10}),
           fillText(...args){calls.push(['text',...args,this.fillStyle,this.font])},
           arc(...args){calls.push(['arc',...args])},
           translate(...args){calls.push(['translate',...args])},
@@ -77,7 +77,7 @@ test('롱폼 해설·정답, 숏폼 정답 원형 PNG·장기알 힌트·마무�
           '카운트다운','힌트 1','힌트 2',...(vertical?[]:['해설']),'정답','마무리 화면']);
         assert.equal(get('preview').width,vertical?1080:1920);
         assert.equal(get('preview').height,vertical?1920:1080);
-        if(vertical)assert.ok(calls.some(c=>c[0]==="image"&&c.slice(2).join(",")==="70,348,790,874"));
+        if(vertical)assert.ok(calls.some(c=>c[0]==="image"&&c.slice(2).join(",")==="70,478,790,874"));
         if(vertical)assert.ok(calls.some(c=>c[0]==="text"&&c[1]==="빅장 있음"));
         if(vertical){
           assert.ok(calls.some(c=>c[0]==='translate'&&c[1]===197&&c[2]===1335));
@@ -95,10 +95,19 @@ test('롱폼 해설·정답, 숏폼 정답 원형 PNG·장기알 힌트·마무�
         for(const [index,label] of (vertical?[[3,'정답']]:[[3,'해설'],[4,'정답']])){
           calls.length=0;rows[index].firstElementChild.click();
           assert.ok(calls.some(c=>c[0]==='text'&&c[1]===label));
-          const [x,y,r]=vertical?[465,1328,90]:[240,540,169];
-          assert.ok(calls.some(c=>c[0]==='translate'&&c[1]===x&&c[2]===y));
-          assert.ok(calls.some(c=>c[0]==='scale'&&c[1]===r/169&&c[2]===r/169));
-          assert.ok(calls.some(c=>c[0]==='arc'&&c[3]===166.5));
+          if(vertical){
+            assert.ok(calls.some(c=>c.join()==='translate,0,130'));
+            assert.ok(calls.some(c=>c.join()==='translate,197,1335'));
+            assert.ok(calls.some(c=>c.join()==='scale,0.46,0.46'));
+            assert.ok(calls.some(c=>c.join()==='text,함정수와 해설은,342,1281,490,#fffdf2,700 39px Bakbo'));
+            assert.ok(calls.some(c=>c.join()==='text,[박보장기 놀이터]를,342,1335,490,#ffe58e,700 44px Bakbo'));
+            assert.ok(calls.some(c=>c.join()==='text,검색하세요,342,1389,490,#fffdf2,700 39px Bakbo'));
+            assert.ok(!calls.some(c=>c[0]==='text'&&c[1]==='초'));
+          }else{
+            assert.ok(calls.some(c=>c.join()==='translate,240,540'));
+            assert.ok(calls.some(c=>c.join()==='scale,1,1'));
+            assert.ok(calls.some(c=>c[0]==='arc'&&c[3]===166.5));
+          }
           assert.ok(!calls.some(c=>c[0]==='text'&&['정답을 확인해 보겠습니다','실제 놓아보기는'].includes(c[1])));
         }
         calls.length=0;rows[1].firstElementChild.click();
@@ -113,8 +122,8 @@ test('롱폼 해설·정답, 숏폼 정답 원형 PNG·장기알 힌트·마무�
         get('endingReset').click();
         if(vertical){
           assert.ok(!calls.some(c=>c[0]==='roundRect'));
-          assert.ok(calls.some(c=>c[0]==='text'&&c[1]==='더 많은 박보 문제는?'&&c[3]===1285));
-          assert.ok(calls.some(c=>c[0]==='text'&&c[1]==='박보장기 놀이터'&&c[3]===1378));
+          assert.ok(calls.some(c=>c[0]==='text'&&c[1]==='더 많은 박보 문제는?'&&c[3]===1431));
+          assert.ok(calls.some(c=>c[0]==='text'&&c[1]==='박보장기 놀이터'&&c[3]===1496));
         }else{
           assert.ok(calls.some(c=>c[0]==='roundRect'&&c[1]===19&&c[2]===798&&c[3]===456&&c[4]===222&&c[5]===20));
           assert.ok(calls.some(c=>c[0]==='fill'&&c[1]==='#496e64'));
