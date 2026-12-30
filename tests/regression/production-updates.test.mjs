@@ -219,3 +219,42 @@ test('매니저 A-2: 구형 공개 문제 랜덤주소 발급·복사·전환·�
   assert.equal(current.revision,old.revision);
   assert.equal(current.rating,old.rating);
 });
+
+test('매니저 임시저장 → 목록 → 수정 → 정식 공개 → 임시본 삭제',async t=>{
+  const db=local(t),{w,get}=await screen(t,db,'','admin');
+  w.HTMLDialogElement.prototype.showModal=function(){this.open=true};
+  w.HTMLDialogElement.prototype.close=function(){this.open=false};
+  w.confirm=()=>true;
+  w.alert=msg=>assert.fail(msg);
+  w.fetch=(path,opts)=>db.request(path,opts.body?JSON.parse(opts.body):undefined);
+  get('keyField').value='test-only';
+  await get('loginPane').onsubmit({preventDefault(){},currentTarget:get('loginPane')});
+  get('inCode').value=code;
+  get('apply').click();
+  get('ratingStars').children[2].click();
+  get('hintMoves').value='5';
+  await get('saveDraft').onclick();
+  assert.equal(get('status').textContent,'임시 001');
+  assert.equal(get('outLink').value,'');
+  async function openDraft(){
+    get('openCatalog').click();
+    get('draftFolder').click();
+    await new Promise(resolve=>new w.MutationObserver((_,observer)=>{
+      if(get('rows').children.length){observer.disconnect();resolve()}
+    }).observe(get('rows'),{childList:true}));
+    get('rows').children[0].click();
+  }
+  get('create').click();
+  await openDraft();
+  assert.equal(get('hintMoves').value,'5');
+  get('hintMoves').value='7';
+  await get('saveDraft').onclick();
+  await get('save').onclick();
+  assert.equal(get('status').textContent,'제001문');
+  assert.equal(get('deleteDraft').hidden,true);
+  await openDraft();
+  assert.equal(get('hintMoves').value,'7');
+  await get('deleteDraft').onclick();
+  assert.equal(get('status').textContent,'새 문제');
+  assert.equal((await db.read()).status,200);
+});

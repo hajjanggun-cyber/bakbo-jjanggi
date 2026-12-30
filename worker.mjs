@@ -25,6 +25,52 @@ async function authorized(req, key) {
   for (let i = 0; i < x.length; i++) delta |= x[i] ^ y[i];
   return delta === 0;
 }
+// Browser-session cookie grants access only to scanner masks.
+const cookieName = "__Host-bakbo-learning";
+const cookieFlags = "; Secure; HttpOnly; SameSite=Strict; Path=/";
+const sessionMs = 8 * 60 * 60 * 1000;
+async function learningSignature(key, expires, signature) {
+  const encode = value => new TextEncoder().encode(value);
+  const secret = await crypto.subtle.importKey("raw", encode(key),
+    {name:"HMAC", hash:"SHA-256"}, false, ["sign","verify"]);
+  const payload = encode("scanner-masks:" + expires);
+  if (signature) return crypto.subtle.verify("HMAC", secret,
+    Uint8Array.from(atob(signature), c => c.charCodeAt(0)), payload);
+  return btoa(String.fromCharCode(...new Uint8Array(await crypto.subtle.sign("HMAC", secret, payload))));
+}
+async function learningSession(req, key, origin) {
+  if (!key || [...key].length < 8 || req.headers.has("Authorization") ||
+      (req.method !== "GET" && req.headers.get("Origin") !== origin)) return false;
+  const cookie = (req.headers.get("Cookie") || "").split(/; */).find(v => v.startsWith(cookieName+"="));
+  const match = cookie?.slice(cookieName.length+1).match(/^(\d{13})\.([A-Za-z0-9+/]{43}=)$/);
+  return !!match && Number(match[1]) > Date.now() && learningSignature(key, match[1], match[2]);
+}
+const draftSchema = `CREATE TABLE IF NOT EXISTS bakbo_drafts_v1 (
+  id INTEGER PRIMARY KEY AUTOINCREMENT, code TEXT NOT NULL, bikjang INTEGER NOT NULL,
+  rating INTEGER, moves INTEGER, unit TEXT, archived INTEGER NOT NULL DEFAULT 1,
+  revision INTEGER NOT NULL DEFAULT 1, updated TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)`;
+async function writeDraft(db, data, position) {
+  const fresh = data.id === null && !data.action;
+  if (!fresh && (!Number.isSafeInteger(data.id) || data.id < 1 ||
+      !Number.isSafeInteger(data.revision) || data.revision < 1)) return json({},400);
+  await db.prepare(draftSchema).run();
+  let record;
+  if (data.action === "delete") {
+    record = await db.prepare("DELETE FROM bakbo_drafts_v1 WHERE id=? AND revision=? RETURNING id")
+      .bind(data.id,data.revision).first();
+  } else {
+    const values = [position.code, Number(data.bikjang ?? position.bikjang ?? true),
+      data.rating ?? null, data.moves ?? null, data.unit ?? null];
+    record = fresh
+      ? await db.prepare("INSERT INTO bakbo_drafts_v1(code,bikjang,rating,moves,unit) VALUES(?,?,?,?,?) RETURNING *")
+        .bind(...values).first()
+      : await db.prepare(`UPDATE bakbo_drafts_v1 SET code=?,bikjang=?,rating=?,moves=?,unit=?,
+          revision=revision+1,updated=CURRENT_TIMESTAMP WHERE id=? AND revision=? RETURNING *`)
+        .bind(...values,data.id,data.revision).first();
+  }
+  return record ? json(record,fresh ? 201 : 200)
+    : json({error:"임시 문제가 변경되었거나 삭제되었습니다. 목록에서 다시 여세요."},409);
+}
 // The original bakbo_positions and bakbo_links remain untouched for recovery.
 const schema =
   "CREATE TABLE IF NOT EXISTS bakbo_series_2026 (id INTEGER PRIMARY KEY, code TEXT NOT NULL, rating INTEGER CHECK(rating BETWEEN 1 AND 5), bikjang INTEGER NOT NULL DEFAULT 1, revision INTEGER NOT NULL DEFAULT 1, archived INTEGER NOT NULL DEFAULT 0, updated TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)";
@@ -56,7 +102,8 @@ async function ensureColumns(db) {
   await db.prepare("CREATE UNIQUE INDEX IF NOT EXISTS bakbo_series_2026_public_key ON bakbo_series_2026(public_key)").run();
 }
 
-async function catalog(db, params) {
+async function catalog(db, params, drafts = false) {
+  const table = drafts ? "bakbo_drafts_v1" : "bakbo_series_2026";
   const page = Number(params.get("page"));
   const id = Number(params.get("id") || 0);
   const filter = params.get("filter") || "all";
@@ -80,12 +127,12 @@ async function catalog(db, params) {
   const [counts, items] = await db.batch([
     db
       .prepare(
-        "SELECT COUNT(*) AS total, COUNT(NULLIF(archived,0)) AS hidden FROM bakbo_series_2026 WHERE (?=0 OR id=?)",
+        `SELECT COUNT(*) AS total, COUNT(NULLIF(archived,0)) AS hidden FROM ${table} WHERE (?=0 OR id=?)`,
       )
       .bind(id, id),
     db
       .prepare(
-        `SELECT * FROM bakbo_series_2026 WHERE (?=0 OR id=?)${where} ORDER BY id ${order} LIMIT 20 OFFSET ?`,
+        `SELECT * FROM ${table} WHERE (?=0 OR id=?)${where} ORDER BY id ${order} LIMIT 20 OFFSET ?`,
       )
       .bind(id, id, (page - 1) * 20),
   ]);
@@ -123,8 +170,9 @@ export default {
             })
           : json({ error: "공개되지 않은 문제입니다." }, 404);
       }
-      if (path !== "/api/manage" && path !== "/api/scanner-masks") return json({}, 404);
-      if (!(await authorized(req, env.ADMIN_KEY)))
+      if (path !== "/api/drafts" && path !== "/api/manage" && path !== "/api/scanner-masks") return json({}, 404);
+      if (!(await authorized(req, env.ADMIN_KEY)) &&
+          !(path === "/api/scanner-masks" && await learningSession(req, env.ADMIN_KEY, u.origin)))
         return json(
           { error: "관리자 키와 Cloudflare 설정을 확인하세요." },
           401,
@@ -132,18 +180,36 @@ export default {
       if (path === "/api/scanner-masks") return await pieceStore(req,db,json);
       if (u.searchParams.get("series") !== "2026")
         return json({ error: "관리자 페이지를 새로고침하세요." }, 409);
+      const drafts = path === "/api/drafts";
+      if (drafts && u.searchParams.has("link")) return json({},400);
+      if (req.method === "GET" && drafts) {
+        await db.prepare(draftSchema).run();
+        return await catalog(db,u.searchParams,true);
+      }
+      if (req.method === "GET" && req.headers.get("X-Learning-Session") === "end") {
+        const response = json({id:0});
+        response.headers.set("Set-Cookie",cookieName + "=; Max-Age=0" + cookieFlags);
+        return response;
+      }
       if (req.method === "GET") {
         await db.prepare(schema).run();
         if (u.searchParams.has("page"))
           return await catalog(db, u.searchParams);
-        if (u.searchParams.has("latest"))
-          return json(
+        if (u.searchParams.has("latest")) {
+          const response = json(
             await db
               .prepare(
                 "SELECT COALESCE(MAX(id),0) AS id FROM bakbo_series_2026",
               )
               .first(),
           );
+          if (req.headers.get("X-Learning-Session") === "start") {
+            const expires = Date.now() + sessionMs;
+            const signature = await learningSignature(env.ADMIN_KEY, expires);
+            response.headers.set("Set-Cookie",cookieName + "=" + expires + "." + signature + cookieFlags);
+          }
+          return response;
+        }
         const before = Number(u.searchParams.get("before") || 1000000000);
         const id = Number(u.searchParams.get("id") || 0);
         if (u.searchParams.has("id") && id < 1) return json([]);
@@ -171,6 +237,7 @@ export default {
       )
         return json({}, 403);
       const data = await req.json().catch(() => null);
+      if (drafts && data?.action === "delete") return await writeDraft(db,data);
       // Existing numbered rows may not have a key. Issue it only on an
       // authenticated, explicit request for a current, public saved row.
       // A key is link metadata: no change to the puzzle, revision or timestamp.
@@ -210,6 +277,7 @@ export default {
         (!Number.isInteger(data.rating) || data.rating < 1 || data.rating > 5)
       )
         return json({ error: "난이도는 1~5단계입니다." }, 400);
+      if (drafts) return await writeDraft(db,data,position);
       await db.prepare(schema).run();
       await ensureColumns(db);
       const bikjang = data.bikjang ?? position.bikjang;

@@ -27,7 +27,7 @@ export function local(t) {
     const url = new URL(path, origin);
     assert.equal(url.origin, origin);
     const headers = {Origin: origin};
-    if (url.pathname === '/api/manage') headers.Authorization = 'BakboKey ' + key;
+    if (['/api/manage','/api/drafts'].includes(url.pathname)) headers.Authorization = 'BakboKey ' + key;
     if (data) headers['Content-Type'] = 'application/json';
     const req = new Request(url, {
       method: data ? 'POST' : 'GET', headers, body: JSON.stringify(data),

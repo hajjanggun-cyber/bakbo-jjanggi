@@ -30,6 +30,7 @@
 | 요청 | 정상 동작 | 주의 사항 |
 |---|---|---|
 | GET /api/position/1 | archived=0인 행의 code, rating, bikjang만 반환 | 화면 001은 API에서 1이다. 미등록·비공개는 404. 힌트와 관리 필드를 제외한다 |
+| GET·POST /api/drafts?series=2026 | 관리자 전용 bakbo_drafts_v1, 목록 조회는 page 지정 | 독립 자동 번호, 신규 id=null, 수정·삭제는 id와 revision 필수. 삭제는 action=delete. 정식 목록과 공개 조회에서 제외 |
 | GET /api/manage?series=2026 | 인증 후 page 목록, latest 최대 번호 또는 id 조회 | 페이지당 20개. 기존 before 조회와 구분한다 |
 | POST /api/manage?series=2026&link=1 | 기존 공개 문제의 랜덤 키 조회·최초 발급 | 인증, 출처, id·revision, archived=0 검사. 키가 있으면 재사용 |
 | POST /api/manage?series=2026 | 같은 출처의 인증된 JSON 요청 | id가 null이면 expectedId, 기존 id면 revision 검사. 충돌 409에서 자동 덮어쓰기 금지 |

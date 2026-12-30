@@ -41,7 +41,8 @@
       </div>
       <dialog id="catalog" aria-labelledby="catalogTitle">
         <div class="rw">
-          <h2 id="catalogTitle">문제 불러오기</h2>
+          <h2 id="catalogTitle" style="white-space:nowrap">문제 불러오기</h2>
+          <button id="draftFolder" type="button" aria-pressed="false">임시저장</button>
           <strong id="summary"></strong
           ><button id="closeCatalog" autofocus aria-label="닫기">×</button>
         </div>
@@ -140,6 +141,10 @@
             <button id="save" class="red grow">저장하고 공개</button
             ><button id="saveAs" class="grow">새 이름으로 저장</button>
           </div>
+          <div class="rw" style="margin-top:6px;justify-content:flex-end">
+            <button id="deleteDraft" hidden>임시본 삭제</button>
+            <button id="saveDraft" style="width:calc(50% - 3.5px)">임시저장</button>
+          </div>
           <div id="result" role="status"></div>
         </section>
         <section class="bx" id="commentAddress">
@@ -181,6 +186,6 @@
 <script src="/board-render.js?v=20261228board1"></script>
 <script src="/position.js?v=20261227batch1"></script>
     <script src="setup.js?v=20261221a"></script>
-    <script src="boot.js?v=voiceLevel1"></script>
+    <script src="boot.js?v=drafts1"></script>
   </body>
 </html>

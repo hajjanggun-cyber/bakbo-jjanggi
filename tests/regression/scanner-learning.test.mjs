@@ -13,10 +13,10 @@ function service(t){
   const env={ADMIN_KEY:'test-only-key',DB:{
     prepare(q){
       const st=sql.prepare(q);let args=[];
-      return {bind(...a){args=a;return this},run:()=>st.run(...args),all:()=>({results:st.all(...args)})};
+      return {bind(...a){args=a;return this},first:()=>st.get(...args),run:()=>st.run(...args),all:()=>({results:st.all(...args)})};
     },batch:qs=>qs.map(q=>q.run())
   }};
-  return (opts={},server=worker)=>server.fetch(new Request('https://test.invalid/api/scanner-masks',opts),env);
+  return (opts={},server=worker,path='/api/scanner-masks')=>server.fetch(new Request('https://test.invalid'+path,opts),env);
 }
 test('학습 D1 관리자 권한·중복·묶음 취소·수정·삭제·초기화',async t=>{
   const call=service(t),headers={Authorization:'BakboKey test-only-key','Content-Type':'application/json'};
@@ -86,4 +86,20 @@ test('정밀 학습 · 선택 완료 회전, 일괄 변경 및 취소, 수동 �
   run("el('undo').click();el('undo').click()");
   assert.equal(run('Object.keys(samples).length'),2);
   assert.equal(run("PieceLearning.conflicts({4:'k',13:'k',30:'A'}).size"),3);
+});
+
+test('매니저 로그인 쿠키는 학습 전용이며 로그아웃 시 만료',async t=>{
+  const call=service(t), path='/api/manage?series=2026&latest=1';
+  const session=value=>call({headers:{Authorization:'BakboKey test-only-key','X-Learning-Session':value}},worker,path);
+  const set=(await session('start')).headers.get('Set-Cookie');
+  assert.match(set,/Secure; HttpOnly; SameSite=Strict/);
+  const Cookie=set.split(';')[0], headers={Cookie,'Content-Type':'application/json'};
+  assert.equal((await call({headers})).status,200);
+  for(const url of [path,'/api/drafts?series=2026&page=1'])
+    assert.equal((await call({headers},worker,url)).status,401);
+  const post=Origin=>call({method:'POST',headers:{...headers,Origin},body:JSON.stringify({action:'reset',confirm:true})});
+  assert.equal((await post('https://other.invalid')).status,401);
+  assert.equal((await post('https://test.invalid')).status,200);
+  assert.equal((await call({headers:{Cookie:Cookie.replace(/=\d+/,'=9999999999999')}})).status,401);
+  assert.match((await session('end')).headers.get('Set-Cookie'),/Max-Age=0/);
 });

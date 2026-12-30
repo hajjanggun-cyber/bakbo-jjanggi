@@ -89,3 +89,26 @@ test('대조 확장 FEN 남쪽 방향과 빅장 비트 복원',()=>{
     assert.deepEqual(decodeBoard(fen),decodeBoard(expected));
   }
 });
+
+test('임시보관은 정식 번호·공개 조회와 분리되고 이전 수정본으로 덮어쓰기·삭제 불가',async t=>{
+  const db=local(t), path='/api/drafts?series=2026&page=1';
+  const draft=data=>db.request(path,data);
+  const fields={code,bikjang:false,rating:3,moves:5,unit:'C'};
+  const created=await draft({id:null,...fields});
+  assert.equal(created.status,201);
+  const row=await created.json();
+  assert.equal(row.archived,1);
+  assert.equal((await db.read()).status,404);
+  assert.equal((await (await db.request('/api/manage?series=2026&latest=1')).json()).id,0);
+  await db.create();
+  const update={...fields,id:row.id,revision:row.revision,rating:4};
+  assert.equal((await draft(update)).status,200);
+  assert.equal((await draft(update)).status,409);
+  assert.equal((await draft({...update,action:'delete'})).status,409);
+  const [current]=(await (await draft()).json()).rows;
+  assert.deepEqual([current.rating,current.bikjang,current.moves,current.unit],[4,0,5,'C']);
+  assert.equal((await draft({action:'delete',id:row.id,revision:current.revision})).status,200);
+  assert.equal((await (await draft()).json()).total,0);
+  assert.equal((await db.read()).status,200);
+  assert.ok((await (await draft({id:null,...fields})).json()).id>row.id);
+});

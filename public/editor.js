@@ -4,6 +4,7 @@ let editMove, editTap;
     num = (i) => String(i).padStart(3, "0");
   let key = "",
     row = null,
+    temporary = null,
     original = "",
     rating = null,
     randomAddress = false,
@@ -170,7 +171,7 @@ let editMove, editTap;
       e.returnValue = true;
     }
   });
-  async function api(query = "", data) {
+  async function api(query = "", data, {drafts=false, session} = {}) {
     let res, obj;
     const failure = query === "?link=1"
       ? "랜덤주소 발급 결과를 확인할 수 없습니다. 다시 시도해 주세요."
@@ -179,10 +180,11 @@ let editMove, editTap;
       : "서버 응답을 확인할 수 없습니다. 잠시 후 다시 시도해 주세요.";
     try {
       res = await fetch(
-        "/api/manage?series=2026" + (query ? "&" + query.slice(1) : ""),
+        (drafts ? "/api/drafts" : "/api/manage") + "?series=2026" + (query ? "&" + query.slice(1) : ""),
         {
           method: data ? "POST" : "GET",
           headers: {
+            ...(session ? {"X-Learning-Session":session} : {}),
             Authorization: "BakboKey " + encodeURIComponent(key),
             "Content-Type": "application/json",
           },
@@ -202,8 +204,11 @@ let editMove, editTap;
     if (query === "?link=1") {
       if (obj.id !== data.id || obj.revision !== data.revision ||
           !/^[a-f0-9]{32}$/.test(obj.public_key ?? "")) throw Error(failure);
+    } else if (drafts && data?.action === "delete") {
+      if (obj.id !== data.id) throw Error(failure);
     } else if (data) {
-      if (!Number.isSafeInteger(obj.id) || obj.id !== (data.id ?? data.expectedId) ||
+      const expected = data.id ?? data.expectedId;
+      if (!Number.isSafeInteger(obj.id) || obj.id < 1 || (!(drafts && data.id === null) && obj.id !== expected) ||
           !Number.isSafeInteger(obj.revision) || obj.code !== data.code ||
           (obj.moves ?? null) !== data.moves || (obj.unit ?? null) !== data.unit)
         throw Error(failure);
@@ -279,7 +284,7 @@ let editMove, editTap;
       const canvas = document.createElement("canvas");
       paint(draft, canvas);
       tab.sessionStorage.setItem(media?"bakbo:media":"bakbo:cover", JSON.stringify({
-        vertical, title: row ? "제" + num(row.id) + "문" : "새 문제",
+        vertical, title: row ? "제" + num(row.id) + "문" : temporary ? "임시 " + num(temporary.id) : "새 문제",
         firstHan, rating, level: levels[rating], board: canvas.toDataURL(),
         ...(media ? {...hints(),winHan,bikjang:bikjangEnabled,art:pieceArt(unit.value),name:unit.value?nameOf(unit.value):""} : {}),
       }));
@@ -324,7 +329,8 @@ let editMove, editTap;
     $("inCode").value = invalid ? "" : encodeBoard(draft, firstHan, winHan, bikjangEnabled);
     $("outFen").value = $("outFen").title = invalid ? "" : extendedFen();
     $("fenRow").hidden = !!invalid;
-    $("save").disabled = $("saveAs").disabled = !!invalid;
+    $("save").disabled = $("saveAs").disabled = $("saveDraft").disabled = !!invalid;
+    $("deleteDraft").hidden = !temporary;
     const team = (han) => (han ? "漢" : "楚");
     const values = [
       team(!topHan(draft)),
@@ -345,7 +351,7 @@ let editMove, editTap;
       }
     });
     renderRating();
-    $("status").textContent = row ? "제" + num(row.id) + "문" : "새 문제";
+    $("status").textContent = row ? "제" + num(row.id) + "문" : temporary ? "임시 " + num(temporary.id) : "새 문제";
     $("visibility").hidden = !row;
     $("visibility").textContent = row?.archived ? "비공개" : "공개";
     $("visibility").classList.toggle("private", !!row?.archived);
@@ -393,7 +399,7 @@ let editMove, editTap;
   $("inCode").onkeydown = (e) => {
     if (e.key === "Enter") $("apply").click();
   };
-  function openRecord(r, initial = false) {
+  function openRecord(r, initial = false, isDraft = false) {
     if (!r && !initial) {
       const current = row ? "제" + num(row.id) + "문" : "현재 배치";
       if (
@@ -419,7 +425,8 @@ let editMove, editTap;
     if ((r || initial) && !discard()) return;
     $("numberField").value = "";
     if ($("catalog").open) $("catalog").close();
-    row = r;
+    temporary = isDraft ? r : null;
+    row = isDraft ? null : r;
     randomAddress = false;
     rating = r?.rating ?? null;
     bikjangEnabled = r?.bikjang !== 0;
@@ -468,7 +475,8 @@ let editMove, editTap;
   let filter = "all",
     query = "",
     requestId = 0;
-  function renderList(list) {
+  let folder = false;
+  function renderList(list, isDraft) {
     for (const item of list) {
       if (
         !Number.isSafeInteger(item?.id) || item.id < 1 ||
@@ -480,7 +488,7 @@ let editMove, editTap;
       }
       const button = document.createElement("button");
       const name = document.createElement("strong");
-      name.textContent = "제" + num(item.id) + "문";
+      name.textContent = isDraft ? "임시 " + num(item.id) : "제" + num(item.id) + "문";
       const stars = document.createElement("span");
       stars.className = "rating";
       stars.textContent = item.rating ? "★".repeat(item.rating) : "미설정";
@@ -497,7 +505,7 @@ let editMove, editTap;
       date.textContent = item.updated.slice(5, 10);
       date.title = item.updated.slice(0, 10);
       button.append(name, stars, state, date);
-      button.onclick = () => openRecord(item);
+      button.onclick = () => openRecord(item, false, isDraft);
       $("rows").append(button);
     }
   }
@@ -534,6 +542,10 @@ let editMove, editTap;
   const filters = [...document.querySelectorAll(".filters button")];
   async function load(page = 1) {
     const request = ++requestId;
+    $("draftFolder").textContent = folder ? "정식 목록" : "임시저장";
+    $("draftFolder").setAttribute("aria-pressed",String(folder));
+    $("numberField").placeholder = folder ? "임시 번호 입력" : "문제 번호 입력";
+    for (const b of filters) b.hidden = folder;
     for (const id of ["rows", "pages", "range", "pageInfo", "summary"])
       $(id).replaceChildren();
     $("rows").scrollTop = 0;
@@ -547,13 +559,13 @@ let editMove, editTap;
         sort: $("order").value,
       });
       if (query) params.set("id", query);
-      const { total, hidden, rows } = await api("?" + params);
+      const { total, hidden, rows } = await api("?" + params, undefined, {drafts:folder});
       if (request !== requestId || !$("catalog").open) return;
       const counts = [total, total - hidden, hidden];
       const count = counts[filters.findIndex((b) => b.value === filter)];
       if (!rows.length && page > 1) return load(1);
       $("summary").textContent =
-        (query ? "검색 " : "총 ") + total.toLocaleString() + "문제";
+        (folder ? "임시 " : query ? "검색 " : "총 ") + total.toLocaleString() + "문제";
       filters.forEach(
         (b, i) =>
           (b.textContent =
@@ -562,7 +574,7 @@ let editMove, editTap;
       $("listStatus").textContent = rows.length
         ? ""
         : "해당하는 문제가 없습니다.";
-      renderList(rows);
+      renderList(rows, folder);
       paginate(page, count);
     } catch (err) {
       if (request === requestId) $("listStatus").textContent = err.message;
@@ -586,6 +598,10 @@ let editMove, editTap;
     $("order").value = "desc";
     load();
   }
+  $("draftFolder").onclick = () => {
+    folder = !folder;
+    resetCatalog();
+  };
   $("allRows").onclick = resetCatalog;
   let scannerChannel;
   $("loginPane").onsubmit = async (e) => {
@@ -600,7 +616,7 @@ let editMove, editTap;
     }
     form.inert = true;
     try {
-      await api("?latest=1");
+      await api("?latest=1", undefined, {session:"start"});
       $("keyField").value = "";
       form.hidden = true;
       if (typeof connectScanner==="function") scannerChannel=connectScanner(api);
@@ -613,8 +629,11 @@ let editMove, editTap;
       form.inert = false;
     }
   };
-  $("logout").onclick = () => {
+  $("logout").onclick = async () => {
     if (discard()) {
+      main.inert = true;
+      try { await api("?latest=1", undefined, {session:"end"}); }
+      catch { alert("학습관리 로그아웃을 확인하지 못했습니다. 공용 기기라면 사이트 쿠키를 삭제하세요."); }
       key = "";
       scannerChannel?.close();
       location.reload();
@@ -691,6 +710,7 @@ let editMove, editTap;
         ...hints(),
         archived,
       });
+      temporary = null;
       original = snapshot();
       randomAddress = false;
       undo = [];
@@ -709,11 +729,44 @@ let editMove, editTap;
       main.inert = false;
     }
   }
+  $("saveDraft").onclick = async () => {
+    if (!moves.reportValidity()) return;
+    if (pending()) return notify("입력한 코드를 먼저 적용하세요.");
+    if (validation(draft)) return notify(validation(draft));
+    if (temporary && !confirm("임시 " + num(temporary.id) + "번을 수정할까요?")) return;
+    main.inert = true;
+    try {
+      temporary = await api("", {
+        id:temporary?.id ?? null, revision:temporary?.revision,
+        code:code(), bikjang:bikjangEnabled, rating, ...hints()
+      }, {drafts:true});
+      row = null;
+      randomAddress = false;
+      original = snapshot();
+      undo = [];
+      refresh();
+      notify("임시 " + num(temporary.id) + "번 저장 완료 · 비공개");
+    } catch (e) { notify(e.message); alert(e.message); }
+    finally { main.inert = false; }
+  };
+  $("deleteDraft").onclick = async () => {
+    if (!temporary || !discard() || !confirm("임시 " + num(temporary.id) + "번을 삭제할까요? 복구할 수 없습니다.")) return;
+    main.inert = true;
+    try {
+      await api("", {action:"delete", id:temporary.id, revision:temporary.revision}, {drafts:true});
+      original = snapshot();
+      $("inCode").value = "";
+      openRecord(null, true);
+      notify("임시본 삭제 완료");
+    } catch (e) { notify(e.message); alert(e.message); }
+    finally { main.inert = false; }
+  };
   $("save").onclick = () => save(false);
   $("saveAs").onclick = () => save(false, true);
   $("closeCatalog").onclick = () => $("catalog").close();
   $("openCatalog").onclick = () => {
     $("numberField").value = "";
+    folder = false;
     $("catalog").showModal();
     resetCatalog();
   };

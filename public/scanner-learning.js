@@ -11,21 +11,22 @@ const learningUI=(()=>{
     el("learnChanged").disabled=!ready||busy||!pending?.some(r=>r.changed);
     el("undoMasks").disabled=el("resetMasks").disabled=!library.length;
   }
-  async function sync(data){
-    if(busy||!scannerKey)return;
+  async function sync(data, startup=false){
+    if(busy||(!startup&&!scannerKey&&!ready))return;
     busy=true;controls();
     const key=scannerKey, offered=pending;
     try{
       const res=await fetch("/api/scanner-masks",{
         method:data?"POST":"GET",cache:"no-store",
-        headers:{Authorization:"BakboKey "+encodeURIComponent(key),"Content-Type":"application/json"},
+        headers:{...(key?{Authorization:"BakboKey "+encodeURIComponent(key)}:{}),"Content-Type":"application/json"},
         body:data?JSON.stringify(data):undefined,signal:AbortSignal.timeout(12000)
       });
+      if(scannerKey!==key)return;
       if(!res.ok){
+        if(startup&&res.status===401)return;
         if(res.status===401){ready=false;library=[];scannerKey=""}
         throw Error(res.status===401?"관리자 비밀번호를 확인하세요.":res.status===400?"같은 모양에 다른 정답이 있습니다. 배치를 확인하세요.":"학습 서버 응답 오류");
       }
-      if(scannerKey!==key)return;
       library=(await res.json()).map(r=>({...r,...PieceLearning.unpack(r.mask)}));
       ready=true;
       status((data?"학습 반영 완료":"학습 동기화 완료")+" · "+library.length+"종"+(im?" · 현재 사진에 적용하려면 다시 인식하세요.":""));
@@ -33,7 +34,10 @@ const learningUI=(()=>{
       else if(dialog.open&&!pending)list();
     }catch(e){
       status((e.name==="Error"?e.message:"학습 연결 실패")+" · 배치코드와 FEN은 그대로 사용할 수 있습니다.");
-    }finally{busy=false;controls()}
+    }finally{
+      busy=false;controls();
+      if(startup&&scannerKey)sync();
+    }
   }
   function list(){
     const root=el("maskRows");root.replaceChildren();
@@ -67,10 +71,10 @@ const learningUI=(()=>{
       el("learnChanged").textContent="수정만 학습 ("+rows.filter(r=>r.changed).length+"개)";
     }else{limit=20;list()}
     controls();dialog.showModal();
-    if(scannerKey&&!busy&&(!ready||!rows))sync();
+    if((scannerKey||ready)&&!busy&&(!ready||!rows))sync();
   }
   auth.onsubmit=e=>{
-    e.preventDefault();if(busy)return;
+    e.preventDefault();if(busy&&scannerKey)return;
     scannerKey=el("learnKey").value;el("learnKey").value="";
     sync();checkBoard(validation(board));
   };
@@ -87,5 +91,6 @@ const learningUI=(()=>{
   el("resetMasks").onclick=()=>{
     if(confirm("모든 기기의 학습 기록을 삭제하고 기본 패턴만 남길까요? 복구할 수 없습니다."))sync({action:"reset",confirm:true});
   };
+  if(["/scanner","/scanner/","/scanner.html"].includes(location.pathname))sync(null,true);
   return {sync,disconnect(){ready=false;controls()},offer(rows){if(rows.length)open(rows)}};
 })();
