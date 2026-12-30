@@ -8,7 +8,7 @@ const sideOf=c=>"grhECAp".includes(c)?"han":"cho";
 const label=c=>c?(sideOf(c)==="han"?"한 ":"초 ")+names[c]:"빈자리";
 const where=i=>(1+Math.floor(i/9))+"행 "+(1+i%9)+"열";
 function remember(){
-  historyList.push([{...board},[...flags],flipped,original,el("first").value,scanRotation,samples]);
+  historyList.push([{...board},[...flags],flipped,original,scanRotation,samples]);
   if(historyList.length>100)historyList.shift();
 }
 // Gulbi FEN always reads from Han's back rank, even on a rotated board.
@@ -104,9 +104,7 @@ function boardView(a,can,book){
  const han=b.dataset.side==="H";
  b.querySelector("img").src=chips[han?'g':'k'].toDataURL();
  b.setAttribute("aria-pressed",String(el(b.dataset.group).value===b.dataset.side))}
- const south=Object.entries(board).filter(([i,c])=>
-   (c==="g"||c==="k") && i>=63 && i%9>=3 && i%9<=5);
- const king=south.length===1?south[0][1]:(el("first").value==="H"?"g":"k");
+ const king=southKing()||(el("first").value==="H"?"g":"k");
  el("badge").src=chips[king].toDataURL();
  el("badge").alt=king==="g"?"한":"초";
  };
@@ -180,7 +178,17 @@ el("checkLogin").onsubmit=e=>{
   checkBoard(validation(board));
   if(typeof learningUI!=="undefined")learningUI.sync();
 };
+function southKing(){
+  const kings=Object.entries(board).filter(([i,c])=>
+    (c==="g"||c==="k") && i>=63 && i%9>=3 && i%9<=5);
+  return kings.length===1?kings[0][1]:null;
+}
+let lastSouth=null;
 function render(){
+  // Preserve explicit winner changes until a new scan or a change of south side.
+  const south=southKing();
+  if(south && south!==lastSouth)el("first").value=el("win").value=south==="g"?"H":"C";
+  lastSouth=south;
  for(const btn of document.querySelectorAll("[data-rule]"))btn.setAttribute("aria-pressed",String((btn.dataset.rule==="1")===bikjang));
   conflicts=typeof PieceLearning==="undefined"?new Set():PieceLearning.conflicts(board);
   if(im&&!corners)paintPhoto(visibleRotation());
@@ -233,12 +241,11 @@ el("erase").onclick=()=>setPiece(null);el("cancel").onclick=()=>el("dlg").close(
 el("undo").onclick=()=>{
  if(!historyList.length)return;
  const currentSource=original, currentFlip=flipped;
- let previousFirst;
- [board,flags,flipped,original,previousFirst,scanRotation,samples]=historyList.pop();
+ [board,flags,flipped,original,scanRotation,samples]=historyList.pop();
  // Undo an edit in the current orientation. Undoing a scan restores its own frame.
  if(original===currentSource){
    if(flipped!==currentFlip)turnBoard();
- }else if(previousFirst!==el("first").value)orient();
+ }else lastSouth=null;
  render();
 };
 el("clear").onclick=()=>{remember();board={};flags=[];samples={};render()};
@@ -332,7 +339,7 @@ function scan(rect){
     try{samples=PieceLearning.refine(pixels,rect,result,library)}
     catch{el("learnStatus").textContent="정밀 비교 실패 · 기본 인식을 사용합니다."}
   }
-  scanRotation=rotation;
+  scanRotation=rotation;lastSouth=null;
   board=result.board;flags=result.uncertain;original={...board};flipped=false;el("compare").hidden=false;paper(false);
   corners=null;canvas.style.cursor="";
   info(rect[3]>=im.height?"사진 아래쪽이 잘렸습니다. 마지막 줄을 확인하거나 전체 사진을 선택하세요.":Object.keys(board).length?"":"기물을 찾지 못했습니다. 판 모서리를 지정하거나 오른쪽 장기판에서 직접 입력하세요.");

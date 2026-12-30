@@ -33,6 +33,9 @@ test('대조 스캐너 8행 6열 한 궁을 병으로 교체한 뒤 선택 완�
   assert.equal(run('encodeBoard(board,true,true)'),'HH03g68p85k');
   assert.equal(run('flipped'),false);
   assert.equal(get('result').hidden,true);
+  assert.equal(get('first').value+get('win').value,'CC');
+  w.document.querySelector('[data-group="first"][data-side="H"]').click();
+  assert.equal(get('first').value+get('win').value,'HH');
   get('complete').click();
   assert.deepEqual(errors,[]);
   assert.equal(get('code').value,'HH104k21p86g');
@@ -81,7 +84,7 @@ test('로그인한 매니저와 스캐너 연결, 여러 번호와 수정·초�
   assert.equal(status.previousElementSibling.id,'rotatePhoto');
   assert.equal(status.previousElementSibling.previousElementSibling.id,'scan');
   async function check(piece,state){
-    run("board={3:'g',21:'"+piece+"',85:'k'};render()");
+    run("board={4:'k',68:'"+piece+"',86:'g'};render()");
     for(let n=0;n<100 && status.dataset.state!==state;n++)await new Promise(r=>setTimeout(r,20));
     assert.equal(status.dataset.state,state);
   }
@@ -127,13 +130,14 @@ test('원본과 배치 동시 회전·복원, 수동 편집 보존 및 명시적
   assert.deepEqual([...displayed.data.slice(0,4)],[21,43,65,255]);
   assert.equal(run('JSON.stringify(board)'),JSON.stringify({4:'g',68:'p',85:'k'}));
   assert.equal(run('flags[0]'),68);
+  assert.equal(get('first').value+get('win').value,'CC');
   assert.equal(get('result').hidden,true);
   assert.equal(recognized,undefined);
   get('rotatePhoto').click();
   assert.equal(displayed,pixels);
   assert.equal(run('JSON.stringify(board)'),original);
   assert.equal(run('flags[0]'),21);
-  get('rotatePhoto').click();
+  assert.equal(get('first').value+get('win').value,'HH');
   get('complete').click();
   assert.equal(displayed,pixels);
   assert.equal(run('JSON.stringify(board)'),original);
@@ -141,7 +145,11 @@ test('원본과 배치 동시 회전·복원, 수동 편집 보존 및 명시적
   assert.equal(get('fen').value,fen);
   assert.equal(get('result').hidden,false);
   assert.equal(run('historyList.length'),0);
+  w.document.querySelector('[data-rule="0"]').click();
   get('rotatePhoto').click();
+  get('complete').click();
+  assert.equal(get('code').value,'CC004g68p85k');
+  assert.match(get('fen').value,/선수:초 .*승리:초 .*남쪽:초 .*빅장:없음/);
   get('align').click();
   assert.deepEqual([...displayed.data.slice(0,4)],[21,43,65,255]);
   get('photo').getBoundingClientRect=()=>({left:0,top:0,width:200,height:240});
@@ -150,6 +158,8 @@ test('원본과 배치 동시 회전·복원, 수동 편집 보존 및 명시적
   assert.deepEqual(recognized.rect,[10,10,190,220]);
   assert.deepEqual([...recognized.p.data.slice(0,4)],[21,43,65,255]);
   assert.equal(run('scanRotation'),true);
+  assert.equal(get('first').value+get('win').value,'HH');
+  assert.equal(run('bikjang'),false);
   get('rotatePhoto').click();
   get('scan').click();
   assert.equal(recognized.p,pixels);
