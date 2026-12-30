@@ -2,7 +2,7 @@
 <html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>코드 · 박보장기</title>
 
-<link rel="icon" href="/favicon-scanner.svg"><link rel="stylesheet" href="/scanner.css?v=learn1"></head>
+<link rel="icon" href="/favicon-scanner.svg"><link rel="stylesheet" href="/scanner.css?v=books1"></head>
 <body><main>
 <header><span>將</span><h1>배치 코드 만들기</h1><button id="manageMasks" style="margin-left:auto">학습 관리</button></header>
 <div class="columns">
@@ -11,6 +11,16 @@
 <button id="start"><b>＋</b>장기판 사진을 선택하세요<small>파일 끌어놓기 또는 Ctrl + V</small></button>
 <canvas hidden id="paper"></canvas><canvas hidden id="photo" aria-label="원본 장기판"></canvas>
 </div>
+<div class="photoTools">
+<button id="cropStart" disabled>사진 자르기</button><button id="cropRestore" disabled>원본 복원</button>
+<select id="scanMode" aria-label="인식 방식"><option value="auto">자동 인식</option><option value="web">인터넷 장기판</option><option value="book">책·인쇄물</option></select>
+</div>
+<dialog id="cropDialog">
+<h2>사진 자르기</h2>
+<p>장기알이 잘리지 않게 여백을 남기세요. 테두리를 끌어 크기를, 안쪽을 끌어 위치를 조절하세요.</p>
+<canvas id="cropCanvas"></canvas>
+<div class="bar"><button id="cropCancel">취소</button><button id="cropApply">자르기 완료</button></div>
+</dialog>
 <p id="info" role="status"></p>
 <div class="bar"><button id="align" disabled>판 모서리 지정</button><button id="scan" disabled>다시 인식</button><button id="rotatePhoto" type="button" disabled aria-label="원본과 배치 함께 180도 회전">↻ 180° 회전</button><span id="duplicate" role="status"></span></div>
 <form id="checkLogin" hidden><input type="password" id="checkKey" placeholder="관리자 비밀번호" aria-label="관리자 비밀번호" autocomplete="off" required><button>중복 검사</button></form>
@@ -61,6 +71,8 @@
 <script src="/position.js?v=20261227batch1"></script>
 <script src="/patterns.js?v=20261222qa2"></script>
 <script src="/recognize.js?v=20261222qa2"></script>
-<script src="/piece-learning.js?v=learn1"></script>
-<script src="/scanner.js?v=southAuto1"></script>
+<script src="/piece-learning.js?v=books1"></script>
+<script src="/book-scan.js?v=books1"></script>
+<script src="/scanner.js?v=books1"></script>
+<script src="/photo-crop.js?v=books1"></script>
 <script src="/scanner-learning.js?v=learn1"></script></body></html>

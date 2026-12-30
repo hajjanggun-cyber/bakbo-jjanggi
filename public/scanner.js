@@ -1,6 +1,7 @@
 "use strict";
 const el=id=>document.getElementById(id), canvas=el("photo"), ctx=canvas.getContext("2d",{willReadFrequently:true});
 let board={}, flags=[], historyList=[], chosen, im, corners=null, seq=0;
+let fourCorners=false;
 let samples={},library=[],conflicts=new Set();
 let turnedImage=null, scanRotation=false, alignRotation=false;
 const cells=[], names={g:"궁",k:"궁",r:"차",h:"마",E:"상",C:"포",A:"사",p:"병",R:"차",m:"마",e:"상",c:"포",a:"사",s:"졸"};
@@ -220,7 +221,7 @@ for(let i=0;i<90;i++){
 function setPiece(c){
   remember();
   const source=i=>flipped?89-i:i, sample=samples[source(chosen)];
-  if(c&&sample&&board[chosen]!==c){
+  if(c&&sample&&board[chosen]&&board[chosen]!==c){
     const matches=Object.keys(board).map(Number).filter(i=>i!==chosen&&board[i]===board[chosen]&&
       board[i]===original[source(i)]&&samples[source(i)]&&PieceLearning.score(sample,samples[source(i)])>=.88);
     if(matches.length&&confirm("같은 모양의 기물 "+matches.length+"개도 "+label(c)+"로 변경할까요?")){
@@ -229,7 +230,7 @@ function setPiece(c){
     }
   }
   if(c)board[chosen]=c;
-  else {delete board[chosen];samples={...samples};delete samples[source(chosen)]}
+  else {delete board[chosen];if(!sample?.manual){samples={...samples};delete samples[source(chosen)]}}
   flags=flags.filter(i=>i!==chosen);el("dlg").close();render();
 }
 for(const c of "grhECApkRmecas"){
@@ -248,7 +249,7 @@ el("undo").onclick=()=>{
  }else lastSouth=null;
  render();
 };
-el("clear").onclick=()=>{remember();board={};flags=[];samples={};render()};
+el("clear").onclick=()=>{remember();board={};flags=[];samples=Object.fromEntries(Object.entries(samples).filter(([,s])=>s.manual));render()};
 for(let b of document.querySelectorAll('.option')) b.onclick=()=>{
  const field=el(b.dataset.group);if(field.value===b.dataset.side)return;
  field.value=b.dataset.side;
@@ -265,7 +266,11 @@ el("complete").onclick=()=>{
  el("fen").value=fen.replace(/ 0 1$/, " - - 0 1")+" | 선수:"+starter+" | 승리:"+(el("win").value==="H"?"한":"초")+" | 남쪽:"+(topHan(board)?"초":"한")+" | 빅장:"+(bikjang?"있음":"없음");
  el("copy").disabled=el("copyFen").disabled=el("result").hidden=false;
  el("result").scrollIntoView({block:"nearest",behavior:"smooth"});
- if(typeof learningUI!=="undefined"&&Object.keys(samples).length)learningUI.offer(PieceLearning.collect(samples,original,board,flipped));
+ if(typeof learningUI!=="undefined"&&im){
+   const rows=PieceLearning.collect(samples,original,board,flipped);
+   if(rows.length)learningUI.offer(rows);
+   else el("learnStatus").textContent="학습할 글자 모양이 없습니다. 책·인쇄물에서 판 모서리 네 곳을 지정해 보세요.";
+ }
 };
 function paper(on){
  el("paper").hidden=!on;canvas.hidden=on;el("compare").textContent=on?"원본 사진 보기":"같은 말로 보기";
@@ -326,27 +331,47 @@ async function copyField(button,field,message){
 el("copy").onclick=e=>copyField(e.currentTarget,el("code"),"관리자(Admin) 페이지에 배치 코드를 붙여넣고 ‘적용’을 누르세요.");
 el("copyFen").onclick=e=>copyField(e.currentTarget,el("fen"),"FEN을 지원하는 분석기 또는 관리자에 붙여넣으세요.");
 function info(msg){el("info").textContent=msg}
-function scan(rect){
+function scan(rect,quad){
   if(!im)return;
+  const manualRect=!!rect;
   const rotation=rect?alignRotation:visibleRotation(), pixels=photoPixels(rotation);
   if(!rect){
     let [l,r]=locate(pixels,false),[t,b]=locate(pixels,true);rect=[l,t,r,b];
   }
   remember();
-  const result=recognize(pixels,rect,patterns);
+  const mode=el("scanMode").value;
+  let result=recognize(pixels,rect,patterns);
+  let book=null;
+  const found=Object.values(result.board);
+  const missingSide=!manualRect&&new Set(found.map(sideOf)).size<2;
+  if(typeof BookScan!=="undefined" && (quad||mode==="book"||
+      (mode==="auto" && (found.length<2||missingSide)))){
+    const [x,y,r,b]=rect;
+    const points=quad||(manualRect?[[x,y],[r,y],[r,b],[x,b]]:BookScan.autoCorners(pixels));
+    book=BookScan.analyze(pixels,points,library);
+    if(book&&mode==="auto"&&found.length>0&&Object.keys(book.result.board).length<=found.length)book=null;
+    if(book)result=book.result;
+  }
   samples={};
-  if(typeof PieceLearning!=="undefined"){
+  if(book)samples=book.possible;
+  else if(typeof PieceLearning!=="undefined"){
     try{samples=PieceLearning.refine(pixels,rect,result,library)}
     catch{el("learnStatus").textContent="정밀 비교 실패 · 기본 인식을 사용합니다."}
   }
   scanRotation=rotation;lastSouth=null;
   board=result.board;flags=result.uncertain;original={...board};flipped=false;el("compare").hidden=false;paper(false);
   corners=null;canvas.style.cursor="";
-  info(rect[3]>=im.height?"사진 아래쪽이 잘렸습니다. 마지막 줄을 확인하거나 전체 사진을 선택하세요.":Object.keys(board).length?"":"기물을 찾지 못했습니다. 판 모서리를 지정하거나 오른쪽 장기판에서 직접 입력하세요.");
+  info(book?"책 인식 · 주황색 기물은 확인하세요. 위치가 다르면 판 모서리를 지정하고, 빠진 기물은 직접 놓으세요.":mode==="book"?"판 모서리 네 곳을 지정하세요.":rect[3]>=im.height?"사진 아래쪽이 잘렸습니다. 마지막 줄을 확인하거나 전체 사진을 선택하세요.":Object.keys(board).length?"":"기물을 찾지 못했습니다. 판 모서리를 지정하거나 오른쪽 장기판에서 직접 입력하세요.");
   render();
 }
 el("scan").onclick=()=>scan();
+el("scanMode").onchange=()=>{
+  corners=null;canvas.style.cursor="";paintPhoto(visibleRotation());
+  el("align").textContent=el("scanMode").value==="book"?"판 모서리 지정 (4점)":"판 모서리 지정";
+  info(im?"다시 인식 또는 판 모서리 지정을 누르면 현재 배치가 교체됩니다.":"");
+};
 el("align").onclick=()=>{
+  fourCorners=el("scanMode").value==="book";
   alignRotation=visibleRotation();
   paper(false);corners=[];paintPhoto(alignRotation);canvas.style.cursor="crosshair";
   info("사진에서 맨 왼쪽 위 장기판 선의 교차점을 누르세요.");
@@ -354,6 +379,15 @@ el("align").onclick=()=>{
 canvas.onclick=e=>{
   if(!corners)return;
   const box=canvas.getBoundingClientRect(),x=(e.clientX-box.left)*canvas.width/box.width,y=(e.clientY-box.top)*canvas.height/box.height;
+  if(fourCorners){
+    corners.push([x,y]);
+    ctx.fillStyle="#e7741c";ctx.beginPath();ctx.arc(x,y,canvas.width*.012,0,7);ctx.fill();
+    if(corners.length<4)return info(["","오른쪽 위","오른쪽 아래","왼쪽 아래"][corners.length]+" 끝 교차점을 누르세요.");
+    if(!BookScan.valid(corners)){
+      corners=[];paintPhoto(alignRotation);return info("왼쪽 위부터 시계 방향으로 네 교차점을 다시 지정하세요.");
+    }
+    return scan([0,0,canvas.width-1,canvas.height-1],corners);
+  }
   if(!corners.length){
     corners=[x,y];ctx.fillStyle="#e7741c";ctx.beginPath();ctx.arc(x,y,canvas.width*.012,0,Math.PI*2);ctx.fill();
     info("이제 맨 오른쪽 아래 장기판 선의 교차점을 누르세요.");
@@ -362,6 +396,7 @@ canvas.onclick=e=>{
 };
 async function read(file){
   if(!file||!file.type.startsWith("image/"))return info("이미지 파일을 선택하세요.");
+  if(el("cropDialog")?.open)return;
   if(el("learnDialog")?.open)el("learnDialog").close();
   const current=++seq;el("result").hidden=true;el("complete").disabled=true;el("rotatePhoto").disabled=true;
   checkBoard(true);
@@ -371,7 +406,8 @@ async function read(file){
     if(current!==seq){pic.close();return}
     const scale=Math.min(1,1400/Math.max(pic.width,pic.height));
     canvas.width=Math.max(1,Math.round(pic.width*scale));canvas.height=Math.max(1,Math.round(pic.height*scale));
-    ctx.drawImage(pic,0,0,canvas.width,canvas.height);pic.close();
+    ctx.drawImage(pic,0,0,canvas.width,canvas.height);
+    if(typeof PhotoCrop!=="undefined")PhotoCrop.setSource(pic);else pic.close();
     im=ctx.getImageData(0,0,canvas.width,canvas.height);turnedImage=null;scanRotation=false;corners=null;
     el("start").hidden=true;canvas.hidden=false;el("align").disabled=el("scan").disabled=el("rotatePhoto").disabled=false;
     el("first").value=el("win").value="H";bikjang=true;scan();historyList=[];render();

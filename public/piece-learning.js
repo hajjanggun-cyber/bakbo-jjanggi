@@ -88,7 +88,7 @@ const PieceLearning=(()=>{
   }
   const collect=(samples,original,board,flipped)=>Object.entries(samples).flatMap(([i,s])=>{
     const c=board[flipped?89-i:i];
-    return c&&original[i]?[{mask:s.mask,c,changed:c!==original[i]}]:[];
+    return c&&(original[i]||s.manual)?[{mask:s.mask,c,changed:c!==original[i]}]:[];
   });
   return {extract,unpack,score,refine,conflicts,collect};
 })();
