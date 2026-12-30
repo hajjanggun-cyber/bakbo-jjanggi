@@ -123,6 +123,25 @@ test('썸네일 JPG·PNG 다운로드 완료 B안과 중복 저장 경로',async
     assert.equal(drawn.includes('박보장기 놀이터'),vertical);
     assert.ok(drawn.includes('당신의') && drawn.includes('첫 수는?'));
     if(vertical)assert.ok(drawRects.some(r=>r.join()==='70,548,790,874'));
+    if(vertical){
+      const preset=get('preset'),custom=get('custom');
+      assert.equal(preset.value,'직접 입력');
+      assert.equal(custom.value,'당신의 첫 수는?');
+      assert.equal(new Set([...preset.options].map(o=>o.text)).size,58);
+      assert.equal(preset.options[1].text,'고수라면 풀어봐!');
+      assert.equal(preset.options[54].text,'소름 돋는 외통수');
+      for(let i=1;i<preset.length;i++){
+        preset.selectedIndex=i;
+        preset.onchange();
+        assert.equal(drawn.slice(-2).join(' '),preset.value);
+      }
+      custom.value='직접\n입력';
+      custom.oninput();
+      assert.equal(preset.selectedIndex,0);
+      assert.deepEqual(drawn.slice(-2),['직접','입력']);
+      get('reset').onclick();
+      assert.equal(custom.value,'당신의 첫 수는?');
+    }
     const base='썸네일';
     const prompts=[];
     w.confirm=msg=>{prompts.push(msg);return true};

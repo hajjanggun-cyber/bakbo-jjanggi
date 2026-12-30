@@ -21,6 +21,95 @@ import {recallZipFolder,rememberZipFolder,chooseZipFolder,problemFolder,savedFol
     },
   };
   const cuts = ["당신의", "첫 수,", "외통이", "숨겨진", "이 수가", "어떤 말을", "외통까지"];
+  const defaultHook = "당신의 첫 수는?";
+  const shortHooks = [
+    ["고수라면", "풀어봐!"],
+    ["고수만", "보이는 수"],
+    ["초보는", "못 찾음"],
+    ["1단 이상만", "클릭"],
+    ["당신은", "몇 급?"],
+    ["이 정도는", "기본?"],
+    ["진짜", "고수 감별기"],
+    ["장기 실력", "테스트!"],
+    ["장기 좀", "두십니까?"],
+    ["고수도", "고민하는 수"],
+    ["정답 맞히면", "인정"],
+    ["장기 내공을", "보여줘"],
+    ["당신도", "장기 고수?"],
+    ["3초 안에", "가능?"],
+    ["5초 안에", "풀어봐!"],
+    ["지금 안 두면", "끝"],
+    ["단 한 수의", "기적"],
+    ["마지막", "한 수!"],
+    ["멈추고", "풀어보세요"],
+    ["과연", "풀 수 있나?"],
+    ["이 수", "보이십니까?"],
+    ["기막힌", "한 수!"],
+    ["숨겨진", "묘수는?"],
+    ["당신의", "첫 수는?"],
+    ["막힌 듯", "보이지만?"],
+    ["이게", "가능하다고?"],
+    ["신의", "한 수는?"],
+    ["절묘한", "승부수!"],
+    ["어디에", "두시나요?"],
+    ["놓치기", "쉬운 수"],
+    ["그 수 두면", "망함"],
+    ["보이는 건", "함정!"],
+    ["욕심내면", "끝장"],
+    ["대박", "반전 묘수"],
+    ["설마", "이 수를?"],
+    ["상식을 깨는", "첫수"],
+    ["절대", "속지 마세요"],
+    ["첫 수가", "전부다"],
+    ["장군이", "정답일까?"],
+    ["다 진 판,", "역전?"],
+    ["기적의", "대역전극"],
+    ["살 길은", "단 하나"],
+    ["이걸 어떻게", "이겨?"],
+    ["이 판을", "뒤집어라!"],
+    ["승부를 가를", "묘수!"],
+    ["승리의", "첫 수는?"],
+    ["외통이", "보이시나요?"],
+    ["기막힌", "외통수!"],
+    ["외통까지", "몇 수?"],
+    ["과연", "외통일까요?"],
+    ["외통의 길을", "찾아!"],
+    ["벼랑 끝", "외통수"],
+    ["1초 뒤", "외통!"],
+    ["소름 돋는", "외통수"],
+    ["첫 수,", "어디에?"],
+    ["이 수가", "보이시나요?"],
+    ["어떤 말을", "둘까요?"],
+  ];
+  const accents = new Map(shortHooks.map(([lead, end]) => [lead + " " + end, lead]));
+  const customIndex = () => data.vertical ? 0 : cuts.length;
+
+  function shortHeadline() {
+    const [x, y, width, , maximum] = layout.headline;
+    const text = (preset.selectedIndex ? preset.value : custom.value)
+      .normalize("NFC").trim().replace(/\s+/g, " ");
+    if (!text) return;
+    const lead = accents.get(text) ?? text.split(" ").slice(0, -1).join(" ");
+    const end = text.slice(lead.length).trim();
+    const metrics = measure(text, maximum, "ShortHeadline");
+    const gap = lead ? maximum * .29 : 0;
+    const left = measure(lead, maximum, "ShortHeadline").width;
+    const right = measure(end, maximum, "ShortHeadline").width;
+    const total = left + gap + right;
+    const scale = Math.min(1, width / Math.max(1, total));
+    const baseline = (metrics.actualBoundingBoxAscent - metrics.actualBoundingBoxDescent) / 2;
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(scale, scale);
+    ctx.shadowColor = "#071d19bb";
+    ctx.shadowBlur = 8;
+    ctx.shadowOffsetY = 4;
+    ctx.fillStyle = "#ffffff";
+    if (lead) ctx.fillText(lead, -(right + gap) / 2, baseline);
+    ctx.fillStyle = "#ffdf23";
+    ctx.fillText(end, (left + gap) / 2, baseline);
+    ctx.restore();
+  }
   let data, layout, background, board, busy = false;
   const folderSupported=typeof window.showDirectoryPicker==='function';
   let zipFolder=null;
@@ -73,39 +162,10 @@ import {recallZipFolder,rememberZipFolder,chooseZipFolder,problemFolder,savedFol
   }
   function headline() {
     const [x, y, width, height, maximum] = layout.headline;
+    if (data.vertical) return shortHeadline();
     const split = cuts[preset.selectedIndex];
     const text = split ? preset.value : custom.value.trim().normalize("NFC");
     const lines = split ? [split, text.slice(split.length).trim()] : text.split("\n");
-    // 숏폼 B안: 나눔고딕 Bold 자체 굵기, 흰 첫 줄과 더 큰 금색 둘째 줄.
-    if (data.vertical) {
-      const line = (value, cy, limit, color) => {
-        if (!value.trim()) return;
-        const size = Math.min(limit, Math.floor(limit * width / Math.max(1, measure(value, limit, "ShortHeadline").width)));
-        const m = measure(value, size, "ShortHeadline");
-        const baseline = cy + (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2;
-        ctx.save();
-        ctx.beginPath();
-        ctx.rect(70, 334, 790, 208);
-        ctx.clip(); // Keep text and shadow clear of the divider and board.
-        // Use the font's natural width and weight without an artificial outline.
-        ctx.shadowColor = "#071d19bb";
-        ctx.shadowBlur = 8;
-        ctx.shadowOffsetY = 4;
-        ctx.fillStyle = color;
-        ctx.fillText(value, x, baseline);
-        ctx.restore();
-      };
-      if (split) {
-        const question = split === "이 수가";
-        line(lines[0], 376, question ? 68 : 57, "#ffffff");
-        line(lines[1], 464, question ? 80 : maximum - 6, "#ffdf13");
-      } else {
-        const slot = height / lines.length;
-        lines.forEach((value, i) => line(value, y + (i - (lines.length - 1) / 2) * slot,
-          Math.min(maximum, slot * .94), i === lines.length - 1 ? "#ffdf37" : white));
-      }
-      return;
-    }
     const slot = height / lines.length;
     lines.forEach((line, i) => {
       if (!line.trim()) return;
@@ -203,7 +263,7 @@ import {recallZipFolder,rememberZipFolder,chooseZipFolder,problemFolder,savedFol
     side(...layout.side);
     stars(...layout.rating);
     headline();
-    const empty = preset.selectedIndex === cuts.length && !custom.value.trim();
+    const empty = preset.selectedIndex === customIndex() && !custom.value.trim();
     el("jpg").disabled = el("png").disabled = empty || busy;
     message(empty ? "문구를 입력해 주세요." : "문구는 이 창에만 적용됩니다.");
   }
@@ -273,6 +333,18 @@ import {recallZipFolder,rememberZipFolder,chooseZipFolder,problemFolder,savedFol
       return message("매니저에서 문제와 난이도를 선택한 뒤 썸네일을 열어 주세요.");
     }
     layout = data.vertical ? layouts.short : layouts.long;
+    if (data.vertical) {
+      preset.replaceChildren(preset.lastElementChild);
+      for (const phrase of accents.keys()) {
+        const option = document.createElement("option");
+        option.textContent = phrase;
+        preset.append(option);
+      }
+      preset.selectedIndex = 0;
+      custom.value = defaultHook;
+      custom.rows = 1;
+      custom.placeholder = "한 줄 문구를 입력하세요.";
+    }
     canvas.width = layout.width;
     canvas.height = layout.height;
     el("format").textContent = data.vertical ? "숏폼 썸네일" : "롱폼 썸네일";
@@ -293,16 +365,16 @@ import {recallZipFolder,rememberZipFolder,chooseZipFolder,problemFolder,savedFol
     render();
     custom.disabled = preset.disabled = el("reset").disabled = false;
     preset.onchange = () => {
-      if (preset.selectedIndex === cuts.length) custom.focus();
+      if (preset.selectedIndex === customIndex()) custom.focus();
       render();
     };
     custom.oninput = () => {
-      preset.selectedIndex = cuts.length;
+      preset.selectedIndex = customIndex();
       render();
     };
     el("reset").onclick = () => {
       preset.selectedIndex = 0;
-      custom.value = "";
+      custom.value = data.vertical ? defaultHook : "";
       render();
     };
     for (const ext of ["jpg", "png"]) el(ext).onclick = () => download(ext);
