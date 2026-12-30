@@ -94,7 +94,7 @@ test('로그인한 매니저와 스캐너 연결, 여러 번호와 수정·초�
   assert.equal(status.textContent,'');
 });
 
-test('원본 사진 180도 회전·복원, 배치 보존 및 회전된 좌표 재인식',t=>{
+test('원본과 배치 동시 회전·복원, 수동 편집 보존 및 명시적 재인식',t=>{
   const read=name=>readFileSync(new URL('../../public/'+name,import.meta.url),'utf8');
   const dom=new JSDOM(read('scanner.html'),{runScripts:'outside-only'});
   const w=dom.window; t.after(()=>w.close());
@@ -121,19 +121,26 @@ test('원본 사진 180도 회전·복원, 배치 보존 및 회전된 좌표 �
   const code=get('code').value, fen=get('fen').value;
   assert.equal(code,'HH104k21p85g');
   assert.ok(fen.includes('5p3'));
+  run('flags=[21]');
   const original=run('JSON.stringify(board)');
   get('rotatePhoto').click();
   assert.deepEqual([...displayed.data.slice(0,4)],[21,43,65,255]);
+  assert.equal(run('JSON.stringify(board)'),JSON.stringify({4:'g',68:'p',85:'k'}));
+  assert.equal(run('flags[0]'),68);
+  assert.equal(get('result').hidden,true);
+  assert.equal(recognized,undefined);
+  get('rotatePhoto').click();
+  assert.equal(displayed,pixels);
   assert.equal(run('JSON.stringify(board)'),original);
-  assert.equal(get('code').value,code);
-  assert.equal(get('fen').value,fen);
+  assert.equal(run('flags[0]'),21);
+  get('rotatePhoto').click();
   get('complete').click();
+  assert.equal(displayed,pixels);
+  assert.equal(run('JSON.stringify(board)'),original);
   assert.equal(get('code').value,code);
   assert.equal(get('fen').value,fen);
   assert.equal(get('result').hidden,false);
   assert.equal(run('historyList.length'),0);
-  get('rotatePhoto').click();
-  assert.equal(displayed,pixels);
   get('rotatePhoto').click();
   get('align').click();
   assert.deepEqual([...displayed.data.slice(0,4)],[21,43,65,255]);

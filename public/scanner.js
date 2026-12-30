@@ -2,7 +2,7 @@
 const el=id=>document.getElementById(id), canvas=el("photo"), ctx=canvas.getContext("2d",{willReadFrequently:true});
 let board={}, flags=[], historyList=[], chosen, im, corners=null, seq=0;
 let samples={},library=[],conflicts=new Set();
-let turnedImage=null, scanRotation=false, photoRotation=null, alignRotation=false;
+let turnedImage=null, scanRotation=false, alignRotation=false;
 const cells=[], names={g:"궁",k:"궁",r:"차",h:"마",E:"상",C:"포",A:"사",p:"병",R:"차",m:"마",e:"상",c:"포",a:"사",s:"졸"};
 const sideOf=c=>"grhECAp".includes(c)?"han":"cho";
 const label=c=>c?(sideOf(c)==="han"?"한 ":"초 ")+names[c]:"빈자리";
@@ -44,12 +44,14 @@ function resetCopy(){
 let bikjang=true;
 let original=null, flipped=false;
 function reverse(a){return Object.fromEntries(Object.entries(a).map(([k,c])=>[89-Number(k),c]))}
-// Editing keeps the photo's orientation. Only a first-side change or
-// final confirmation aligns a valid board with the selected player.
+// Keep original and samples indexed in the frame of the last recognition.
+function turnBoard(){
+  board=reverse(board);
+  flags=flags.map(i=>89-i);
+  flipped=!flipped;
+}
 function orient(){
- if(!validation(board) && topHan(board)===(el("first").value==="H")){
-   board=reverse(board);flags=flags.map(i=>89-i);flipped=!flipped
- }
+  if(!validation(board) && topHan(board)===(el("first").value==="H"))turnBoard();
 }
 const drawPreview=(()=>{
  const source = new Image();
@@ -94,7 +96,7 @@ function boardView(a,can,book){
  if(!chips.k)return;
  boardView(board,el("preview"),false);el("grid").classList.add("wood");
  if(original)boardView(flipped?reverse(original):original,el("paper"),true);
- if(im&&!corners)paintPhoto(visibleRotation());
+
  const ctx=el("preview").getContext("2d");ctx.strokeStyle="#e77900";ctx.lineWidth=7;
  for(let i of new Set([...flags,...conflicts])){
    ctx.strokeStyle=conflicts.has(i)?"#c92120":"#e77900";ctx.beginPath();ctx.arc(xs[X(i)],ys[Y(i)],pieces[board[i]][2]/2+6,0,7);ctx.stroke()}
@@ -181,6 +183,7 @@ el("checkLogin").onsubmit=e=>{
 function render(){
  for(const btn of document.querySelectorAll("[data-rule]"))btn.setAttribute("aria-pressed",String((btn.dataset.rule==="1")===bikjang));
   conflicts=typeof PieceLearning==="undefined"?new Set():PieceLearning.conflicts(board);
+  if(im&&!corners)paintPhoto(visibleRotation());
   drawPreview();
   resetCopy();
   cells.forEach((b,i)=>{
@@ -229,10 +232,13 @@ for(const c of "grhECApkRmecas"){
 el("erase").onclick=()=>setPiece(null);el("cancel").onclick=()=>el("dlg").close();
 el("undo").onclick=()=>{
  if(!historyList.length)return;
+ const currentSource=original, currentFlip=flipped;
  let previousFirst;
  [board,flags,flipped,original,previousFirst,scanRotation,samples]=historyList.pop();
- // A piece edit alone must never rotate a photo with misidentified kings.
- if(previousFirst!==el("first").value)orient();
+ // Undo an edit in the current orientation. Undoing a scan restores its own frame.
+ if(original===currentSource){
+   if(flipped!==currentFlip)turnBoard();
+ }else if(previousFirst!==el("first").value)orient();
  render();
 };
 el("clear").onclick=()=>{remember();board={};flags=[];samples={};render()};
@@ -269,7 +275,7 @@ function photoPixels(rotated){
   }
   return turnedImage;
 }
-function visibleRotation(){return photoRotation??(scanRotation!==flipped)}
+function visibleRotation(){return scanRotation!==flipped}
 function paintPhoto(rotated){
   if(!im)return;
   canvas.style.transform="";
@@ -278,10 +284,11 @@ function paintPhoto(rotated){
 el("compare").onclick=()=>{corners=null;canvas.style.cursor="";paintPhoto(visibleRotation());paper(el("paper").hidden);drawPreview()};
 el("rotatePhoto").onclick=()=>{
   if(!im)return;
-  photoRotation=!(corners?alignRotation:visibleRotation());
   corners=null;canvas.style.cursor="";
-  paper(false);paintPhoto(photoRotation);
-  info("원본 사진을 180° 회전했습니다. 다시 인식하거나 판 모서리를 지정하세요.");
+  paper(false);
+  turnBoard();
+  render();
+  info("원본과 배치를 함께 180° 회전했습니다. 수정한 기물은 그대로 유지됩니다.");
 };
 function showCopyMessage(field,message){
   const code=field.id==="code";
@@ -314,7 +321,7 @@ el("copyFen").onclick=e=>copyField(e.currentTarget,el("fen"),"FEN을 지원하�
 function info(msg){el("info").textContent=msg}
 function scan(rect){
   if(!im)return;
-  const rotation=rect?alignRotation:(photoRotation??scanRotation), pixels=photoPixels(rotation);
+  const rotation=rect?alignRotation:visibleRotation(), pixels=photoPixels(rotation);
   if(!rect){
     let [l,r]=locate(pixels,false),[t,b]=locate(pixels,true);rect=[l,t,r,b];
   }
@@ -325,15 +332,15 @@ function scan(rect){
     try{samples=PieceLearning.refine(pixels,rect,result,library)}
     catch{el("learnStatus").textContent="정밀 비교 실패 · 기본 인식을 사용합니다."}
   }
-  scanRotation=rotation;photoRotation=null;
+  scanRotation=rotation;
   board=result.board;flags=result.uncertain;original={...board};flipped=false;el("compare").hidden=false;paper(false);
-  corners=null;canvas.style.cursor="";paintPhoto(scanRotation);
+  corners=null;canvas.style.cursor="";
   info(rect[3]>=im.height?"사진 아래쪽이 잘렸습니다. 마지막 줄을 확인하거나 전체 사진을 선택하세요.":Object.keys(board).length?"":"기물을 찾지 못했습니다. 판 모서리를 지정하거나 오른쪽 장기판에서 직접 입력하세요.");
   render();
 }
 el("scan").onclick=()=>scan();
 el("align").onclick=()=>{
-  alignRotation=photoRotation??scanRotation;
+  alignRotation=visibleRotation();
   paper(false);corners=[];paintPhoto(alignRotation);canvas.style.cursor="crosshair";
   info("사진에서 맨 왼쪽 위 장기판 선의 교차점을 누르세요.");
 };
@@ -358,7 +365,7 @@ async function read(file){
     const scale=Math.min(1,1400/Math.max(pic.width,pic.height));
     canvas.width=Math.max(1,Math.round(pic.width*scale));canvas.height=Math.max(1,Math.round(pic.height*scale));
     ctx.drawImage(pic,0,0,canvas.width,canvas.height);pic.close();
-    im=ctx.getImageData(0,0,canvas.width,canvas.height);turnedImage=null;scanRotation=false;photoRotation=null;corners=null;
+    im=ctx.getImageData(0,0,canvas.width,canvas.height);turnedImage=null;scanRotation=false;corners=null;
     el("start").hidden=true;canvas.hidden=false;el("align").disabled=el("scan").disabled=el("rotatePhoto").disabled=false;
     el("first").value=el("win").value="H";bikjang=true;scan();historyList=[];render();
   }catch{if(current!==seq)return;el("rotatePhoto").disabled=!im;render();info("사진을 읽지 못했습니다. JPG 또는 PNG 파일로 다시 시도하세요.")}

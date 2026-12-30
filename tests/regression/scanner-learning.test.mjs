@@ -39,7 +39,7 @@ test('정밀 학습 · 선택 완료 회전, 일괄 변경 및 취소, 수동 �
   const dom=new JSDOM(read('scanner.html'),{runScripts:'outside-only',url:'https://test.invalid'});
   const w=dom.window,run=s=>runInContext(s,dom.getInternalVMContext());
   t.after(()=>w.close());
-  w.HTMLCanvasElement.prototype.getContext=()=>({putImageData(){}});
+  w.HTMLCanvasElement.prototype.getContext=()=>({putImageData(){},createImageData:(width,height)=>({width,height,data:new Uint8ClampedArray(width*height*4)})});
   w.HTMLDialogElement.prototype.showModal=function(){this.open=true};
   w.HTMLDialogElement.prototype.close=function(){this.open=false};
   w.HTMLElement.prototype.scrollIntoView=()=>{};
@@ -52,13 +52,26 @@ test('정밀 학습 · 선택 완료 회전, 일괄 변경 및 취소, 수동 �
     im={width:360,height:400,data:new Uint8ClampedArray(360*400*4).fill(255)};
     for(const x of [60,100])for(let j=-10;j<=10;j++)for(let i=-10;i<=10;i++)
       if(Math.abs(i)<3||j===-8||j===8)im.data.set([146,23,18,255],4*((140+j)*360+x+i));
-    scan([20,20,340,380]);
+    el('rotatePhoto').disabled=false;scan([20,20,340,380]);
     board={4:'g',28:'C',29:'C',85:'k'};original={...board};flags=[];chosen=28;setPiece('r');
   `);
   assert.equal(run('board[29]'),'r');
   run("el('undo').click()");
   assert.equal(run('board[29]'),'C');
-  run("setPiece('r');chosen=31;setPiece('p');el('complete').click()");
+  const rows=()=>run('JSON.stringify(PieceLearning.collect(samples,original,board,flipped))');
+  const before=rows();
+  run("el('rotatePhoto').click()");
+  assert.equal(rows(),before);
+  run("chosen=61;setPiece('r')");
+  assert.equal(run('board[60]'),'r');
+  const after=rows();
+  run("el('rotatePhoto').click()");
+  assert.equal(rows(),after);
+  run("el('undo').click()");
+  assert.equal(rows(),before);
+  assert.equal(run('flipped'),false);
+  run("chosen=28;setPiece('r');chosen=31;setPiece('p');el('rotatePhoto').click();el('complete').click()");
+  assert.equal(rows(),after);
   assert.equal(run("flipped"),true);
   assert.equal(run("el('learnChanged').textContent"),'수정만 학습 (2개)');
   assert.equal(run("el('learnAll').textContent"),'전체 학습 (2개)');
