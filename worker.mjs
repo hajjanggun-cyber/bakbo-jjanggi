@@ -1,3 +1,4 @@
+import { pieceStore } from "./piece-store.mjs";
 import { parseCode } from "./verify.mjs";
 function json(value, status = 200) {
   return Response.json(value, {
@@ -122,12 +123,13 @@ export default {
             })
           : json({ error: "공개되지 않은 문제입니다." }, 404);
       }
-      if (path !== "/api/manage") return json({}, 404);
+      if (path !== "/api/manage" && path !== "/api/scanner-masks") return json({}, 404);
       if (!(await authorized(req, env.ADMIN_KEY)))
         return json(
           { error: "관리자 키와 Cloudflare 설정을 확인하세요." },
           401,
         );
+      if (path === "/api/scanner-masks") return await pieceStore(req,db,json);
       if (u.searchParams.get("series") !== "2026")
         return json({ error: "관리자 페이지를 새로고침하세요." }, 409);
       if (req.method === "GET") {

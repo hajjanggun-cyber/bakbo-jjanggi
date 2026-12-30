@@ -1,13 +1,14 @@
 "use strict";
 const el=id=>document.getElementById(id), canvas=el("photo"), ctx=canvas.getContext("2d",{willReadFrequently:true});
 let board={}, flags=[], historyList=[], chosen, im, corners=null, seq=0;
+let samples={},library=[],conflicts=new Set();
 let turnedImage=null, scanRotation=false, photoRotation=null, alignRotation=false;
 const cells=[], names={g:"궁",k:"궁",r:"차",h:"마",E:"상",C:"포",A:"사",p:"병",R:"차",m:"마",e:"상",c:"포",a:"사",s:"졸"};
 const sideOf=c=>"grhECAp".includes(c)?"han":"cho";
 const label=c=>c?(sideOf(c)==="han"?"한 ":"초 ")+names[c]:"빈자리";
 const where=i=>(1+Math.floor(i/9))+"행 "+(1+i%9)+"열";
 function remember(){
-  historyList.push([{...board},[...flags],flipped,original,el("first").value,scanRotation]);
+  historyList.push([{...board},[...flags],flipped,original,el("first").value,scanRotation,samples]);
   if(historyList.length>100)historyList.shift();
 }
 // Gulbi FEN always reads from Han's back rank, even on a rotated board.
@@ -95,7 +96,8 @@ function boardView(a,can,book){
  if(original)boardView(flipped?reverse(original):original,el("paper"),true);
  if(im&&!corners)paintPhoto(visibleRotation());
  const ctx=el("preview").getContext("2d");ctx.strokeStyle="#e77900";ctx.lineWidth=7;
- for(let i of flags){ctx.beginPath();ctx.arc(xs[X(i)],ys[Y(i)],pieces[board[i]][2]/2+6,0,7);ctx.stroke()}
+ for(let i of new Set([...flags,...conflicts])){
+   ctx.strokeStyle=conflicts.has(i)?"#c92120":"#e77900";ctx.beginPath();ctx.arc(xs[X(i)],ys[Y(i)],pieces[board[i]][2]/2+6,0,7);ctx.stroke()}
  for(let b of document.querySelectorAll(".option")){
  const han=b.dataset.side==="H";
  b.querySelector("img").src=chips[han?'g':'k'].toDataURL();
@@ -165,7 +167,7 @@ function checkBoard(invalid){
       });
       if(activeCheck===request)showDuplicates(ids);
     }catch{
-      if(activeCheck===request){scannerKey="";showDuplicates(null)}
+      if(activeCheck===request){scannerKey="";showDuplicates(null);if(typeof learningUI!=="undefined")learningUI.disconnect()}
     }
   },300);
 }
@@ -174,13 +176,15 @@ el("checkLogin").onsubmit=e=>{
   scannerKey=el("checkKey").value;
   el("checkKey").value="";
   checkBoard(validation(board));
+  if(typeof learningUI!=="undefined")learningUI.sync();
 };
 function render(){
  for(const btn of document.querySelectorAll("[data-rule]"))btn.setAttribute("aria-pressed",String((btn.dataset.rule==="1")===bikjang));
+  conflicts=typeof PieceLearning==="undefined"?new Set():PieceLearning.conflicts(board);
   drawPreview();
   resetCopy();
   cells.forEach((b,i)=>{
-    const c=board[i];b.replaceChildren();b.className=flags.includes(i)?"review":"";
+    const c=board[i];b.replaceChildren();b.className=conflicts.has(i)?"conflict":flags.includes(i)?"review":"";
     b.setAttribute("aria-label",where(i)+" "+label(c));
     if(c){let piece=document.createElement("i");piece.className=sideOf(c);piece.dataset.kind=names[c];piece.textContent=glyphs[c];b.append(piece)}
   });
@@ -203,7 +207,18 @@ for(let i=0;i<90;i++){
   el("grid").append(b);cells.push(b);
 }
 function setPiece(c){
-  remember();if(c)board[chosen]=c;else delete board[chosen];
+  remember();
+  const source=i=>flipped?89-i:i, sample=samples[source(chosen)];
+  if(c&&sample&&board[chosen]!==c){
+    const matches=Object.keys(board).map(Number).filter(i=>i!==chosen&&board[i]===board[chosen]&&
+      board[i]===original[source(i)]&&samples[source(i)]&&PieceLearning.score(sample,samples[source(i)])>=.88);
+    if(matches.length&&confirm("같은 모양의 기물 "+matches.length+"개도 "+label(c)+"로 변경할까요?")){
+      for(const i of matches)board[i]=c;
+      flags=flags.filter(i=>!matches.includes(i));
+    }
+  }
+  if(c)board[chosen]=c;
+  else {delete board[chosen];samples={...samples};delete samples[source(chosen)]}
   flags=flags.filter(i=>i!==chosen);el("dlg").close();render();
 }
 for(const c of "grhECApkRmecas"){
@@ -215,12 +230,12 @@ el("erase").onclick=()=>setPiece(null);el("cancel").onclick=()=>el("dlg").close(
 el("undo").onclick=()=>{
  if(!historyList.length)return;
  let previousFirst;
- [board,flags,flipped,original,previousFirst,scanRotation]=historyList.pop();
+ [board,flags,flipped,original,previousFirst,scanRotation,samples]=historyList.pop();
  // A piece edit alone must never rotate a photo with misidentified kings.
  if(previousFirst!==el("first").value)orient();
  render();
 };
-el("clear").onclick=()=>{remember();board={};flags=[];render()};
+el("clear").onclick=()=>{remember();board={};flags=[];samples={};render()};
 for(let b of document.querySelectorAll('.option')) b.onclick=()=>{
  const field=el(b.dataset.group);if(field.value===b.dataset.side)return;
  field.value=b.dataset.side;
@@ -236,7 +251,8 @@ el("complete").onclick=()=>{
  const starter=el("first").value==="H"?"한":"초";
  el("fen").value=fen.replace(/ 0 1$/, " - - 0 1")+" | 선수:"+starter+" | 승리:"+(el("win").value==="H"?"한":"초")+" | 남쪽:"+(topHan(board)?"초":"한")+" | 빅장:"+(bikjang?"있음":"없음");
  el("copy").disabled=el("copyFen").disabled=el("result").hidden=false;
- el("result").scrollIntoView({block:"nearest",behavior:"smooth"})
+ el("result").scrollIntoView({block:"nearest",behavior:"smooth"});
+ if(typeof learningUI!=="undefined"&&Object.keys(samples).length)learningUI.offer(PieceLearning.collect(samples,original,board,flipped));
 };
 function paper(on){
  el("paper").hidden=!on;canvas.hidden=on;el("compare").textContent=on?"원본 사진 보기":"같은 말로 보기";
@@ -304,6 +320,11 @@ function scan(rect){
   }
   remember();
   const result=recognize(pixels,rect,patterns);
+  samples={};
+  if(typeof PieceLearning!=="undefined"){
+    try{samples=PieceLearning.refine(pixels,rect,result,library)}
+    catch{el("learnStatus").textContent="정밀 비교 실패 · 기본 인식을 사용합니다."}
+  }
   scanRotation=rotation;photoRotation=null;
   board=result.board;flags=result.uncertain;original={...board};flipped=false;el("compare").hidden=false;paper(false);
   corners=null;canvas.style.cursor="";paintPhoto(scanRotation);
@@ -327,6 +348,7 @@ canvas.onclick=e=>{
 };
 async function read(file){
   if(!file||!file.type.startsWith("image/"))return info("이미지 파일을 선택하세요.");
+  if(el("learnDialog")?.open)el("learnDialog").close();
   const current=++seq;el("result").hidden=true;el("complete").disabled=true;el("rotatePhoto").disabled=true;
   checkBoard(true);
   info("사진을 읽고 있습니다…");

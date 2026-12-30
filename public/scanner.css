@@ -101,3 +101,11 @@ header,.bar,.opts{display:flex;align-items:center;gap:10px}header{margin:0 0 20p
 #info+.bar{flex-wrap:wrap}
 
 #duplicate:empty{display:none}
+
+#grid .conflict i{outline:2px solid #c92120}
+#learnDialog{max-height:85vh;overflow:auto}
+#learnDialog button,#learnDialog input,#learnDialog select{margin:4px 0}
+#learnDialog input{max-width:100%}
+#maskRows>div{display:flex;align-items:center;gap:6px;flex-wrap:wrap;border-top:1px solid #ddd;padding:5px 0}
+#maskRows canvas{position:static;width:48px;height:48px;background:#fff;image-rendering:pixelated}
+#learnStatus,#learnMessage{font-size:14px;color:#285c50;overflow-wrap:anywhere}

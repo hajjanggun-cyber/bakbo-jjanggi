@@ -2,9 +2,9 @@
 <html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>코드 · 박보장기</title>
 
-<link rel="icon" href="/favicon-scanner.svg"><link rel="stylesheet" href="/scanner.css?v=photoRotate1"></head>
+<link rel="icon" href="/favicon-scanner.svg"><link rel="stylesheet" href="/scanner.css?v=learn1"></head>
 <body><main>
-<header><span>將</span><h1>배치 코드 만들기</h1></header>
+<header><span>將</span><h1>배치 코드 만들기</h1><button id="manageMasks" style="margin-left:auto">학습 관리</button></header>
 <div class="columns">
 <section><div class="bar"><h2>원본 사진</h2><button id="compare" hidden>같은 말로 보기</button><button id="pick">사진 선택</button><input type="file" accept="image/*" hidden id="file"></div>
 <div id="drop">
@@ -38,6 +38,18 @@
 <div class="pairs"><div class="choice"><button class="option han" data-group="first" data-side="H" aria-label="한 선수"><img alt="">선수</button><button class="option cho" data-group="first" data-side="C" aria-label="초 선수"><img alt="">선수</button></div><div class="choice"><button class="option han" data-group="win" data-side="H" aria-label="한 승리"><img alt="">승리</button><button class="option cho" data-group="win" data-side="C" aria-label="초 승리"><img alt="">승리</button></div></div>
 <div class="rule">빅장<div class="segments" role="group" aria-label="빅장"><button data-rule="1">적용</button><button data-rule="0">미적용</button></div></div><button id="complete">선택 완료</button>
 <input type="hidden" id="first" value="H"><input type="hidden" id="win" value="H"></section>
+<div id="learnStatus" role="status"></div>
+<dialog id="learnDialog">
+<div class="bar"><h2 id="learnTitle">장기알 학습</h2><button id="learnClose">닫기</button></div>
+<div id="learnChoice">
+<p>원본과 일치하는지 확인하세요. 사진 대신 기물별 글자 모양과 정답만 저장합니다.</p>
+<button id="learnAll"></button> <button id="learnChanged"></button>
+<button id="learnSkip">학습 없이 완료</button></div>
+<form id="learnAuth"><input id="learnKey" type="password" required autocomplete="off" aria-label="학습 관리자 비밀번호" placeholder="관리자 비밀번호"><button>학습 로그인</button></form>
+<div id="learnMessage" role="status"></div>
+<div id="learnTools" hidden><button id="reloadMasks">새로고침</button> <button id="undoMasks">마지막 학습 취소</button> <button id="resetMasks">기본 패턴 복원</button>
+<div id="maskRows"></div><button id="moreMasks">더 보기</button></div>
+</dialog>
 <p id="notice" role="status"></p>
 <section class="result" id="result" hidden><div class="bar"><h2>배치 코드</h2><input id="code" readonly aria-label="배치 코드" placeholder="기물 배치를 확인하세요"><button id="copy" disabled>코드 복사</button></div>
 <p id="codeStatus" role="status" style="margin-bottom:0;color:#784222" hidden></p>
@@ -49,4 +61,6 @@
 <script src="/position.js?v=20261227batch1"></script>
 <script src="/patterns.js?v=20261222qa2"></script>
 <script src="/recognize.js?v=20261222qa2"></script>
-<script src="/scanner.js?v=photoRotate1"></script></body></html>
+<script src="/piece-learning.js?v=learn1"></script>
+<script src="/scanner.js?v=learn1"></script>
+<script src="/scanner-learning.js?v=learn1"></script></body></html>
