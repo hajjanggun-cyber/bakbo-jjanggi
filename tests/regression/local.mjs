@@ -12,7 +12,7 @@ export function local(t, observeQuery) {
   const DB = {
     prepare(query) {
       const stmt = sql.prepare(query);
-      if (observeQuery && /^SELECT/i.test(query.trim()))
+      if (observeQuery && /^(SELECT|PRAGMA)/i.test(query.trim()))
         observeQuery(query, sql);
       let args = [];
       return {

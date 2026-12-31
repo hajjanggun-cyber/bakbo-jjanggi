@@ -205,21 +205,22 @@ export default {
       const match = path.match(/^\/api\/position\/([1-9]\d{0,8})$/);
       const keyMatch = path.match(/^\/api\/position\/key\/([a-f0-9]{32})$/);
       if ((match || keyMatch) && req.method === "GET") {
-        if (
-          !(await db
-            .prepare(
-              "SELECT 1 FROM sqlite_master WHERE type='table' AND name='bakbo_series_2026'",
-            )
-            .first())
-        )
-          return json({ error: "공개되지 않은 문제입니다." }, 404);
-        // Old databases have no public_key column until an authenticated write.
-        if (keyMatch && !(await db.prepare("PRAGMA table_info(bakbo_series_2026)").all()).results.some(c=>c.name==="public_key"))
-          return json({error:"공개되지 않은 문제입니다."},404);
-        const row = await db
-          .prepare(keyMatch ? "SELECT * FROM bakbo_series_2026 WHERE public_key=? AND archived=0" : "SELECT * FROM bakbo_series_2026 WHERE id=? AND archived=0")
-          .bind(keyMatch ? keyMatch[1] : Number(match[1]))
-          .first();
+        // Read the current visibility on every visit. SELECT * also supports
+        // old tables without rating/bikjang; only the three fields below leave the Worker.
+        let row;
+        try {
+          const column = keyMatch ? "public_key" : "id";
+          row = await db.prepare(`SELECT * FROM bakbo_series_2026 WHERE ${column}=? AND archived=0`)
+            .bind(keyMatch ? keyMatch[1] : Number(match[1]))
+            .first();
+        } catch (err) {
+          // A new database or a legacy table before the first manager write.
+          // Preserve all other errors for the normal 500/503 handler.
+          const missing = [err?.message, err?.cause?.message].some(message =>
+            /no such table: (?:main\.)?bakbo_series_2026\b/i.test(message) ||
+            (keyMatch && /no such column: public_key\b/i.test(message)));
+          if (!missing) throw err;
+        }
         return row
           ? json({
               code: row.code,

@@ -235,3 +235,24 @@ test('무음은 모든 음성·착수·포획을 차단하고 진행 중 소리�
   await run('window.waiting');
   assert.equal(run('window.started'),0);
 });
+
+test('고정·랜덤 주소마다 공개 문제 조회 1회, 착수·복기는 추가 조회 없음',async t=>{
+  const queries=[],requests=[];
+  const db=local(t,q=>queries.push(q));
+  const row=await db.create({code:'CC03k40R46m57p72R84g',randomLink:true});
+  for(const suffix of ['?id=001','?key='+row.public_key]){
+    requests.length=queries.length=0;
+    const page=await screen(t,{request(path){
+      if(path.startsWith('/api/')) requests.push(path);
+      return db.request(path);
+    }},suffix);
+    page.ready();
+    page.get('pass').click();
+    page.run('play(57);play(56)');
+    assert.equal(page.run('n'),2);
+    page.get('prev').click();
+    assert.equal(page.run('n'),1);
+    assert.equal(requests.length,1);
+    assert.equal(queries.length,1);
+  }
+});

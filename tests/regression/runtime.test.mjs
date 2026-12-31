@@ -164,3 +164,21 @@ test('M03 불완전한 목록 응답에 기술 오류 노출 방지', async t=>{
   assert.equal(get('rows').children.length,1);
   assert.match(get('rows').textContent,/제002문/);
 });
+
+test('공개 조회는 빈 DB와 랜덤 키 도입 전 DB를 수정 없이 지원',async t=>{
+  const {DatabaseSync}=await import('node:sqlite');
+  const sql=new DatabaseSync(':memory:');
+  t.after(()=>sql.close());
+  const DB={prepare(q){
+    const stmt=sql.prepare(q);
+    return {bind:value=>({first:()=>stmt.get(value)})};
+  }};
+  const read=path=>worker.fetch(new Request(origin+'/api/position/'+path),{DB});
+  const key='key/'+'a'.repeat(32);
+  assert.equal((await read('1')).status,404);
+  sql.exec('CREATE TABLE bakbo_series_2026(id INTEGER PRIMARY KEY, code TEXT, archived INTEGER)');
+  sql.prepare('INSERT INTO bakbo_series_2026 VALUES(1,?,0)').run(code);
+  sql.exec('PRAGMA query_only=ON');
+  assert.deepEqual(await (await read('1')).json(),{code,rating:null,bikjang:1});
+  assert.equal((await read(key)).status,404);
+});
