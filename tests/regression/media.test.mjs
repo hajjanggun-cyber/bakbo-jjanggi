@@ -38,7 +38,7 @@ test('롱폼 해설·정답, 숏폼 정답 안내판 PNG·장기알 힌트·마�
         const nop=()=>{};
         const context=new Proxy({
           measureText:s=>({width:s.length*20,actualBoundingBoxAscent:20,actualBoundingBoxDescent:10}),
-          fillText(...args){calls.push(['text',...args,this.fillStyle,this.font])},
+          fillText(...args){calls.push(Object.assign(['text',...args,this.fillStyle,this.font],{align:this.textAlign}))},
           arc(...args){calls.push(['arc',...args])},
           translate(...args){calls.push(['translate',...args])},
           scale(...args){calls.push(['scale',...args])},
@@ -99,9 +99,15 @@ test('롱폼 해설·정답, 숏폼 정답 안내판 PNG·장기알 힌트·마�
             assert.ok(calls.some(c=>c.join()==='translate,0,130'));
             assert.ok(calls.some(c=>c.join()==='translate,197,1335'));
             assert.ok(calls.some(c=>c.join()==='scale,0.46,0.46'));
-            assert.ok(calls.some(c=>c.join()==='text,함정수와 해설은,342,1281,490,#fffdf2,700 39px Bakbo'));
-            assert.ok(calls.some(c=>c.join()==='text,[박보장기 놀이터]를,342,1335,490,#ffe58e,700 44px Bakbo'));
-            assert.ok(calls.some(c=>c.join()==='text,검색하세요,342,1389,490,#fffdf2,700 39px Bakbo'));
+            // Divider x=318, right edge x=858. The mock measures 20px per character.
+            const center=(318+858)/2, start=center-'확인하세요'.length*20/2;
+            const notice=calls.filter(c=>c[0]==='text'&&[1281,1335,1389].includes(c[3]));
+            assert.deepEqual(notice.map(c=>[c.align,...c.slice(1)]),[
+              ['center','함정수와 해설은',center,1281,490,'#fffdf2','700 39px Bakbo'],
+              ['center','[박보장기 놀이터]에서',center,1335,490,'#ffe58e','700 44px Bakbo'],
+              ['left','확인',start,1389,'#ffe58e','700 39px Bakbo'],
+              ['left','하세요',start+'확인'.length*20,1389,'#fffdf2','700 39px Bakbo']
+            ]);
             assert.ok(!calls.some(c=>c[0]==='text'&&c[1]==='초'));
           }else{
             assert.ok(calls.some(c=>c.join()==='translate,240,540'));
