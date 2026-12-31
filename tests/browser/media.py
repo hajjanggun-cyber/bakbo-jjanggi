@@ -48,10 +48,10 @@ def verify_short_layout(page):
             assert tab.locator('link[rel=icon]').get_attribute('href')=='/favicon-studio.svg'
             tab.wait_for_selector('#live')
             # The manual screen displays the live iframe above the quiz background.
-            tab.set_viewport_size({'width':1080,'height':1920})
+            tab.set_viewport_size({'width':1920,'height':1920})
             tab.frame_locator('#live').locator('#board canvas').wait_for()
             screen = Image.open(io.BytesIO(tab.locator('#screen').screenshot(animations='disabled',caret='hide')))
-            assert screen.size == (1080,1920)
+            assert screen.size == (1080,1920), screen.size
             manual = screen.convert('RGB').crop((70,478,860,1352))
             assert tab.locator('#solve').get_attribute('aria-pressed')=='true'
             assert tab.locator('body').evaluate("el=>el.classList.contains('manual')")
