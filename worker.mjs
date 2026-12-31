@@ -74,6 +74,60 @@ async function writeDraft(db, data, position) {
 // The original bakbo_positions and bakbo_links remain untouched for recovery.
 const schema =
   "CREATE TABLE IF NOT EXISTS bakbo_series_2026 (id INTEGER PRIMARY KEY, code TEXT NOT NULL, rating INTEGER CHECK(rating BETWEEN 1 AND 5), bikjang INTEGER NOT NULL DEFAULT 1, revision INTEGER NOT NULL DEFAULT 1, archived INTEGER NOT NULL DEFAULT 0, updated TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)";
+// Stored codes normally list squares in ascending order. Put older unordered
+// records and extended headers in one fallback bucket without rewriting rows.
+const unordered = Array.from({length:31}, (_,i)=>{
+  const start = 3 + 3*i;
+  return `(length(code)>=${start+5} AND substr(code,${start},2)>=substr(code,${start+3},2))`;
+});
+const duplicateIndexKey = `CASE WHEN length(code)%3<>2 OR ${unordered.join(" OR ")} THEN '' ELSE code END`;
+
+function orderedCode({a,h}) {
+  return (h ? "H" : "C") + Object.entries(a).map(([i,c])=>i.padStart(2,"0")+c).join("");
+}
+
+function equivalentCodes({a,h}) {
+  const han = "grhECAp", cho = "kRmecas";
+  const codes = new Set();
+  for (const swap of [false,true]) {
+    const variants = [{},{},{},{}];
+    for (const [square,piece] of Object.entries(a)) {
+      const i = Number(square), mirror = i + 8 - 2*(i%9);
+      const symbol = !swap ? piece : han.includes(piece) ? cho[han.indexOf(piece)] : han[cho.indexOf(piece)];
+      variants[0][i] = variants[1][mirror] = variants[2][89-i] = variants[3][89-mirror] = symbol;
+    }
+    for (const variant of variants) {
+      const key = orderedCode({a:variant,h:swap ? !h : h});
+      for (const winner of ["H","C"]) codes.add(key[0]+winner+key.slice(1));
+    }
+  }
+  return codes;
+}
+
+async function duplicates(db,board) {
+  const parsed = parseCode(board);
+  if (!parsed) return json({},400);
+  const {decodeBoard} = globalThis.BakboPosition;
+  const codes = equivalentCodes(decodeBoard(parsed.code));
+  await db.prepare(schema).run();
+  await db.prepare(`CREATE INDEX IF NOT EXISTS bakbo_duplicates_v1 ON bakbo_series_2026(${duplicateIndexKey})`).run();
+  const keys = ["",...codes];
+  const {results} = await db.prepare(
+    `SELECT id,code FROM bakbo_series_2026 WHERE ${duplicateIndexKey} IN (${keys.map(()=>"?")}) ORDER BY id`
+  ).bind(...keys).all();
+  const ids = [];
+  for (const {id,code} of results) {
+    if (!codes.has(code)) {
+      const position = decodeBoard(code);
+      if (globalThis.BakboPosition.validation(position.a)) throw Error("Invalid stored board");
+      const key = orderedCode(position);
+      if (!codes.has(key[0]+"H"+key.slice(1))) continue;
+    }
+    ids.push(id);
+  }
+  return json({ids});
+}
+
 // Only migrate on authenticated writes. Older clients omit rating.
 async function ensureColumns(db) {
   const columns = async () =>
@@ -237,6 +291,7 @@ export default {
       )
         return json({}, 403);
       const data = await req.json().catch(() => null);
+      if (!drafts && u.searchParams.has("duplicates")) return await duplicates(db,data?.board);
       if (drafts && data?.action === "delete") return await writeDraft(db,data);
       // Existing numbered rows may not have a key. Issue it only on an
       // authenticated, explicit request for a current, public saved row.

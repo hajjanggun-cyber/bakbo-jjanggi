@@ -158,10 +158,11 @@ function checkBoard(invalid){
     checkTimer=setTimeout(()=>showDuplicates(null),30000);
     if(!scannerKey)return checkChannel.postMessage({request,position});
     try{
-      const ids=await duplicateIds(position,async page=>{
+      const ids=await duplicateIds(position,async data=>{
         if(activeCheck!==request)throw Error();
-        const response=await fetch("/api/manage?series=2026&sort=asc&page="+page,{
-          headers:{Authorization:"BakboKey "+encodeURIComponent(scannerKey)},cache:"no-store"
+        const response=await fetch("/api/manage?series=2026&duplicates=1",{
+          method:"POST",body:JSON.stringify(data),
+          headers:{"Content-Type":"application/json",Authorization:"BakboKey "+encodeURIComponent(scannerKey)},cache:"no-store"
         });
         if(!response.ok)throw Error();
         return response.json();

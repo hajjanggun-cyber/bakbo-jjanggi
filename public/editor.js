@@ -201,6 +201,7 @@ let editMove, editTap;
       if (res.status >= 500 || typeof obj.error !== "string") throw Error(failure);
       throw Error(obj.error || failure);
     }
+    if (query === "?duplicates=1") return obj; // duplicateIds validates the response.
     if (query === "?link=1") {
       if (obj.id !== data.id || obj.revision !== data.revision ||
           !/^[a-f0-9]{32}$/.test(obj.public_key ?? "")) throw Error(failure);
