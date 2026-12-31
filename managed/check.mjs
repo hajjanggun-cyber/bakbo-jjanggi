@@ -122,8 +122,15 @@ const $ = (i) => w.document.getElementById(i),
   click = (i) => $(i).click();
 $("keyField").value = key;
 $("loginPane").requestSubmit();
-await wait();
-assert.ok(!w.document.querySelector("main").hidden, $("errorMsg").textContent);
+// Wait for the actual login result, not a fixed 30 ms after submitting.
+const main = w.document.querySelector("main");
+const loginDeadline = Date.now() + 5000;
+while (main.hidden && !$("errorMsg").textContent) {
+  if (Date.now() >= loginDeadline) assert.fail("관리자 로그인 응답 시간 초과 (5초)");
+  await new Promise(resolve => setTimeout(resolve, 10));
+}
+assert.equal($("errorMsg").textContent, "", "관리자 로그인 오류 표시");
+assert.ok($("loginPane").hidden && !main.hidden, "로그인 후 관리자 화면이 열려야 합니다.");
 assert.equal($("board").children.length, 91);
 const input = (value) => {
   $("inCode").value = value;
