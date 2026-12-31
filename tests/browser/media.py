@@ -1,11 +1,14 @@
 """Run with Python Playwright, Chromium and ffprobe. All API responses stay local."""
+import base64
 import hashlib
+import io
 import json
 import os
 import subprocess
 import threading
 import zipfile
 from http.server import ThreadingHTTPServer
+from PIL import Image, ImageChops
 from bakbo_fixture import Handler, api, record
 from playwright.sync_api import sync_playwright
 
@@ -44,6 +47,12 @@ def verify_short_layout(page):
             assert tab.title()=='숏폼촬영'
             assert tab.locator('link[rel=icon]').get_attribute('href')=='/favicon-studio.svg'
             tab.wait_for_selector('#live')
+            # The manual screen displays the live iframe above the quiz background.
+            tab.set_viewport_size({'width':1080,'height':1920})
+            tab.frame_locator('#live').locator('#board canvas').wait_for()
+            screen = Image.open(io.BytesIO(tab.locator('#screen').screenshot(animations='disabled',caret='hide')))
+            assert screen.size == (1080,1920)
+            manual = screen.convert('RGB').crop((70,478,860,1352))
             assert tab.locator('#solve').get_attribute('aria-pressed')=='true'
             assert tab.locator('body').evaluate("el=>el.classList.contains('manual')")
             assert tab.locator('#solvePanel #num').is_visible()
@@ -110,13 +119,14 @@ def verify_short_layout(page):
         # C안 only moves the thumbnail board down; its scaled pixels stay identical.
         board_y=548 if link=='shortCover' else 478
         assert tab.evaluate('y=>boardRects.length && boardRects.every(r=>r.join() === [70,y,790,874].join())',board_y)
-        samples.append(tab.locator(selector).evaluate("""(c,y)=>{
-          if(c.width!==1080||c.height!==1920)throw Error('wrong size');
-          const out=document.createElement('canvas');
-          out.width=790;out.height=874;
-          out.getContext('2d').drawImage(c,-70,-y);
-          return out.toDataURL();
-        }""",board_y))
+        if link != 'shortLink':
+            samples.append(tab.locator(selector).evaluate("""(c,y)=>{
+              if(c.width!==1080||c.height!==1920)throw Error('wrong size');
+              const out=document.createElement('canvas');
+              out.width=790;out.height=874;
+              out.getContext('2d').drawImage(c,-70,-y);
+              return out.toDataURL();
+            }""",board_y))
         if link == 'shortCover':
             for ext in ['jpg','png']:
                 with tab.expect_download() as picture:
@@ -139,6 +149,7 @@ def verify_short_layout(page):
             offline.wait_for_function("document.querySelector('#frame').getContext('2d').getImageData(80,100,1,1).data[3]===255")
             assert header(offline, '#frame') == recording
             assert offline.evaluate('board.toDataURL()') == tab.evaluate('board.toDataURL()')
+            assert offline.evaluate('scaledBoard.toDataURL()') == tab.evaluate('scaledBoard.toDataURL()')
             assert offline.evaluate('position.a') == tab.evaluate('position.a')
             offline.close()
             assert 'src="phase-badge.js' not in exported and 'BakboPhaseBadge' in exported
@@ -157,7 +168,14 @@ def verify_short_layout(page):
             cells.nth(31).click()
             assert '한 차' in cells.nth(31).get_attribute('aria-label')
         tab.close()
-    assert samples[0] == samples[1] == samples[2], 'short recording, cover and media board pixels differ'
+    # Compare decoded pixels, independent of PNG compression and metadata.
+    images = [Image.open(io.BytesIO(base64.b64decode(s.split(',',1)[1]))).convert('RGB') for s in samples]
+    errors = {}
+    for name, image in [('manual',manual),('cover',images[0])]:
+        diff = ImageChops.difference(image, images[1])
+        if diff.getbbox():
+            errors[name] = (diff.getbbox(), diff.getextrema())
+    assert not errors, f'short board vs media (bounds, channel differences): {errors}'
 
 
 def verify(page, name):

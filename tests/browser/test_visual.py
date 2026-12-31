@@ -10,6 +10,38 @@ from visual import compare, digest, needs_replay, validate_reference
 
 
 class VisualTest(unittest.TestCase):
+    def test_only_promote_exact_review_list(self):
+        from approve_visual import promote
+        from shutil import copyfile
+        root = self.base.parent
+        old = root/'tests/visual-baselines/abcdef0'
+        old.mkdir(parents=True)
+        shots = {f'case{i}': self.result['shots']['sample'].copy() for i in range(22)}
+        for name in shots:
+            for folder in (old, self.out):
+                copyfile(self.base/'sample.png',folder/(name+'.png'))
+        data = dict(commit='a'*40, profile=self.result['profile'], shots=shots)
+        (old/'manifest.json').write_text(json.dumps(data))
+        harness = root/'tests/harness.sh'
+        previous = '--reference tests/visual-baselines/abcdef0 '+chr(92)+'\n --approved-hash '+digest(old/'manifest.json')
+        harness.write_text(previous)
+        self.image.putpixel((0,0),(10,20,30))
+        changed = self.out/'case2.png'
+        self.image.save(changed)
+        shots['case2']['sha256'] = digest(changed)
+        data['commit'] = 'b'*40
+        (self.out/'manifest.json').write_text(json.dumps(data))
+        for revision, names in [('a'*40,{'case2'}), ('b'*40,{'case1'}), ('b'*40,{'case2','case3'})]:
+            with self.assertRaises(ValueError):
+                promote(self.out, revision, names, root)
+            self.assertEqual(previous,harness.read_text())
+        promote(self.out, data['commit'], {'case2'}, root)
+        new = old.parent/'bbbbbbb'
+        validate_reference(new,harness.read_text().split()[-1])
+        self.assertEqual(digest(new/'case2.png'), digest(changed))
+        self.assertNotEqual(digest(old/'case2.png'), digest(changed))
+        self.assertEqual(digest(new/'case1.png'), digest(old/'case1.png'))
+
     def setUp(self):
         temp = TemporaryDirectory()
         self.addCleanup(temp.cleanup)
