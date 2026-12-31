@@ -112,3 +112,29 @@ test('임시보관은 정식 번호·공개 조회와 분리되고 이전 수정
   assert.equal((await db.read()).status,200);
   assert.ok((await (await draft({id:null,...fields})).json()).id>row.id);
 });
+
+test('번호 검색은 기본 키로 한 번만 조회하고 필터와 페이지별 집계는 유지',async t=>{
+  const plans=[];
+  const db=local(t,(query,sql)=>{
+    const args=Array((query.match(/\?/g)||[]).length).fill(1);
+    plans.push(sql.prepare('EXPLAIN QUERY PLAN '+query).all(...args).map(r=>r.detail).join(' '));
+  });
+  await db.hidden();
+  const path='/api/manage?series=2026&page=';
+  async function check(query,total,hidden,ids){
+    plans.length=0;
+    const res=await db.request(path+query);
+    const body=await res.json();
+    assert.deepEqual([body.total,body.hidden,body.rows.map(r=>r.id)],[total,hidden,ids]);
+    assert.equal(plans.length,1);
+    assert.match(plans[0],/SEARCH .*INTEGER PRIMARY KEY/);
+  }
+  await check('1&id=001&filter=public',1,1,[]);
+  await check('1&id=1&filter=private',1,1,[1]);
+  await check('2&id=1',1,1,[]);
+  await check('1&id=2',0,0,[]);
+  plans.length=0;
+  const result=await (await db.request(path+'1&filter=private')).json();
+  assert.deepEqual([result.total,result.hidden,result.rows.length],[1,1,1]);
+  assert.match(plans[0],/bakbo_private_ids/);
+});

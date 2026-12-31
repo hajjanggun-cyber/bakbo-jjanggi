@@ -6,12 +6,14 @@ import worker from '../../worker.mjs';
 export const code = 'HH03k04a14R17C21p24h68s75s77s78C85g';
 export const origin = 'https://harness.invalid';
 
-export function local(t) {
+export function local(t, observeQuery) {
   const sql = new DatabaseSync(':memory:');
   t.after(() => sql.close());
   const DB = {
     prepare(query) {
       const stmt = sql.prepare(query);
+      if (observeQuery && /^SELECT/i.test(query.trim()))
+        observeQuery(query, sql);
       let args = [];
       return {
         bind(...values) { args = values; return this; },

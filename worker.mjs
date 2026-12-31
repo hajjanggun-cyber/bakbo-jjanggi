@@ -171,24 +171,28 @@ async function catalog(db, params, drafts = false) {
     !["all", "public", "private"].includes(filter)
   )
     return json({}, 400);
-  const where =
-    filter === "all"
-      ? ""
-      : filter === "private"
-        ? " AND archived=1"
-        : " AND archived=0";
+  // Counts describe the search before the visibility filter or pagination.
+  if (id) {
+    const row = await db.prepare(`SELECT * FROM ${table} WHERE id=?`).bind(id).first();
+    const hidden = row?.archived ? 1 : 0;
+    const matches = filter === "all" || (filter === "private" ? hidden : !hidden);
+    return json({total:row ? 1 : 0, hidden, rows:row && matches && page === 1 ? [row] : []});
+  }
+
+  // Only private records occupy this index. Drafts have a separate table.
+  if (!drafts) await db.prepare(
+    "CREATE INDEX IF NOT EXISTS bakbo_private_ids ON bakbo_series_2026(archived) WHERE archived=1"
+  ).run();
+  const countsSql = drafts
+    ? `SELECT COUNT(*) AS total, COUNT(NULLIF(archived,0)) AS hidden FROM ${table}`
+    : `SELECT (SELECT COUNT(*) FROM ${table}) AS total,
+              (SELECT COUNT(*) FROM ${table} WHERE archived=1) AS hidden`;
+  const where = filter === "all" ? "" : filter === "private" ? "WHERE archived=1" : "WHERE archived=0";
   const order = params.get("sort") === "asc" ? "ASC" : "DESC";
   const [counts, items] = await db.batch([
-    db
-      .prepare(
-        `SELECT COUNT(*) AS total, COUNT(NULLIF(archived,0)) AS hidden FROM ${table} WHERE (?=0 OR id=?)`,
-      )
-      .bind(id, id),
-    db
-      .prepare(
-        `SELECT * FROM ${table} WHERE (?=0 OR id=?)${where} ORDER BY id ${order} LIMIT 20 OFFSET ?`,
-      )
-      .bind(id, id, (page - 1) * 20),
+    db.prepare(countsSql),
+    db.prepare(`SELECT * FROM ${table} ${where} ORDER BY id ${order} LIMIT 20 OFFSET ?`)
+      .bind((page - 1) * 20),
   ]);
   return json({ ...counts.results[0], rows: items.results });
 }
