@@ -104,9 +104,10 @@ test('롱폼 해설·정답, 숏폼 정답 안내판 PNG·장기알 힌트·마�
             assert.ok(calls.some(c=>c.join()==='translate,0,130'));
             assert.ok(calls.some(c=>c.join()==='translate,197,1335'));
             assert.ok(calls.some(c=>c.join()==='scale,0.46,0.46'));
-            assert.ok(calls.some(c=>c.join()==='text,함정수와 해설은,342,1281,490,#fffdf2,700 39px Bakbo'));
-            assert.ok(calls.some(c=>c.join()==='text,[박보장기 놀이터]를,342,1335,490,#ffe58e,700 44px Bakbo'));
-            assert.ok(calls.some(c=>c.join()==='text,검색하세요,342,1389,490,#fffdf2,700 39px Bakbo'));
+            assert.ok(calls.some(c=>c.join()==='text,함정수와 해설은,588,1281,490,#fffdf2,700 39px Bakbo'));
+            assert.ok(calls.some(c=>c.join()==='text,[박보장기 놀이터]에서,588,1335,490,#ffe58e,700 44px Bakbo'));
+            assert.ok(calls.some(c=>c.join()==='text,확인,538,1389,#ffe58e,700 39px Bakbo'));
+            assert.ok(calls.some(c=>c.join()==='text,하세요,578,1389,#fffdf2,700 39px Bakbo'));
             assert.ok(!calls.some(c=>c[0]==='text'&&c[1]==='초'));
           }else{
             assert.ok(calls.some(c=>c.join()==='translate,240,540'));

@@ -217,7 +217,7 @@ def verify(page, name):
     def short_regions():
         return tab.locator('#preview').evaluate('''c=>{
           const ctx=c.getContext('2d');
-          const regions=[[0,0,1080,1368],[0,1562,1080,358],[70,1368,790,12],[330,1440,520,122]];
+          const regions=[[0,0,1080,1368],[0,1562,1080,358],[70,1368,790,12],[310,1380,16,170],[70,1550,790,12],[840,1400,20,130]];
           return regions.map(([x,y,w,h])=>{
             const strip=document.createElement('canvas');strip.width=w;strip.height=h;
             strip.getContext('2d').putImageData(ctx.getImageData(x,y,w,h),0,0);
@@ -231,12 +231,12 @@ def verify(page, name):
         tab.evaluate('window.drawn=[]')
         tab.locator('.item').nth(i).locator('button').first.click()
         assert word in tab.evaluate('window.drawn')
-        p=[380,540] if name=='long' else [800,1465]
+        p=[380,540] if name=='long' else [332,1465]
         px=tab.locator('#preview').evaluate('(c,p)=>Array.from(c.getContext("2d").getImageData(p[0],p[1],1,1).data)',p)
         # Avoid glyphs and separator line when sampling the fill.
         assert px[:3]==([31,64,55] if name=='long' else [20,61,52]), px
         if name=='short':
-            assert all(line in tab.evaluate('window.drawn') for line in ('함정수와 해설은','[박보장기 놀이터]를','검색하세요'))
+            assert all(line in tab.evaluate('window.drawn') for line in ('함정수와 해설은','[박보장기 놀이터]에서','확인','하세요'))
             assert '초' not in tab.evaluate('window.drawn')
             assert short_regions()==clock_regions
     assert tab.locator('#endingPhrase option').all_text_contents() == [
