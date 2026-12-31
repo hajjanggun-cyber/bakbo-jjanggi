@@ -99,7 +99,7 @@ test('썸네일 JPG·PNG 다운로드 완료 B안과 중복 저장 경로',async
     const drawn=[],drawRects=[];
     const ctx=new Proxy({
       fillText(...args){drawn.push(args[0])},
-      drawImage(...args){drawRects.push(args.slice(1))},
+      drawImage(...args){drawRects.push(args)},
       measureText:s=>({width:s.length*20,actualBoundingBoxAscent:15,actualBoundingBoxDescent:4}),
       createLinearGradient:()=>({addColorStop:nop})
     },{get:(o,k)=>o[k]??nop});
@@ -122,7 +122,11 @@ test('썸네일 JPG·PNG 다운로드 완료 B안과 중복 저장 경로',async
     assert.equal(drawn.includes('[박보장기 놀이터]'),false);
     assert.equal(drawn.includes('박보장기 놀이터'),vertical);
     assert.ok(drawn.includes('당신의') && drawn.includes('첫 수는?'));
-    if(vertical)assert.ok(drawRects.some(r=>r.join()==='70,548,790,874'));
+    if(vertical){
+      assert.ok(drawRects.some(([src,...rect])=>src.src===data.board && rect.join()==='0,0,790,874'));
+      assert.ok(drawRects.some(([src,...at])=>src instanceof w.HTMLCanvasElement &&
+        src.width===790 && src.height===874 && at.join()==='70,548'));
+    }
     if(vertical){
       const preset=get('preset'),custom=get('custom');
       assert.equal(preset.value,'직접 입력');

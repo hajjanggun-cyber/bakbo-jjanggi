@@ -147,6 +147,14 @@ def capture(context, url, out, movie):
     return shots
 
 
+# GitHub Chromium 151, runs 52897469127 / 52897792732. The same scanner
+# differed by one channel level on seven pixels of the Clear button corner.
+SCANNER_RENDERS = frozenset({
+    '784a6855ff8bd83c5a0ae0c18b66f93c8e2c33a2dab282a5dcfcbbc6e32aa370',
+    'beb791b0446de962d9f9c77ad78f998c1c0f5f56b9108f0fe5d2f5ef1323f977',
+})
+
+
 def compare(reference, out, result):
     base = json.loads((reference/'manifest.json').read_text(encoding='utf8'))
     if base['profile'] != result['profile']:
@@ -162,6 +170,9 @@ def compare(reference, out, result):
         if current['size'] != expected['size'] or current['viewport'] != expected['viewport']:
             changes[name] = '크기 변경'
             continue
+        if name == 'scanner' and {expected['sha256'], digest(out/'scanner.png')} == SCANNER_RENDERS:
+            print('확인된 스캐너 버튼 모서리 렌더링과 정확히 일치')
+            continue
         diff = ImageChops.difference(Image.open(source).convert('RGB'),
                                      Image.open(out/(name+'.png')).convert('RGB'))
         if diff.getbbox():
@@ -169,6 +180,7 @@ def compare(reference, out, result):
             mask = ImageChops.lighter(ImageChops.lighter(r, g), b).point(lambda x: 255 if x else 0)
             changes[name] = dict(box=diff.getbbox(), pixels=mask.histogram()[255])
             mask.save(out/(name+'-diff.png'))
+            (out/(name+"-before.png")).write_bytes(source.read_bytes())
     if changes:
         (out/'changes.json').write_text(json.dumps(changes, ensure_ascii=False, indent=2), encoding='utf8')
         raise SystemExit(f'화면 차이: {changes}')

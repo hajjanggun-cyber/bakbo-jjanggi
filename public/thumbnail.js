@@ -1,4 +1,4 @@
-import './short-layout.js?v=shortSafe1';
+import './short-layout.js?v=boardScale1';
 import {recallZipFolder,rememberZipFolder,chooseZipFolder,problemFolder,savedFolderPath,showSavedStatus,showPlainStatus,saveFileToFolder,thumbnailFilename} from './zip-folder.js?v=11';
 "use strict";
 (() => {
@@ -110,7 +110,7 @@ import {recallZipFolder,rememberZipFolder,chooseZipFolder,problemFolder,savedFol
     ctx.fillText(end, (left + gap) / 2, baseline);
     ctx.restore();
   }
-  let data, layout, background, board, busy = false;
+  let data, layout, background, board, scaledBoard, busy = false;
   const folderSupported=typeof window.showDirectoryPicker==='function';
   let zipFolder=null;
   const image = async src => {
@@ -258,7 +258,12 @@ import {recallZipFolder,rememberZipFolder,chooseZipFolder,problemFolder,savedFol
       ctx.fillStyle = "#ebd898";
       ctx.fillRect(710, 170, 484, 2);
     }
-    ctx.drawImage(board, x, y, w, layout.board[3] ?? Math.round(w * board.height / board.width));
+    if (data.vertical) {
+      scaledBoard ??= globalThis.BakboScaleShortBoard(board);
+      ctx.drawImage(scaledBoard, x, y);
+    } else {
+      ctx.drawImage(board, x, y, w, Math.round(w * board.height / board.width));
+    }
     label(data.title, ...layout.number, gold);
     side(...layout.side);
     stars(...layout.rating);

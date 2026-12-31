@@ -1,11 +1,14 @@
 """Run with Python Playwright, Chromium and ffprobe. All API responses stay local."""
+import base64
 import hashlib
+import io
 import json
 import os
 import subprocess
 import threading
 import zipfile
 from http.server import ThreadingHTTPServer
+from PIL import Image, ImageChops
 from bakbo_fixture import Handler, api, record
 from playwright.sync_api import sync_playwright
 
@@ -15,9 +18,12 @@ def verify_short_layout(page):
     page.context.add_init_script('''(()=>{
       const proto=CanvasRenderingContext2D.prototype, draw=proto.drawImage;
       window.boardRects=[];
+      const scaled=new WeakSet();
       proto.drawImage=function(src,...args){
-        if(this.canvas.width===1080 && src.width===1274 && src.height===1409)
-          window.boardRects.push(args);
+        if(this.canvas.width===790 && this.canvas.height===874 && src.width===1274 && src.height===1409 &&
+           this.imageSmoothingQuality==='high' && args.join()==='0,0,790,874')scaled.add(this.canvas);
+        if(this.canvas.width===1080 && scaled.has(src))
+          window.boardRects.push(args.length===2 ? [...args,src.width,src.height] : ['unexpected rescale']);
         return draw.call(this,src,...args);
       };
     })()''')
@@ -41,6 +47,12 @@ def verify_short_layout(page):
             assert tab.title()=='숏폼촬영'
             assert tab.locator('link[rel=icon]').get_attribute('href')=='/favicon-studio.svg'
             tab.wait_for_selector('#live')
+            # The manual screen displays the live iframe above the quiz background.
+            tab.set_viewport_size({'width':1920,'height':1920})
+            tab.frame_locator('#live').locator('#board canvas').wait_for()
+            screen = Image.open(io.BytesIO(tab.locator('#screen').screenshot(animations='disabled',caret='hide')))
+            assert screen.size == (1080,1920), screen.size
+            manual = screen.convert('RGB').crop((70,478,860,1352))
             assert tab.locator('#solve').get_attribute('aria-pressed')=='true'
             assert tab.locator('body').evaluate("el=>el.classList.contains('manual')")
             assert tab.locator('#solvePanel #num').is_visible()
@@ -107,13 +119,14 @@ def verify_short_layout(page):
         # C안 only moves the thumbnail board down; its scaled pixels stay identical.
         board_y=548 if link=='shortCover' else 478
         assert tab.evaluate('y=>boardRects.length && boardRects.every(r=>r.join() === [70,y,790,874].join())',board_y)
-        samples.append(tab.locator(selector).evaluate("""(c,y)=>{
-          if(c.width!==1080||c.height!==1920)throw Error('wrong size');
-          const out=document.createElement('canvas');
-          out.width=786;out.height=870;
-          out.getContext('2d').drawImage(c,-72,-y-2);
-          return out.toDataURL();
-        }""",board_y))
+        if link != 'shortLink':
+            samples.append(tab.locator(selector).evaluate("""(c,y)=>{
+              if(c.width!==1080||c.height!==1920)throw Error('wrong size');
+              const out=document.createElement('canvas');
+              out.width=790;out.height=874;
+              out.getContext('2d').drawImage(c,-70,-y);
+              return out.toDataURL();
+            }""",board_y))
         if link == 'shortCover':
             for ext in ['jpg','png']:
                 with tab.expect_download() as picture:
@@ -136,6 +149,7 @@ def verify_short_layout(page):
             offline.wait_for_function("document.querySelector('#frame').getContext('2d').getImageData(80,100,1,1).data[3]===255")
             assert header(offline, '#frame') == recording
             assert offline.evaluate('board.toDataURL()') == tab.evaluate('board.toDataURL()')
+            assert offline.evaluate('scaledBoard.toDataURL()') == tab.evaluate('scaledBoard.toDataURL()')
             assert offline.evaluate('position.a') == tab.evaluate('position.a')
             offline.close()
             assert 'src="phase-badge.js' not in exported and 'BakboPhaseBadge' in exported
@@ -154,7 +168,14 @@ def verify_short_layout(page):
             cells.nth(31).click()
             assert '한 차' in cells.nth(31).get_attribute('aria-label')
         tab.close()
-    assert samples[1] == samples[2], 'short board pixels differ'
+    # Compare decoded pixels, independent of PNG compression and metadata.
+    images = [Image.open(io.BytesIO(base64.b64decode(s.split(',',1)[1]))).convert('RGB') for s in samples]
+    errors = {}
+    for name, image in [('manual',manual),('cover',images[0])]:
+        diff = ImageChops.difference(image, images[1])
+        if diff.getbbox():
+            errors[name] = (diff.getbbox(), diff.getextrema())
+    assert not errors, f'short board vs media (bounds, channel differences): {errors}'
 
 
 def verify(page, name):
@@ -196,7 +217,7 @@ def verify(page, name):
     def short_regions():
         return tab.locator('#preview').evaluate('''c=>{
           const ctx=c.getContext('2d');
-          const regions=[[0,0,1080,1368],[0,1562,1080,358],[70,1368,790,12],[330,1440,520,122]];
+          const regions=[[0,0,1080,1368],[0,1562,1080,358],[70,1368,790,12],[310,1380,16,170],[70,1550,790,12],[840,1400,20,130]];
           return regions.map(([x,y,w,h])=>{
             const strip=document.createElement('canvas');strip.width=w;strip.height=h;
             strip.getContext('2d').putImageData(ctx.getImageData(x,y,w,h),0,0);
@@ -210,12 +231,12 @@ def verify(page, name):
         tab.evaluate('window.drawn=[]')
         tab.locator('.item').nth(i).locator('button').first.click()
         assert word in tab.evaluate('window.drawn')
-        p=[380,540] if name=='long' else [800,1465]
+        p=[380,540] if name=='long' else [332,1465]
         px=tab.locator('#preview').evaluate('(c,p)=>Array.from(c.getContext("2d").getImageData(p[0],p[1],1,1).data)',p)
         # Avoid glyphs and separator line when sampling the fill.
         assert px[:3]==([31,64,55] if name=='long' else [20,61,52]), px
         if name=='short':
-            assert all(line in tab.evaluate('window.drawn') for line in ('함정수와 해설은','[박보장기 놀이터]를','검색하세요'))
+            assert all(line in tab.evaluate('window.drawn') for line in ('함정수와 해설은','[박보장기 놀이터]에서','확인','하세요'))
             assert '초' not in tab.evaluate('window.drawn')
             assert short_regions()==clock_regions
     assert tab.locator('#endingPhrase option').all_text_contents() == [

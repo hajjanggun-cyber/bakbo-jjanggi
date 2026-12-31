@@ -134,12 +134,17 @@ summary span{float:right}
 <script id="positionScript" src="position.js?v=20261227batch1"></script>
 <script id="boardScript" src="board-render.js?v=20261228board1"></script>
 <script id="headerScript" src="short-header.js?v=shortSafe1"></script>
-<script id="layoutScript" src="short-layout.js?v=shortSafe1"></script>
+<script id="layoutScript" src="short-layout.js?v=boardScale1"></script>
 <script id="phaseScript" src="phase-badge.js?v=shortSafe1"></script>
 <script>
 const $=id=>document.getElementById(id), screenCanvas=$('frame'),ctx=screenCanvas.getContext('2d');
 const source=new Image(), board=document.createElement('canvas');
 const {paint, drawPiece} = BakboBoard(source);
+let scaledBoard;
+function paintInitialBoard(a){
+ paint(a,board);
+ scaledBoard=globalThis.BakboScaleShortBoard(board);
+}
 const gold='#ffe58e',cream='#fffdf2';
 const units={p:'병',C:'포',r:'차',h:'마',E:'상',A:'사',g:'궁',s:'졸',c:'포',R:'차',m:'마',e:'상',a:'사',k:'궁'};
 const initial=JSON.parse($('initial').textContent);
@@ -186,7 +191,7 @@ function render(stage,turn=''){
  const c=config, a=position;
  ctx.save();ctx.fillStyle='#829E96';ctx.fillRect(0,0,1080,1920);
  ctx.shadowColor='#132e2877';ctx.shadowBlur=7;ctx.shadowOffsetY=5;ctx.lineJoin='round';
- ctx.imageSmoothingQuality='high';ctx.drawImage(board,...boardCrop);
+ ctx.imageSmoothingQuality='high';ctx.drawImage(scaledBoard,boardCrop[0],boardCrop[1]);
  const still=$('obsHeader');
  if(still && still.dataset.key===headerKey()){
   ctx.save();ctx.shadowColor='transparent';ctx.drawImage(still,0,0);ctx.restore();
@@ -369,7 +374,7 @@ function refresh(){
  [config,position]=getConfig();
  $('solve').disabled=false;
  if(!source.naturalWidth)throw Error('장기판을 불러오는 중입니다.');
- if(lastCode!==config.code){paint(position.a,board);lastCode=config.code}
+ if(lastCode!==config.code){paintInitialBoard(position.a);lastCode=config.code}
  [0,config.t1,config.t2,config.t3].forEach((s,i)=>{
  const b=document.createElement('button');b.textContent=['도전','힌트 1','힌트 2','마무리'][i];
  const sm=document.createElement('small');sm.textContent=s+'초';b.append(sm);b.onclick=()=>jump(s);$('seek').append(b)
@@ -382,7 +387,7 @@ function refresh(){
    const draft=decodeBoard($('code').value);
    if(source.naturalWidth&&!validation(draft.a)){
     $('solve').disabled=false;position=draft;config={num:opened?String(+opened).padStart(3,'0'):'',rating:+$('rating').value};
-    paint(position.a,board);lastCode='';render(0)
+    paintInitialBoard(position.a);lastCode='';render(0)
    }
   }catch{}
   return false
@@ -512,7 +517,8 @@ $('export').onclick=()=>{
  }
  const script=copy.querySelector('#layoutScript');
  script.removeAttribute('src');
- script.textContent='globalThis.BakboShort='+JSON.stringify(layout)+';';
+ script.textContent='globalThis.BakboShort='+JSON.stringify(layout)+';'+
+   'globalThis.BakboScaleShortBoard='+globalThis.BakboScaleShortBoard.toString()+';';
  const headerScript=copy.querySelector('#headerScript');
  headerScript.removeAttribute('src');
  headerScript.textContent='globalThis.BakboShortHeader='+globalThis.BakboShortHeader.toString()+';';

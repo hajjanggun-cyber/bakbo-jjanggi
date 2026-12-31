@@ -59,7 +59,7 @@ test('숏폼 B안 기본 수동 조작부와 별도 출제·내보내기 경로�
   assert.equal(get('bikjangText').textContent,'빅장 없음');
   assert.ok(calls.includes('빅장 없음'));
   assert.equal(get('moves').value,'7');
-  assert.deepEqual(Array.from(w.BakboShort.board),[70,348,790,874]);
+  assert.deepEqual(Array.from(w.BakboShort.board),[70,478,790,874]);
   assert.match(get('live').src,/bikjang=0/);
   assert.ok(!calls.includes('문제 풀이')&&!calls.includes('정답'));
   const key=code=>w.document.dispatchEvent(new w.KeyboardEvent('keydown',{code,bubbles:true}));
@@ -123,6 +123,22 @@ test('숏폼 B안 기본 수동 조작부와 별도 출제·내보내기 경로�
     assert.match(get('info').textContent,/다운로드 완료/);
     assert.notEqual(saved.get(name),first);
   }
+  const html=await new Promise((resolve,reject)=>{
+    const reader=new w.FileReader();
+    reader.onload=()=>resolve(reader.result);
+    reader.onerror=()=>reject(reader.error);
+    reader.readAsText(saved.get('Bakbo_OBS_002.html'));
+  });
+  const offline=new JSDOM(html,{runScripts:'outside-only'}).window;
+  t.after(()=>offline.close());
+  const embedded=offline.document.getElementById('layoutScript');
+  assert.ok(!embedded.hasAttribute('src'));
+  offline.eval(embedded.textContent);
+  const source=offline.document.createElement('canvas'),draws=[];
+  offline.HTMLCanvasElement.prototype.getContext=()=>({drawImage(...args){draws.push(args)}});
+  const scaled=offline.BakboScaleShortBoard(source);
+  assert.deepEqual([scaled.width,scaled.height],[790,874]);
+  assert.deepEqual(draws,[[source,0,0,790,874]]);
   assert.deepEqual([...saved.keys()],['002.json','Bakbo_OBS_002.html']);
   assert.deepEqual(folders,Array(6).fill(['002','short']).flat());
 });
@@ -130,17 +146,18 @@ test('숏폼 B안 기본 수동 조작부와 별도 출제·내보내기 경로�
 test('숏폼 두 줄 제목·선수·빅장 영역이 장기판 위에서 겹치지 않는다',()=>{
   const dom=new JSDOM("",{runScripts:"outside-only"});
   try{
+    dom.window.eval(read("short-layout.js"));
     dom.window.eval(read("short-header.js"));
     const draw=dom.window.BakboShortHeader;
     for(const bikjang of [true,false]){
       const rows=new Map(),plates=[];
       function box(x,y,width,height){
-        assert.ok(x>=70 && x+width<=860 && y-height/2>0 && y+height/2<348);
+        assert.ok(x>=70 && x+width<=860 && y+130-height/2>0 && y+130+height/2<478);
         const end=rows.get(y)??70;
         assert.ok(x>=end);
         rows.set(y,x+width);
       }
-      const ctx={save(){},restore(){},beginPath(){},fill(){},stroke(){},closePath(){},moveTo(){},lineTo(){},
+      const ctx={translate(x,y){assert.deepEqual([x,y],[0,130])},save(){},restore(){},beginPath(){},fill(){},stroke(){},closePath(){},moveTo(){},lineTo(){},
         roundRect(...args){plates.push(args)},
         drawImage(_,x,y,width,height){box(x,y+height/2,width,height)},
         fillText(value,x,y,max){
@@ -158,9 +175,10 @@ test('숏폼 두 줄 제목·선수·빅장 영역이 장기판 위에서 겹치
 test('숏폼 제목판 A안 금색 전통 격자 문양은 네 모서리에서만 대칭으로 그린다',()=>{
   const dom=new JSDOM("",{runScripts:"outside-only"});
   try{
+    dom.window.eval(read("short-layout.js"));
     dom.window.eval(read("short-header.js"));
     let current=[],strokes=[];
-    const ctx={save(){},restore(){},beginPath(){current=[]},fill(){},closePath(){},
+    const ctx={translate(x,y){assert.deepEqual([x,y],[0,130])},save(){},restore(){},beginPath(){current=[]},fill(){},closePath(){},
       roundRect(){},drawImage(){},fillText(){},
       moveTo(x,y){current.push(['M',x,y])},lineTo(x,y){current.push(['L',x,y])},
       stroke(){strokes.push({color:this.strokeStyle,width:this.lineWidth,points:current})}};
@@ -179,8 +197,8 @@ test('숏폼 제목판 A안 금색 전통 격자 문양은 네 모서리에서�
       assert.ok(normalized.some(([,u])=>u===30)&&normalized.some(([,u,v])=>v===30));
       if(i===0)first=normalized;else assert.deepEqual(normalized,first);
     }
-    assert.match(read('shortform.html'),/short-header\.js\?v=20261228cornerA1/);
-    assert.match(read('media.js'),/short-header\.js\?v=20261228cornerA1/);
-    assert.match(read('media.html'),/media\.js\?v=20261228countdownE1/);
+    assert.match(read('shortform.html'),/short-header\.js\?v=shortSafe1/);
+    assert.match(read('media.js'),/short-header\.js\?v=shortSafe1/);
+    assert.match(read('media.html'),/media\.js\?v=boardScale1/);
   }finally{dom.window.close()}
 });
