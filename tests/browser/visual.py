@@ -169,6 +169,7 @@ def compare(reference, out, result):
             mask = ImageChops.lighter(ImageChops.lighter(r, g), b).point(lambda x: 255 if x else 0)
             changes[name] = dict(box=diff.getbbox(), pixels=mask.histogram()[255])
             mask.save(out/(name+'-diff.png'))
+            (out/(name+"-before.png")).write_bytes(source.read_bytes())
     if changes:
         (out/'changes.json').write_text(json.dumps(changes, ensure_ascii=False, indent=2), encoding='utf8')
         raise SystemExit(f'화면 차이: {changes}')

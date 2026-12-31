@@ -77,7 +77,12 @@ test('롱폼 해설·정답, 숏폼 정답 안내판 PNG·장기알 힌트·마�
           '카운트다운','힌트 1','힌트 2',...(vertical?[]:['해설']),'정답','마무리 화면']);
         assert.equal(get('preview').width,vertical?1080:1920);
         assert.equal(get('preview').height,vertical?1920:1080);
-        if(vertical)assert.ok(calls.some(c=>c[0]==="image"&&c.slice(2).join(",")==="70,478,790,874"));
+        if(vertical){
+          assert.ok(calls.some(([op,src,...rect])=>op==='image' && src.src==='data:image/png;base64,fixture' &&
+            rect.join()==='0,0,790,874'));
+          assert.ok(calls.some(([op,src,...at])=>op==='image' && src instanceof w.HTMLCanvasElement &&
+            src.width===790 && src.height===874 && at.join()==='70,478'));
+        }
         if(vertical)assert.ok(calls.some(c=>c[0]==="text"&&c[1]==="빅장 있음"));
         if(vertical){
           assert.ok(calls.some(c=>c[0]==='translate'&&c[1]===197&&c[2]===1335));

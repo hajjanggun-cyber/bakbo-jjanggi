@@ -3,7 +3,7 @@ on:
   pull_request:
     branches: [main]
   push:
-    branches: [main]
+    branches: [main, "visual-review/**"]
   workflow_dispatch:
 
 permissions:
@@ -44,3 +44,13 @@ jobs:
           sudo apt-get install -y ffmpeg fonts-noto-cjk fonts-noto-color-emoji
       - name: Run harness
         run: sh tests/harness.sh "${{ matrix.suite }}"
+        env:
+          BAKBO_OUTPUT: ${{ runner.temp }}/bakbo-result
+      - name: Save visual comparison for review
+        if: always() && matrix.suite == 'visual' && !cancelled()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: visual-${{ github.sha }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/bakbo-result
+          if-no-files-found: error
+          retention-days: 7

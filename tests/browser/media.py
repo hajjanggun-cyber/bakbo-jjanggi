@@ -15,9 +15,12 @@ def verify_short_layout(page):
     page.context.add_init_script('''(()=>{
       const proto=CanvasRenderingContext2D.prototype, draw=proto.drawImage;
       window.boardRects=[];
+      const scaled=new WeakSet();
       proto.drawImage=function(src,...args){
-        if(this.canvas.width===1080 && src.width===1274 && src.height===1409)
-          window.boardRects.push(args);
+        if(this.canvas.width===790 && this.canvas.height===874 && src.width===1274 && src.height===1409 &&
+           this.imageSmoothingQuality==='high' && args.join()==='0,0,790,874')scaled.add(this.canvas);
+        if(this.canvas.width===1080 && scaled.has(src))
+          window.boardRects.push(args.length===2 ? [...args,src.width,src.height] : ['unexpected rescale']);
         return draw.call(this,src,...args);
       };
     })()''')
@@ -110,8 +113,8 @@ def verify_short_layout(page):
         samples.append(tab.locator(selector).evaluate("""(c,y)=>{
           if(c.width!==1080||c.height!==1920)throw Error('wrong size');
           const out=document.createElement('canvas');
-          out.width=786;out.height=870;
-          out.getContext('2d').drawImage(c,-72,-y-2);
+          out.width=790;out.height=874;
+          out.getContext('2d').drawImage(c,-70,-y);
           return out.toDataURL();
         }""",board_y))
         if link == 'shortCover':
@@ -154,7 +157,7 @@ def verify_short_layout(page):
             cells.nth(31).click()
             assert '한 차' in cells.nth(31).get_attribute('aria-label')
         tab.close()
-    assert samples[1] == samples[2], 'short board pixels differ'
+    assert samples[0] == samples[1] == samples[2], 'short recording, cover and media board pixels differ'
 
 
 def verify(page, name):

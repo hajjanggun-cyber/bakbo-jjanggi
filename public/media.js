@@ -1,8 +1,8 @@
 import './short-header.js?v=shortSafe1';
-import './short-layout.js?v=shortSafe1';
+import './short-layout.js?v=boardScale1';
 import './long-header.js?v=longAlign1';
 import './phase-badge.js?v=shortSafe1';
-import {clock,shortAnswer} from './clock.js?v=shortAnswer1';
+import {clock,shortAnswer} from './clock.js?v=boardScale1';
 const short=globalThis.BakboShort;
 import {recallZipFolder,rememberZipFolder,chooseZipFolder,problemFolder,savedFolderPath,showSavedStatus,showPlainStatus,saveFileToFolder,mediaFilename} from './zip-folder.js?v=10';
 const $=id=>document.getElementById(id);
@@ -35,7 +35,7 @@ async function init(){
   else{
     bg.save();bg.shadowColor='#132e2877';bg.shadowBlur=9;bg.shadowOffsetY=6;
     bg.imageSmoothingQuality="high";
-    bg.drawImage(board,...short.board);bg.restore();
+    bg.drawImage(globalThis.BakboScaleShortBoard(board),short.board[0],short.board[1]);bg.restore();
   }
   if(!v)globalThis.BakboLongHeader(bg,{seal,first,win,title,rating,bikjang:data.bikjang!==false});
   else globalThis.BakboShortHeader(bg,{seal,first,win,title,rating,bikjang:data.bikjang!==false});
@@ -256,7 +256,7 @@ async function init(){
       const c=source.getContext('2d');c.drawImage(base,0,0);countdownNotice(c);
     }
     const bitmap=await createImageBitmap(source);
-    const worker=new Worker('/encode.js?v=shortAnswer1');
+    const worker=new Worker('/encode.js?v=boardScale1');
     try{
       cache=await new Promise((resolve,reject)=>{
         worker.onmessage=({data:d})=>{
