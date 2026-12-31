@@ -21,7 +21,21 @@ function shortNotice(ctx,answer){
   ctx.beginPath();ctx.moveTo(318,1270);ctx.lineTo(318,1400);
   ctx.lineWidth=1.5;ctx.stroke();
   ctx.textAlign='left';ctx.textBaseline='middle';
-  ctx.font='700 39px Bakbo';ctx.fillStyle='#fffdf2';ctx.fillText(answer?'함정수와 해설은':'실제 놓아보기는',342,1281,490);
+  if(answer){
+    const center=(318+x+w)/2;
+    ctx.textAlign='center';
+    ctx.font='700 39px Bakbo';ctx.fillStyle='#fffdf2';
+    ctx.fillText('함정수와 해설은',center,1281,490);
+    ctx.font='700 44px Bakbo';ctx.fillStyle='#ffe58e';
+    ctx.fillText('[박보장기 놀이터]에서',center,1335,490);
+    ctx.font='700 39px Bakbo';ctx.textAlign='left';
+    const prefix=ctx.measureText('확인').width;
+    const start=center-(prefix+ctx.measureText('하세요').width)/2;
+    ctx.fillText('확인',start,1389);
+    ctx.fillStyle='#fffdf2';ctx.fillText('하세요',start+prefix,1389);
+    return;
+  }
+  ctx.font='700 39px Bakbo';ctx.fillStyle='#fffdf2';ctx.fillText('실제 놓아보기는',342,1281,490);
   ctx.font='700 44px Bakbo';ctx.fillStyle='#ffe58e';ctx.fillText('[박보장기 놀이터]를',342,1335,490);
   ctx.font='700 39px Bakbo';ctx.fillStyle='#fffdf2';ctx.fillText('검색하세요',342,1389,490);
 }
