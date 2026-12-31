@@ -2,6 +2,7 @@
 const learningUI=(()=>{
   const dialog=el("learnDialog"),auth=el("learnAuth"),message=el("learnMessage");
   let pending=null, busy=false, ready=false, limit=20;
+  let freshUntil=0;
   const status=text=>{message.textContent=text;el("learnStatus").textContent=text};
   function controls(){
     auth.hidden=ready;
@@ -13,6 +14,7 @@ const learningUI=(()=>{
   }
   async function sync(data, startup=false){
     if(busy||(!startup&&!scannerKey&&!ready))return;
+    freshUntil=0; // A failed refresh or uncertain write must allow an immediate retry.
     busy=true;controls();
     const key=scannerKey, offered=pending;
     try{
@@ -29,6 +31,7 @@ const learningUI=(()=>{
       }
       library=(await res.json()).map(r=>({...r,...PieceLearning.unpack(r.mask)}));
       ready=true;
+      freshUntil=Date.now()+60000;
       status((data?"학습 반영 완료":"학습 동기화 완료")+" · "+library.length+"종"+(im?" · 현재 사진에 적용하려면 다시 인식하세요.":""));
       if(data?.action==="save"&&pending===offered)dialog.close();
       else if(dialog.open&&!pending)list();
@@ -71,7 +74,7 @@ const learningUI=(()=>{
       el("learnChanged").textContent="수정만 학습 ("+rows.filter(r=>r.changed).length+"개)";
     }else{limit=20;list()}
     controls();dialog.showModal();
-    if((scannerKey||ready)&&!busy&&(!ready||!rows))sync();
+    if((scannerKey||ready)&&!busy&&(!ready||(!rows&&Date.now()>=freshUntil)))sync();
   }
   auth.onsubmit=e=>{
     e.preventDefault();if(busy&&scannerKey)return;
@@ -92,5 +95,5 @@ const learningUI=(()=>{
     if(confirm("모든 기기의 학습 기록을 삭제하고 기본 패턴만 남길까요? 복구할 수 없습니다."))sync({action:"reset",confirm:true});
   };
   if(["/scanner","/scanner/","/scanner.html"].includes(location.pathname))sync(null,true);
-  return {sync,disconnect(){ready=false;controls()},offer(rows){if(rows.length)open(rows)}};
+  return {sync,disconnect(){ready=false;freshUntil=0;controls()},offer(rows){if(rows.length)open(rows)}};
 })();

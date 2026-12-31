@@ -103,3 +103,45 @@ test('매니저 로그인 쿠키는 학습 전용이며 로그아웃 시 만료'
   assert.equal((await call({headers:{Cookie:Cookie.replace(/=\d+/,'=9999999999999')}})).status,401);
   assert.match((await session('end')).headers.get('Set-Cookie'),/Max-Age=0/);
 });
+
+test('학습 관리 재열기 60초 이내 재사용, 수동 갱신·실패·만료·저장',async t=>{
+  const read=n=>readFileSync(new URL('../../public/'+n,import.meta.url),'utf8');
+  const dom=new JSDOM(read('scanner.html'),{runScripts:'outside-only',url:'https://test.invalid/scanner'});
+  t.after(()=>dom.window.close());
+  const w=dom.window,run=s=>runInContext(s,dom.getInternalVMContext());
+  w.HTMLDialogElement.prototype.showModal=function(){this.open=true};
+  w.HTMLDialogElement.prototype.close=function(){this.open=false};
+  w.AbortSignal=AbortSignal;
+  let now=100000,fail=false;
+  w.Date.now=()=>now;
+  const calls=[];
+  w.fetch=async(url,opts)=>{
+    calls.push(opts.method);
+    return Response.json([], {status:fail?500:200});
+  };
+  run("const el=id=>document.getElementById(id);let scannerKey='',library=[],im=null");
+  run(read('scanner-learning.js'));
+  const settle=()=>new Promise(resolve=>setImmediate(resolve));
+  async function reopen(){
+    run("el('learnDialog').close();el('manageMasks').click()");
+    await settle();
+  }
+  await settle();
+  for(let i=0;i<5;i++)await reopen();
+  assert.deepEqual(calls,['GET']);
+  now+=60000;
+  await reopen();
+  assert.equal(calls.length,2);
+  fail=true;
+  await run("el('reloadMasks').onclick()");
+  fail=false;
+  await reopen();
+  assert.equal(calls.length,4);
+  now+=61000;
+  await run("learningUI.sync({action:'reset',confirm:true})");
+  await reopen();
+  assert.deepEqual(calls,['GET','GET','GET','GET','POST']);
+  run("learningUI.disconnect();scannerKey='test-only-key'");
+  await reopen();
+  assert.equal(calls.length,6);
+});
