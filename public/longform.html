@@ -59,6 +59,19 @@ button:focus-visible{outline:3px solid #ffe593;outline-offset:-3px}
 #phaseBadge:before{top:25%}#phaseBadge:after{bottom:25%}
 .clean #notice{display:none}
 @media(max-width:740px){#dock{gap:5px;justify-content:start}#dock button{padding:0 8px}#dock form{order:1}}
+/* OBS source 1920 × 1260. Crop only the bottom 180 pixels. */
+body.obsLong{align-items:start}
+.obsLong #frame{width:min(100%,max(0px,calc((100svh - 180px)*16/9)))}
+.obsLong #dock{height:180px;display:grid;grid-template-rows:repeat(2,76px);grid-template-columns:minmax(0,1fr);gap:8px;padding:10px 16px;font-size:28px}
+.obsLong #dock .obsRow{display:flex;align-items:center;justify-content:safe center;gap:16px;margin:0;overflow-x:auto}
+.obsRow>*{flex:none}
+.obsLong #dock :is(button,input){min-height:68px;padding:0 24px;font:700 28px system-ui,"Malgun Gothic",sans-serif;border-radius:12px}
+.obsLong #dock input{width:190px;padding:0 6px}
+.obsLong #dock svg{width:28px;height:28px}
+.obsLong #dock form,.obsLong #voicePicker{gap:10px}
+.obsLong #board,.obsLong #board button{cursor:none}
+.obsPointer{position:absolute;left:0;top:0;pointer-events:none;z-index:5}
+.obsRing{width:64px;height:64px;border:5px solid #ffed25;border-radius:50%;opacity:0}
 </style>
 </head>
 <body data-play data-call-gain="0.05" data-effect-gain="0.05">
@@ -128,6 +141,52 @@ button:focus-visible{outline:3px solid #ffe593;outline-offset:-3px}
   renderPhase();
   phase.onclick=switchPhase;
   dock.append(phase,toggle);
+  if(params.get("obs")==="1"){
+    document.body.classList.add("obsLong");
+    // The form also handles switching problems and retrying a failed load.
+    const mode=document.createElement("input");
+    mode.type="hidden";
+    mode.hidden=true;
+    mode.name="obs";
+    mode.value="1";
+    form.append(mode);
+    function row(...items){
+      const group=document.createElement("div");
+      group.className="obsRow";
+      group.append(...items);
+      dock.append(group);
+    }
+    row(form,get("first"),get("prev"),get("next"),get("pass"),get("count"),get("turn"));
+    row(get("voicePicker"),get("testSound"),phase,toggle);
+    attachPointer(get("board"));
+  }
+
+  function attachPointer(board){
+    const arrow=document.createElement("div"),ring=document.createElement("div");
+    arrow.className="obsPointer";
+    ring.className="obsPointer obsRing";
+    arrow.hidden=true;
+    arrow.innerHTML='<svg width="38" height="50" viewBox="0 0 38 50" aria-hidden="true"><path d="M2 2 L2 39 L12 30 L20 48 L29 44 L21 27 L36 27 Z" fill="white" stroke="#111" stroke-width="3" stroke-linejoin="round"/></svg>';
+    // Game redraws replace board children. Keep the overlays on the frame.
+    frame.append(arrow,ring);
+    function point(e){
+      const rect=frame.getBoundingClientRect();
+      const x=e.clientX-rect.left,y=e.clientY-rect.top;
+      arrow.hidden=false;
+      arrow.style.transform='translate('+(x-2)+'px,'+(y-2)+'px)';
+      if(e.type!=="pointerdown"||e.button!==0)return;
+      ring.style.left=(x-32)+"px";
+      ring.style.top=(y-32)+"px";
+      ring.getAnimations().forEach(a=>a.cancel());
+      ring.animate([{opacity:1,transform:"scale(.65)"},{opacity:0,transform:"scale(1.25)"}],380);
+    }
+    board.addEventListener("pointermove",point,true);
+    board.addEventListener("pointerdown",point,true);
+    const hide=()=>{arrow.hidden=true};
+    board.addEventListener("pointerleave",hide);
+    board.addEventListener("pointercancel",hide);
+    window.addEventListener("blur",hide);
+  }
   document.addEventListener("keydown",e=>{
     if(e.defaultPrevented||e.repeat||e.ctrlKey||e.altKey||e.metaKey||e.shiftKey||e.isComposing||e.target.tagName==="INPUT")return;
     if(e.code==="KeyH")toggle.click();
@@ -143,7 +202,7 @@ button:focus-visible{outline:3px solid #ffe593;outline-offset:-3px}
       const note=document.createElement("small");
       note.textContent="힌트 1 · "+(hints.get("moves")?hints.get("moves")+"번째 수":"미설정")+
         "　힌트 2 · "+(pieces[hints.get("unit")]?nameOf(hints.get("unit")):"미설정");
-      dock.append(note);
+      (dock.querySelector(".obsRow:last-child")||dock).append(note);
     }
     get("episode").textContent=activeId?"제"+String(activeId).padStart(3,"0")+"문":"";
     form.elements.namedItem("id").value=activeId;
