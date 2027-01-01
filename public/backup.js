@@ -306,5 +306,5 @@
     dialog.onclose=()=>{++token;input.value='';out.textContent='';stats(null);};
     document.getElementById('openBackup').onclick=()=>{dialog.showModal();return switchTab(0);};
   }
-  globalThis.BakboBackup={mount,pack,inspect,preview,unpack};
+  globalThis.BakboBackup={mount,pack,inspect,preview,unpack,boardKey};
 })();

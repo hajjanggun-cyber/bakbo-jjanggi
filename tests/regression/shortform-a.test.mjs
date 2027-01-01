@@ -199,6 +199,14 @@ test('숏폼 제목판 A안 금색 전통 격자 문양은 네 모서리에서�
     }
     assert.match(read('shortform.html'),/short-header\.js\?v=shortSafe1/);
     assert.match(read('media.js'),/short-header\.js\?v=shortSafe1/);
-    assert.match(read('media.html'),/media\.js\?v=boardScale1/);
+    // The entry module changed with the 20 ending phrases. Its layout imports retain their own versions.
+    const editor = new JSDOM(read('media.html'));
+    try {
+      const entries = editor.window.document.querySelectorAll('script[type="module"][src^="/media.js"]');
+      assert.equal(entries.length,1);
+      assert.equal(entries[0].getAttribute('src'),'/media.js?v=phrases1');
+    } finally { editor.window.close(); }
+    assert.match(read('media.js'),/short-layout\.js\?v=boardScale1'/);
+    assert.match(read('media.js'),/clock\.js\?v=boardScale1'/);
   }finally{dom.window.close()}
 });

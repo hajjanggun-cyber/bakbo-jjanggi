@@ -6,7 +6,7 @@
 
 ## 2026-12-31 검사 범위 최적화
 
-기준 812ace4. 문서와 화면별 CSS는 [변경 범위 자동 선택](harness/automation.md#변경-범위-자동-선택)을 따른다. 공통 변경과 수동 실행은 전체 검사한다. 현재 22개 승인 화면은 [bf1e85d](../tests/visual-baselines/bf1e85d/manifest.json)이다.
+기준 812ace4. 문서와 화면별 CSS는 [변경 범위 자동 선택](harness/automation.md#변경-범위-자동-선택)을 따른다. 공통 변경과 수동 실행은 전체 검사한다. 현재 22개 승인 화면은 [e420be6](../tests/visual-baselines/e420be6/manifest.json)이다.
 
 ## 2026-12-28 롱폼 촬영·편집 정렬 및 숏폼 썸네일 보정
 
