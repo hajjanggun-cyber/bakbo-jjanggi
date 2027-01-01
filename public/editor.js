@@ -162,6 +162,8 @@ let editMove, editTap;
     code() + ":" + Number(bikjangEnabled) + ":" + (rating ?? "") + ":" + moves.value + ":" + unit.value;
   const notify = (m) => ($("result").textContent = m);
   const changed = () => !!original && original !== snapshot();
+  window.BakboBackup?.mount(() => key, () => (changed() || pending()) ? null :
+    row ? {mode:"series", ...row} : temporary ? {mode:"drafts", ...temporary} : null);
   const discard = (applying = false) =>
     (!changed() && (applying || !pending())) ||
     confirm("저장하지 않은 배치를 버릴까요?");

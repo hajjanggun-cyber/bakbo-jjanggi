@@ -1,0 +1,25 @@
+.top #openBackup,#backupDialog .backupAction {background:#165748;color:white;border-color:#165748}
+#backupDialog {box-sizing:border-box;width:min(596px,96vw);max-height:92dvh;margin:auto;padding:28px;border:1px solid #dccaad;border-radius:18px;background:#fffdf8;color:#352a21;font:16px/1.65 "Noto Sans CJK KR",system-ui,sans-serif;letter-spacing:-.45px;box-shadow:0 14px 50px #21170842}
+#backupDialog::backdrop {background:#201d1866}
+#backupDialog button {font:inherit;font-weight:700;min-height:44px;height:auto;padding:9px 12px;background:#fffaf2;border:1px solid #d3c1a6;border-radius:10px;color:inherit;cursor:pointer}
+#backupDialog button:disabled {opacity:.55;cursor:default}
+#backupDialog button:focus-visible {outline:3px solid #b98340}
+#backupDialog .backupHeading,#backupDialog .backupTabs {display:flex;justify-content:space-between;align-items:center}
+#backupDialog h2 {font-size:25px;margin:0}
+#backupDialog .backupHeading button {font-size:25px;border:0;background:none;padding:0 12px}
+#backupDialog .backupTabs button {flex:1;background:none;border:none;border-bottom:3px solid #e7decf;border-radius:0}
+#backupDialog button[aria-pressed=true] {border-color:#165748;color:#165748}
+#backupDialog section button {width:100%;margin:5px 0;font-size:17px}
+#backupDialog .backupStats {display:grid;grid-template-columns:repeat(4,1fr);background:#f5efe3;border-radius:10px;padding:14px 0;margin:18px 0;text-align:center}
+#backupDialog .backupStats b {display:block;font-size:21px;color:#244e40}
+#backupDialog .backupStats div+div {border-left:1px solid #ded3c2}
+#backupDialog small,#backupDialog footer {display:block;font-size:14px;color:#695a46;margin-top:12px}
+#backupDialog footer {border-top:1px solid #e5dacb;padding-top:12px}
+#backupDialog output:not(:empty) {display:block;white-space:pre-line;overflow-wrap:anywhere;margin-top:14px;background:#f4eee1;padding:12px;border-radius:8px}
+@media(max-width:540px){
+ .top .rw {display:grid;grid-template-columns:repeat(2,1fr);width:100%}
+ #backupDialog {padding:15px}
+ #backupDialog .backupStats {grid-template-columns:1fr 1fr;row-gap:10px}
+ #backupDialog .backupStats div:nth-child(3) {border:0}
+ #backupDialog .backupTabs button {padding:8px 2px}
+}

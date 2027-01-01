@@ -1,3 +1,4 @@
+import { backup } from "./backup.mjs";
 import { pieceStore } from "./piece-store.mjs";
 import { parseCode } from "./verify.mjs";
 function json(value, status = 200) {
@@ -228,6 +229,10 @@ export default {
               bikjang: row.bikjang ?? 1,
             })
           : json({ error: "공개되지 않은 문제입니다." }, 404);
+      }
+      if (path === "/api/backup") {
+        if (!(await authorized(req, env.ADMIN_KEY))) return json({},401);
+        return await backup(req,db,json);
       }
       if (path !== "/api/drafts" && path !== "/api/manage" && path !== "/api/scanner-masks") return json({}, 404);
       if (!(await authorized(req, env.ADMIN_KEY)) &&
