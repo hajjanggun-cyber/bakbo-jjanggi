@@ -23,3 +23,12 @@
  #backupDialog .backupStats div:nth-child(3) {border:0}
  #backupDialog .backupTabs button {padding:8px 2px}
 }
+#restorePanel h3 {font-size:18px;margin:16px 0 6px}
+#restoreList {max-height:min(28dvh,280px);overflow:auto;overscroll-behavior:contain}
+#restoreList label {display:flex;align-items:center;gap:10px;min-height:48px;border-bottom:1px solid #eee4d3;cursor:pointer}
+#restoreList input {width:21px;height:21px;accent-color:#165748;flex:none}
+#restoreList span {font-size:14px;color:#695a46}
+#restoreList b {margin-left:auto;color:#165748}
+#restorePages:not([hidden]) {display:flex;gap:12px;align-items:center;justify-content:center}
+#backupDialog #restorePages button {width:auto;font-size:15px}
+#restoreNote:not(:empty) {white-space:pre-line;overflow-wrap:anywhere;color:#165748;margin:10px 0}

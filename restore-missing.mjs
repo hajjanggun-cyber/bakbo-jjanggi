@@ -1,4 +1,4 @@
-// Isolated recovery engine. No Worker route, credentials or production binding.
+// Only the manager restore handler may submit an approved plan to a transactional adapter.
 import './public/position.js';
 import './public/backup.js';
 

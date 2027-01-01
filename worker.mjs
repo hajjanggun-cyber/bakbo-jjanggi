@@ -1,3 +1,4 @@
+import { restore } from "./restore-api.mjs";
 import { backup } from "./backup.mjs";
 import { pieceStore } from "./piece-store.mjs";
 import { parseCode } from "./verify.mjs";
@@ -229,6 +230,10 @@ export default {
               bikjang: row.bikjang ?? 1,
             })
           : json({ error: "공개되지 않은 문제입니다." }, 404);
+      }
+      if (path === "/api/restore-missing") {
+        if (!(await authorized(req, env.ADMIN_KEY))) return json({},401);
+        return await restore(req,env,json);
       }
       if (path === "/api/backup") {
         if (!(await authorized(req, env.ADMIN_KEY))) return json({},401);

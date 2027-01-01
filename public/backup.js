@@ -64,8 +64,8 @@
     const hash = await crypto.subtle.digest('SHA-256',bytes);
     return Array.from(new Uint8Array(hash),x=>x.toString(16).padStart(2,'0')).join('');
   }
-  async function pack(data,mode) {
-    const body={format:'bakbo-2026',version:1,date:new Date().toISOString(),mode,
+  async function pack(data,mode,date=new Date().toISOString()) {
+    const body={format:'bakbo-2026',version:1,date,mode,
       counts:parts.map(p=>data[p].length),data:validate(data)};
     return {body,sha256:await digest(body)};
   }
@@ -94,7 +94,7 @@
     }
     return forms.map(f=>f.sort().join('')).sort()[0];
   }
-  function preview(data,live,mode) {
+  function preview(data,live,mode,available=[]) {
     const keys=new Map(), boards=new Map(), pairs=new Map();
     for (const r of live.series) {
       if (r.public_key) keys.set(r.public_key,r.id);
@@ -127,7 +127,10 @@
         if (collision || (old && Object.keys(r).some(k=>r[k]!==old[k]))) {
           conflict++;
           if (examples.length<8) examples.push(r.id);
-        } else if (!old) missing++;
+        } else if (!old) {
+          missing++;
+          if (part==='series') available.push(r);
+        }
         else same++;
       }
       lines.push(labels[i]+' · 누락 '+missing+' / 동일 '+same+' / 충돌 '+conflict+
@@ -167,6 +170,52 @@
     check(saved.sha256===expected);
     return true;
   }
+  // The UI can only obtain a one-shot commit function after a verified disk write.
+  async function prepareRecovery(source, ids, getKey, env=globalThis) {
+    const selected=new Set(ids);
+    if (!selected.size || selected.size>50 || selected.size!==ids.length)
+      throw Error('복구할 정식 문제를 1~50개 선택하세요.');
+    if (!env.showDirectoryPicker) throw Error('저장한 백업을 확인할 수 있는 PC 브라우저에서 진행하세요.');
+    const folder=await env.showDirectoryPicker({id:'bakbo-backups',mode:'readwrite'});
+    if (!folder) throw Error('백업 폴더를 선택하세요.');
+    const body=await inspect(source);
+    const series=body.data.series.filter(r=>selected.has(r.id));
+    if (series.length!==ids.length) throw Error('선택한 번호를 파일에서 찾을 수 없습니다.');
+    const selection=await pack({series,drafts:[],masks:[],sequence:0},'all');
+    async function post(action,options={}) {
+      const key=getKey();
+      if (!key) throw Error('다시 로그인하세요.');
+      const res=await env.fetch('/api/restore-missing',{
+        method:'POST',cache:'no-store',redirect:'error',
+        headers:{Authorization:'BakboKey '+encodeURIComponent(key),'Content-Type':'application/json'},
+        body:JSON.stringify({action,selection,...options})
+      });
+      const result=await res.json();
+      if (!res.ok) throw Error(result.error || '복구 상태를 확인하고 다시 비교하세요.');
+      return result;
+    }
+    const {before,plan,ticket}=await post('prepare');
+    const snapshot=await inspect(before);
+    check(snapshot.mode==='all' && plan.missing.length===series.length &&
+      series.every((r,i)=>plan.missing[i]===r.id) && !plan.conflicts.length);
+    const name='박보장기_복구전_'+snapshot.date.replace(/[:.]/g,'-')+'.json';
+    const saved=await save(folder,name,new Blob([JSON.stringify(before)],{type:'application/json'}),before.sha256);
+    check(saved);
+    let consumed=false;
+    const duplicateCount=plan.duplicates.length;
+    return {name,date:snapshot.date,plan,async commit(confirm,acceptDuplicates=false) {
+      if (consumed || confirm!==true || (duplicateCount && acceptDuplicates!==true))
+        throw Error('복구 대상과 중복 배치를 확인하세요.');
+      consumed=true;
+      try {
+        const result=await post('apply',{date:snapshot.date,savedHash:before.sha256,ticket,confirm,acceptDuplicates});
+        check(result.restored.length===series.length && series.every((r,i)=>result.restored[i]===r.id));
+        return result.restored;
+      } catch {
+        throw Error('복구 결과를 확인하지 못했습니다. 파일을 다시 비교하세요.');
+      }
+    }};
+  }
   function mount(getKey,current) {
     const dialog=document.createElement('dialog');
     dialog.id='backupDialog';
@@ -186,7 +235,16 @@
         <p></p><button class="backupAction" id="backupSelect"></button>
         <input type="file" accept=".json,application/json" hidden>
       </section>
-      <output role="status"></output>`;
+      <output role="status"></output>
+      <section id="restorePanel" hidden>
+        <h3>복구할 정식 문제 선택</h3>
+        <div id="restoreList" role="group" aria-label="누락된 정식 문제"></div>
+        <div id="restorePages" hidden><button id="restorePrev">이전</button>
+          <span id="restorePage"></span><button id="restoreNext">다음</button></div>
+        <small id="restoreHelp"></small>
+        <div id="restoreNote" role="status"></div>
+        <button class="backupAction" id="restoreAction" disabled>복구할 번호를 선택하세요</button>
+      </section>`;
     document.body.append(dialog);
     const q=s=>dialog.querySelector(s), tabs=[...dialog.querySelectorAll('.backupTabs button')];
     const [home,files]=dialog.querySelectorAll('section');
@@ -194,6 +252,82 @@
     const stamp='bakbo:last-full-v1';
     let selected=0, busy=false, token=0;
     const date=s=>new Date(s).toLocaleString('ko-KR');
+    const panel=q('#restorePanel'), list=q('#restoreList'), action=q('#restoreAction');
+    const number=id=>String(id).padStart(3,'0');
+    const chosen=new Set();
+    let source=null, candidates=[], page=0, prepared=null;
+    function resetRestore() {
+      source=prepared=null;
+      candidates=[];
+      page=0;
+      chosen.clear();
+      list.replaceChildren();
+      panel.hidden=true;
+      q('#restoreNote').textContent='';
+      action.disabled=true;
+    }
+    function refreshSelection() {
+      if (panel.hidden) {action.disabled=true;return;}
+      const total=chosen.size;
+      list.querySelectorAll('input').forEach(box=>{
+        box.disabled=busy || (total>=50 && !box.checked);
+      });
+      q('#restorePrev').disabled=busy || !page;
+      q('#restoreNext').disabled=busy || (page+1)*50>=candidates.length;
+      action.disabled=busy || !total || !window.showDirectoryPicker;
+      action.textContent=prepared?'선택한 문제 복구 확인 · '+total+'개':
+        total?'복구 전 전체 백업 저장 · 선택 '+total+'개':'복구할 번호를 선택하세요';
+    }
+    function renderPage() {
+      const frag=document.createDocumentFragment();
+      for (const r of candidates.slice(page*50,page*50+50)) {
+        const label=document.createElement('label'), box=document.createElement('input');
+        const rating=document.createElement('span'), state=document.createElement('b');
+        box.type='checkbox';
+        box.value=String(r.id);
+        box.checked=chosen.has(r.id);
+        rating.textContent=['미설정','입문','초보','중수','고수','초고수'][r.rating??0];
+        state.textContent=r.archived?'비공개':'공개';
+        label.append(box,'제'+number(r.id)+'문',rating,state);
+        frag.append(label);
+      }
+      list.replaceChildren(frag);
+      list.scrollTop=0;
+      q('#restorePages').hidden=candidates.length<=50;
+      q('#restorePage').textContent=(page+1)+' / '+Math.ceil(candidates.length/50);
+      refreshSelection();
+    }
+    list.onchange=event=>{
+      const box=event.target, id=Number(box.value);
+      if (busy || (box.checked && chosen.size>=50)) {box.checked=chosen.has(id);return;}
+      if (box.checked) chosen.add(id);
+      else chosen.delete(id);
+      if (prepared) q('#restoreNote').textContent='선택이 바뀌었습니다. 복구 전 백업을 다시 저장하세요.';
+      prepared=null;
+      refreshSelection();
+    };
+    q('#restorePrev').onclick=()=>{if (page>0) {page--;renderPage();}};
+    q('#restoreNext').onclick=()=>{if ((page+1)*50<candidates.length) {page++;renderPage();}};
+    action.onclick=()=>run(async()=>{
+      if (!source || !chosen.size) return;
+      if (!prepared) {
+        prepared=await prepareRecovery(source,[...chosen],getKey);
+        try {localStorage.setItem(stamp,prepared.date);} catch {}
+        const {missing,hidden,duplicates}=prepared.plan;
+        q('#restoreNote').textContent='백업 저장 및 검사 완료 · '+prepared.name+
+          '\n선택 번호 '+missing.map(number).join(', ')+'\n공개 '+(missing.length-hidden)+'개 · 비공개 '+hidden+'개'+
+          (duplicates.length?'\n중복 배치 후보 '+duplicates.map(number).join(', '):'')+'\n5분 안에 복구를 확인하세요.';
+        return;
+      }
+      const job=prepared, {missing,hidden,duplicates}=job.plan;
+      if (duplicates.length && !window.confirm('중복 배치 후보 '+duplicates.map(number).join(', ')+'번을 포함해 진행할까요?')) return;
+      if (!window.confirm('선택한 정식 문제 '+missing.length+'개를 복구할까요?\n'+
+          missing.map(number).join(', ')+'\n공개 '+(missing.length-hidden)+'개 · 비공개 '+hidden+'개\n기존 문제는 유지됩니다.')) return;
+      resetRestore();
+      const restored=await job.commit(true,duplicates.length>0);
+      out.textContent='복구 완료 · 정식 문제 '+restored.length+'개\n번호 '+restored.map(number).join(', ')+
+        '\n다른 문제를 복구하려면 파일을 다시 선택하세요.';
+    },true);
     function last() {
       try {
         const time=localStorage.getItem(stamp);
@@ -221,6 +355,7 @@
     }
     async function switchTab(index) {
       const seq=++token;
+      resetRestore();
       selected=index;
       out.textContent='';
       input.value='';
@@ -229,8 +364,8 @@
       files.hidden=!index;
       if (index) {
         files.querySelector('p').textContent=index===1?'이 컴퓨터에서 파일 손상과 누락을 검사합니다. 서버에 파일을 보내지 않습니다.':
-          '파일과 서버 자료를 비교합니다. 미리보기 전용이며 데이터는 변경되지 않습니다.';
-        q('#backupSelect').textContent=index===1?'검사할 파일 선택':'복구 미리보기 파일 선택';
+          '파일을 비교한 뒤 누락된 정식 문제만 선택할 수 있습니다. 임시저장과 학습 기록은 비교만 가능합니다.';
+        q('#backupSelect').textContent=index===1?'검사할 파일 선택':'복구할 파일 선택';
         return;
       }
       last();
@@ -244,12 +379,13 @@
         if (seq===token) stats([(series.total??0)-hidden,hidden,drafts.total??0,masks.total??0]);
       } catch {if (seq===token) out.textContent='저장 현황을 확인하지 못했습니다.';}
     }
-    async function run(fn) {
+    async function run(fn,restoring=false) {
       if (busy) return;
       busy=true;
       ++token;
       dialog.querySelectorAll('button').forEach(b=>b.disabled=true);
-      out.textContent='확인 중입니다…';
+      if (restoring) refreshSelection();
+      else out.textContent='확인 중입니다…';
       try {await fn();}
       catch(e) {
         out.textContent=e.name==='AbortError'?'저장을 취소했습니다.':
@@ -259,6 +395,7 @@
         busy=false;
         dialog.querySelectorAll('button').forEach(b=>b.disabled=false);
         one.disabled=!current();
+        refreshSelection();
       }
     }
     function download(single) {
@@ -292,19 +429,33 @@
     input.onchange=()=>{
       const file=input.files[0];
       if (!file) return;
+      resetRestore();
       return run(async()=>{
         if (!/\.json$/i.test(file.name) || !file.size || file.size>limit) throw Error('48MB 이하의 JSON 백업 파일을 선택하세요.');
-        const b=await inspect(JSON.parse(await file.text()));
+        const parsed=JSON.parse(await file.text());
+        const b=await inspect(parsed);
         let result=(b.mode==='all'?'전체 백업':'개별 백업')+' 검사 완료 · '+date(b.date)+'\n'+b.counts.map((n,i)=>labels[i]+' '+n).join(' · ');
-        if (selected===2) result+='\n\n'+preview(b.data,unpack(await request('all'),'all'),b.mode);
+        if (selected===2) {
+          const available=[];
+          result+='\n\n'+preview(b.data,unpack(await request('all'),'all'),b.mode,available);
+          if (available.length) {
+            source=parsed;
+            candidates=available.sort((a,b)=>a.id-b.id);
+            panel.hidden=false;
+            q('#restoreHelp').textContent=window.showDirectoryPicker?
+              '최대 50개까지 선택하세요. 현재 자료를 컴퓨터에 저장하고 검사한 후 최종 확인을 받습니다.':
+              '복구하려면 폴더 선택을 지원하는 PC 브라우저에서 열어 주세요.';
+            renderPage();
+          } else result+='\n복구할 수 있는 누락 정식 문제가 없습니다.';
+        }
         out.textContent=result;
       });
     };
     tabs.forEach((tab,i)=>tab.onclick=()=>switchTab(i));
     dialog.oncancel=e=>{if (busy) e.preventDefault();};
     q('.backupHeading button').onclick=()=>dialog.close();
-    dialog.onclose=()=>{++token;input.value='';out.textContent='';stats(null);};
+    dialog.onclose=()=>{resetRestore();++token;input.value='';out.textContent='';stats(null);};
     document.getElementById('openBackup').onclick=()=>{dialog.showModal();return switchTab(0);};
   }
-  globalThis.BakboBackup={mount,pack,inspect,preview,unpack,boardKey};
+  globalThis.BakboBackup={mount,pack,inspect,preview,unpack,boardKey,prepareRecovery};
 })();
