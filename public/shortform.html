@@ -89,6 +89,19 @@ summary span{float:right}
 .manual #solvePanel button[data-move="first"]{border-color:#8cf1be;box-shadow:inset 0 0 0 1px #8cf1be;color:#8cf1be}
 .manual #male[aria-pressed=true],.manual #female[aria-pressed=true]{background:#385b52;color:#fff6d8}
 .manual #info{margin:8px 2px 0}
+/* OBS browser: left 1080px recorded, right 840px controls at 1920 × 1920. */
+@media(min-width:900px){
+ .obsDock main{grid-template-columns:auto minmax(0,1fr)}
+ .obsDock #screen{grid-column:1}
+ .obsDock aside{grid-column:2;width:min(820px,100%);padding:16px}
+ .obsDock #solvePanel .panel{padding:24px;border-radius:22px}
+ .obsDock #solvePanel header :is(b,span),.obsDock #info{font-size:30px}
+ .obsDock #solvePanel :is(button,input){font-size:31px;font-weight:700;min-height:104px}
+ .obsDock #solvePanel .lookup #fetch{flex-basis:150px}
+ .obsDock #solvePanel .row{gap:12px}
+ .obsDock #solvePanel header,.obsDock .lookup{margin-bottom:16px}
+ .obsDock #solvePanel .full{margin:16px 0}
+}
 </style><style id="phaseFont">@font-face{font-family:Bakbo;src:url("/assets/cover.woff");font-weight:700;font-display:block}</style></head><body>
 <img id="hanHeader" hidden alt="漢" src="assets/han-king.png">
 <img id="choHeader" hidden alt="楚" src="assets/cho-king.png">
@@ -141,6 +154,34 @@ const $=id=>document.getElementById(id), screenCanvas=$('frame'),ctx=screenCanva
 const source=new Image(), board=document.createElement('canvas');
 const {paint, drawPiece} = BakboBoard(source);
 let scaledBoard;
+// Keep the pointer outside the observed stage and out of hit testing.
+function attachRecordingPointer(doc){
+ const style=doc.createElement('style');
+ style.textContent='html,body,#board,#board *{cursor:none!important}';
+ doc.head.append(style);
+ const arrow=doc.createElement('div'),ring=doc.createElement('div');
+ const overlay='position:fixed;left:0;top:0;pointer-events:none;z-index:10000;';
+ arrow.style.cssText=overlay+'width:38px;height:50px;display:none';
+ arrow.innerHTML='<svg viewBox="0 0 38 50" xmlns="http://www.w3.org/2000/svg"><path d="M2 2 L2 39 L12 30 L20 48 L29 44 L21 27 L36 27 Z" fill="white" stroke="#111" stroke-width="3" stroke-linejoin="round"/></svg>';
+ ring.style.cssText=overlay+'width:64px;height:64px;border:5px solid #ffed25;border-radius:50%;box-sizing:border-box;opacity:0';
+ doc.body.append(arrow,ring);
+ function point(e){
+   arrow.style.display='block';
+   arrow.style.transform='translate('+(e.clientX-2)+'px,'+(e.clientY-2)+'px)';
+ }
+ doc.addEventListener('pointermove',point,true);
+ doc.addEventListener('pointerdown',e=>{
+   if(e.button!==0)return;
+   point(e);
+   ring.style.left=(e.clientX-32)+'px';
+   ring.style.top=(e.clientY-32)+'px';
+   ring.getAnimations().forEach(a=>a.cancel());
+   ring.animate([{opacity:1,transform:'scale(.65)'},{opacity:0,transform:'scale(1.25)'}],380);
+ },true);
+ const hide=()=>{arrow.style.display='none'};
+ doc.documentElement.addEventListener('pointerleave',hide);
+ doc.defaultView.addEventListener('blur',hide);
+}
 function paintInitialBoard(a){
  paint(a,board);
  scaledBoard=globalThis.BakboScaleShortBoard(board);
@@ -152,6 +193,8 @@ const hosted=location.protocol.startsWith('http')&&!initial.obs&&!document.getEl
 // The manager opens the manual recording screen by default. Keep the existing
 // quiz/export workflow available from an explicit URL, including old OBS files.
 const manualOnly=hosted&&new URLSearchParams(location.search).get('mode')!=='quiz';
+const obsDock=manualOnly&&new URLSearchParams(location.search).get('obs')==='1';
+if(obsDock)document.body.classList.add('obsDock');
 if(manualOnly){
  document.body.classList.add('manual');
  const panel=$('solvePanel');
@@ -313,6 +356,7 @@ function solveMode(on){
    if(!win.canPass||!doc.getElementById('board')?.firstChild){
      $('info').textContent='풀이 장기판을 열지 못했습니다.';return;
    }
+   if(obsDock)attachRecordingPointer(doc);
    function update(){
      const turn=doc.getElementById('turn').getAttribute('aria-label');
      $('turnText').textContent=manualOnly?doc.getElementById('turn').textContent:turn;
