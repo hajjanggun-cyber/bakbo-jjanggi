@@ -48,15 +48,30 @@ async function learningSession(req, key, origin) {
   const match = cookie?.slice(cookieName.length+1).match(/^(\d{13})\.([A-Za-z0-9+/]{43}=)$/);
   return !!match && Number(match[1]) > Date.now() && learningSignature(key, match[1], match[2]);
 }
+// Restores preserve revision and timestamps. Compare the original editable fields
+// in the mutation itself so a restore between loading and writing cannot be lost.
+const baseFields = ['code','bikjang','rating','moves','unit','archived','updated'];
+const unchanged = 'id=? AND revision=? AND '+baseFields.map(field=>field+' IS ?').join(' AND ');
+function editBase(data) {
+  const b=data.base;
+  if (!b || b.id!==data.id || b.revision!==data.revision ||
+      !baseFields.every(k=>Object.hasOwn(b,k) &&
+        (b[k]===null || typeof b[k]==='string' || Number.isSafeInteger(b[k])))) return null;
+  return [data.id,data.revision,...baseFields.map(k=>b[k])];
+}
+const reloadEditor=()=>json({error:"관리자 화면을 새로고침하고 문제를 다시 불러오세요."},409);
+
 async function writeDraft(db, data, position) {
   const fresh = data.id === null && !data.action;
   if (!fresh && (!Number.isSafeInteger(data.id) || data.id < 1 ||
       !Number.isSafeInteger(data.revision) || data.revision < 1)) return json({},400);
+  const base=fresh?null:editBase(data);
+  if (!fresh && !base) return reloadEditor();
   await db.prepare(draftSchema).run();
   let record;
   if (data.action === "delete") {
-    record = await db.prepare("DELETE FROM bakbo_drafts_v1 WHERE id=? AND revision=? RETURNING id")
-      .bind(data.id,data.revision).first();
+    record = await db.prepare(`DELETE FROM bakbo_drafts_v1 WHERE ${unchanged} RETURNING id`)
+      .bind(...base).first();
   } else {
     const values = [position.code, Number(data.bikjang ?? position.bikjang ?? true),
       data.rating ?? null, data.moves ?? null, data.unit ?? null];
@@ -64,8 +79,8 @@ async function writeDraft(db, data, position) {
       ? await db.prepare("INSERT INTO bakbo_drafts_v1(code,bikjang,rating,moves,unit) VALUES(?,?,?,?,?) RETURNING *")
         .bind(...values).first()
       : await db.prepare(`UPDATE bakbo_drafts_v1 SET code=?,bikjang=?,rating=?,moves=?,unit=?,
-          revision=revision+1,updated=CURRENT_TIMESTAMP WHERE id=? AND revision=? RETURNING *`)
-        .bind(...values,data.id,data.revision).first();
+          revision=revision+1,updated=CURRENT_TIMESTAMP WHERE ${unchanged} RETURNING *`)
+        .bind(...values,...base).first();
   }
   return record ? json(record,fresh ? 201 : 200)
     : json({error:"임시 문제가 변경되었거나 삭제되었습니다. 목록에서 다시 여세요."},409);
@@ -220,7 +235,7 @@ export default {
             })
           : json({ error: "공개되지 않은 문제입니다." }, 404);
       }
-      if (path === "/api/restore-missing" || path === "/api/restore-all") {
+      if (path === "/api/restore-missing" || path === "/api/restore-all" || path === "/api/restore-bulk") {
         if (!(await authorized(req, env.ADMIN_KEY))) return json({},401);
         return await restore(req,env,json);
       }
@@ -304,11 +319,13 @@ export default {
         if (!Number.isSafeInteger(data?.id) || data.id < 1 || data.id > 999999999 ||
             !Number.isSafeInteger(data.revision) || data.revision < 1)
           return json({},400);
+        const base=editBase(data);
+        if (!base) return reloadEditor();
         await db.prepare(schema).run();
         await ensureColumns(db);
         const linked = await db.prepare(
-          "UPDATE bakbo_series_2026 SET public_key=COALESCE(public_key,?) WHERE id=? AND revision=? AND archived=0 RETURNING id,revision,public_key"
-        ).bind(crypto.randomUUID().replaceAll("-",""),data.id,data.revision).first();
+          `UPDATE bakbo_series_2026 SET public_key=COALESCE(public_key,?) WHERE ${unchanged} AND archived=0 RETURNING id,revision,public_key`
+        ).bind(crypto.randomUUID().replaceAll("-",""),...base).first();
         return linked ? json(linked) : json({error:"공개 상태 또는 저장 내용이 변경되었습니다. 문제를 다시 불러오세요."},409);
       }
       const position = parseCode(data?.code);
@@ -380,9 +397,11 @@ export default {
         !Number.isSafeInteger(data.revision)
       )
         return json({}, 400);
+      const base=editBase(data);
+      if (!base) return reloadEditor();
       const record = await db
         .prepare(
-          "UPDATE bakbo_series_2026 SET moves=CASE WHEN ? OR code<>? OR bikjang<>COALESCE(?,bikjang) THEN ? ELSE moves END,unit=CASE WHEN ? OR code<>? OR bikjang<>COALESCE(?,bikjang) THEN ? ELSE unit END,code=?,rating=CASE WHEN ? THEN ? ELSE rating END,bikjang=COALESCE(?,bikjang),archived=COALESCE(?,archived),revision=revision+1,updated=CURRENT_TIMESTAMP WHERE id=? AND revision=? RETURNING *",
+          `UPDATE bakbo_series_2026 SET moves=CASE WHEN ? OR code<>? OR bikjang<>COALESCE(?,bikjang) THEN ? ELSE moves END,unit=CASE WHEN ? OR code<>? OR bikjang<>COALESCE(?,bikjang) THEN ? ELSE unit END,code=?,rating=CASE WHEN ? THEN ? ELSE rating END,bikjang=COALESCE(?,bikjang),archived=COALESCE(?,archived),revision=revision+1,updated=CURRENT_TIMESTAMP WHERE ${unchanged} RETURNING *`,
         )
         .bind(
           Number(data.moves !== undefined), position.code, enabled, data.moves ?? null,
@@ -392,8 +411,7 @@ export default {
           data.rating ?? null,
           enabled,
           archived,
-          data.id,
-          data.revision,
+          ...base,
         )
         .first();
       return record

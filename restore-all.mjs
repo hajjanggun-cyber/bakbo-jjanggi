@@ -2,10 +2,9 @@
 // SQL names below are fixed by the application. No SQL is read from a backup file.
 import {tables,fields} from './backup.mjs';
 import {draftSchema,maskSchema,duplicateIndexKey} from './optional-schema.mjs';
-import './public/position.js';
-import './public/backup.js';
+import {forPlan} from './restore-input.mjs';
 
-const {inspect,compareAll,fullLimits}=globalThis.BakboBackup;
+const {compareAll,fullLimits}=globalThis.BakboBackup;
 const parts=Object.keys(tables);
 const plans=new WeakMap();
 const seriesSchema=`CREATE TABLE IF NOT EXISTS bakbo_series_2026 (
@@ -15,7 +14,7 @@ const seriesSchema=`CREATE TABLE IF NOT EXISTS bakbo_series_2026 (
   moves INTEGER CHECK(moves BETWEEN 1 AND 999), unit TEXT, public_key TEXT)`;
 
 export async function planAll(source,before) {
-  const [target,current]=await Promise.all([source,before].map(x=>inspect(structuredClone(x))));
+  const [target,current]=await Promise.all([source,before].map(forPlan));
   if (target.mode!=='all' || current.mode!=='all') throw Error('전체 백업 파일이 필요합니다.');
   const report=compareAll(target.data,current.data);
   const plan=structuredClone(report);
@@ -45,25 +44,41 @@ function verify(db,data,seq) {
   return checks;
 }
 
+function initialSchema(db,empty,seriesOnly=false) {
+  const queries=[seriesSchema,...(seriesOnly?[]:[draftSchema,maskSchema]),
+    'CREATE UNIQUE INDEX IF NOT EXISTS bakbo_series_2026_public_key ON bakbo_series_2026(public_key)'
+  ].map(sql=>db.prepare(sql));
+  // For an empty installation restore the scanner and private-list indexes before inserts.
+  // On a populated DB preserve current indexes and leave lazy creation to the normal routes.
+  if (empty) queries.push(
+    db.prepare('CREATE INDEX IF NOT EXISTS bakbo_private_ids ON bakbo_series_2026(archived) WHERE archived=1'),
+    db.prepare(`CREATE INDEX IF NOT EXISTS bakbo_duplicates_v1 ON bakbo_series_2026(${duplicateIndexKey})`)
+  );
+  return queries;
+}
+
 export async function applyAll(db,plan,approval) {
   const state=plans.get(plan);
   if (!state || approval?.confirm!=='전체 복구') throw Error('전체 복구 확인이 필요합니다.');
   plans.delete(plan);
   const {report,target,current}=state;
+  const changed=report.changes.series.changed;
+  const ids=approval.reviewedIds===undefined?[]:approval.reviewedIds;
+  if (!Array.isArray(ids) || ids.length!==changed.length || changed.some((id,i)=>ids[i]!==id))
+    throw Error('변경된 정식 문제를 각각 승인하세요.');
+  // The signed source and pre-restore snapshot bind the exact rows. Recompute
+  // each removal count from that pair instead of trusting the browser's plan.
+  for(const kind of ['drafts','masks']) {
+    const count=report.changes[kind].removed.length;
+    if ((approval.deletions?.[kind]??0)!==count)
+      throw Error('임시저장과 학습 기록의 삭제를 각각 확인하세요.');
+  }
   if (report.issues.length || report.writes>fullLimits.writes ||
       (report.duplicates.length && approval.acceptDuplicates!==true) ||
       (parts.some(p=>report.changes[p].removed.length || report.changes[p].changed.length) &&
        approval.acceptReplacement!==true)) throw Error('복구 범위와 변경·삭제 승인을 확인하세요.');
 
-  const queries=[seriesSchema,draftSchema,maskSchema,
-    'CREATE UNIQUE INDEX IF NOT EXISTS bakbo_series_2026_public_key ON bakbo_series_2026(public_key)'
-  ].map(sql=>db.prepare(sql));
-  // For an empty installation restore the scanner and private-list indexes before inserts.
-  // On a populated DB preserve current indexes and leave lazy creation to the normal routes.
-  if (!current.series.length) queries.push(
-    db.prepare('CREATE INDEX IF NOT EXISTS bakbo_private_ids ON bakbo_series_2026(archived) WHERE archived=1'),
-    db.prepare(`CREATE INDEX IF NOT EXISTS bakbo_duplicates_v1 ON bakbo_series_2026(${duplicateIndexKey})`)
-  );
+  const queries=initialSchema(db,!current.series.length);
   queries.push(...verify(db,current,current.sequence));
   for (const p of parts) {
     const {added,changed,removed}=report.changes[p], table=tables[p];
@@ -89,4 +104,30 @@ export async function applyAll(db,plan,approval) {
   queries.push(...verify(db,target,report.sequence));
   await db.batch(queries);
   return {counts:parts.map(p=>target[p].length),sequence:report.sequence};
+}
+
+// Each approved chunk is independent. Abort on a reused number/key or on any
+// discrepancy after insertion. Only look up the submitted primary keys.
+export async function insertBulkSeries(db,rows,empty) {
+  if (!Array.isArray(rows) || !rows.length || rows.length>50) throw Error('복구 묶음 크기 오류');
+  const queries=empty?initialSchema(db,true,true):[];
+  const columns=fields.series.split(' '), names=columns.join(',');
+  const input=JSON.stringify(rows);
+  queries.push(guard(db,`(SELECT count(*) FROM pragma_table_info('bakbo_series_2026') WHERE pk>0)=1
+    AND EXISTS (SELECT 1 FROM pragma_table_info('bakbo_series_2026') WHERE name='id' AND pk=1)
+    AND EXISTS (
+    SELECT 1 FROM pragma_index_list('bakbo_series_2026') AS i
+    WHERE i."unique"=1 AND i.partial=0
+    AND (SELECT count(*) FROM pragma_index_info(i.name))=1
+    AND EXISTS (SELECT 1 FROM pragma_index_info(i.name) WHERE name='public_key')
+  )`));
+  queries.push(db.prepare(`INSERT OR ABORT INTO bakbo_series_2026 (${names})
+    SELECT ${values(columns)} FROM json_each(?)`).bind(input));
+  queries.push(guard(db,`NOT EXISTS (
+    SELECT ${values(columns)} FROM json_each(?)
+    EXCEPT SELECT ${names} FROM bakbo_series_2026
+    WHERE id IN (SELECT value FROM json_each(?))
+  )`,input,JSON.stringify(rows.map(r=>r.id))));
+  await db.batch(queries);
+  return rows.map(r=>r.id);
 }

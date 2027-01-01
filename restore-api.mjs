@@ -1,9 +1,10 @@
 // The two authenticated restore modes use distinct approval tickets.
-import {planAll,applyAll} from './restore-all.mjs';
+import {planAll,applyAll,insertBulkSeries} from './restore-all.mjs';
 import {backup} from './backup.mjs';
 import {planMissing,applyMissing} from './restore-missing.mjs';
+import {readUpload} from './restore-input.mjs';
 
-const {inspect,unpack,pack,fullLimits}=globalThis.BakboBackup;
+const {fullLimits}=globalThis.BakboBackup;
 const encode=s=>new TextEncoder().encode(s);
 const ttl=5*60*1000;
 
@@ -37,11 +38,12 @@ export async function restore(req,env,json) {
     if (size>cap) {await reader.cancel();return json({},413);}
     text+=decoder.decode(value,{stream:true});
   }
-  let data,source,ids,part;
+  if (url.pathname==='/api/restore-bulk')
+    return bulk(text+decoder.decode(),url,env,json);
+  let data,source,ids,part,readSnapshot;
   try {
-    data=JSON.parse(text+decoder.decode());
-    if (!['prepare','apply'].includes(data.action)) return json({},400);
-    source=await inspect(data.selection);
+    ({data,readSnapshot}=await readUpload(text+decoder.decode()));
+    source=data.selection.body;
     if (full) {
       if (source.mode!=='all' || !source.counts.some(Boolean) ||
           source.counts.reduce((a,b)=>a+b,0)>fullLimits.rows) return json({},400);
@@ -69,8 +71,7 @@ export async function restore(req,env,json) {
   }
   const raw=await backup(new Request(url.origin+'/api/backup?mode=all'),env.DB,(v,status)=>status?null:v);
   if (!raw) return json({error:'현재 저장 구조를 확인하세요.'},409);
-  const current=unpack(raw,'all');
-  const before=await pack(current,'all',applying?data.date:undefined);
+  const before=await readSnapshot(raw,applying?data.date:undefined);
   if (applying && before.sha256!==data.savedHash)
     return json({error:'저장된 자료가 변경됐습니다. 새로 비교하고 백업하세요.'},409);
   if (full) {
@@ -94,5 +95,51 @@ export async function restore(req,env,json) {
     return json({restored});
   } catch {
     return json({error:'복구 완료를 확인하지 못했습니다. 번호와 주소를 다시 비교하세요.'},409);
+  }
+}
+
+// No server-side job table. A short-lived ticket covers the initial read and
+// a separate signed manifest binds each approval to at most ten 50-row files.
+async function bulk(text,url,env,json) {
+  const hash=v=>typeof v==='string' && /^[0-9a-f]{64}$/.test(v);
+  let d;
+  try {d=JSON.parse(text);} catch {return json({},400);}
+  if (!hash(d?.fileHash)) return json({},400);
+  const fail=()=>json({error:'승인 정보가 만료되었거나 자료가 다릅니다. 다시 비교하세요.'},409);
+  const sign=(purpose,value,signature)=>proof(env.ADMIN_KEY,{sha256:d.fileHash},{sha256:value},purpose,signature);
+  if (d.action==='start') {
+    const raw=await backup(new Request(url.origin+'/api/backup?mode=all'),env.DB,(v,status)=>status?null:v);
+    if (!raw) return fail();
+    const date=Date.now(), empty=raw.series.length===0;
+    const snapshot=await globalThis.BakboBackup.digest(raw);
+    const ticket=await sign('bulk-start-v1',JSON.stringify([date,empty,snapshot]));
+    return json({raw,date,empty,snapshot,ticket});
+  }
+  const {date,empty,snapshot,ticket,savedHash,manifest}=d;
+  if (!Number.isSafeInteger(date) || date>Date.now() || Date.now()-date>ttl ||
+      typeof empty!=='boolean' || !hash(snapshot) || !hash(savedHash) || typeof ticket!=='string' ||
+      d.confirm!=='누락 추가' || d.acceptDuplicates!==true) return fail();
+  if (!Array.isArray(manifest) || !manifest.length || manifest.length>10 ||
+      !manifest.every(hash) || new Set(manifest).size!==manifest.length) return json({},400);
+  const scope=JSON.stringify([date,empty,snapshot,savedHash,manifest]);
+  if (d.action==='approve') {
+    if (!await sign('bulk-start-v1',JSON.stringify([date,empty,snapshot]),ticket)) return fail();
+    return json({ticket:await sign('bulk-range-v1',scope)});
+  }
+  if (d.action!=='apply' || !Number.isInteger(d.index) || d.index<0 || d.index>=manifest.length ||
+      !await sign('bulk-range-v1',scope,ticket)) return fail();
+  let rows;
+  try {
+    const body=await globalThis.BakboBackup.inspect(d.selection);
+    rows=body.data.series;
+    if (body.mode!=='all' || d.selection.sha256!==manifest[d.index] ||
+        body.data.sequence!==0 || body.data.drafts.length || body.data.masks.length ||
+        !rows.length || rows.length>50) return json({},400);
+  } catch {return json({},400);}
+  try {
+    const ids=await insertBulkSeries(env.DB,rows,empty && d.index===0);
+    return json({ids});
+  } catch {
+    return json({error:'번호·랜덤주소 충돌 또는 저장 검증 오류입니다. 현재 자료를 다시 비교하세요.'},409);
   }
 }

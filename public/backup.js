@@ -5,14 +5,17 @@
   function check(ok) {
     if (!ok) throw Error('백업 형식이나 데이터가 올바르지 않습니다.');
   }
+  // Only fixed schema names from this module are cached, never user values.
+  const schemas=new Map();
   function exact(obj,keys) {
+    if (!schemas.has(keys)) schemas.set(keys,keys.split(' '));
+    const fields=schemas.get(keys);
     check(obj && typeof obj==='object' && !Array.isArray(obj) &&
-      Object.keys(obj).sort().join('|')===keys.split(' ').sort().join('|') &&
-      keys.split(' ').every(k=>Object.hasOwn(obj,k)));
+      Object.keys(obj).length===fields.length && fields.every(k=>Object.hasOwn(obj,k)));
   }
   const positive = n=>Number.isSafeInteger(n) && n>0;
   const nullable = (n,max)=>n===null || (positive(n) && n<=max);
-  function validate(data) {
+  function validate(data,positions,remember=false) {
     exact(data,'series drafts masks sequence');
     check(Number.isSafeInteger(data.sequence) && data.sequence>=0);
     const keys = new Set(), masks = new Set();
@@ -45,18 +48,41 @@
           }
         } else check(r.archived===1 && r.id<=data.sequence);
         check(typeof r.code==='string' && /^[HC]{2}[A-Za-z0-9]{6,97}$/.test(r.code));
-        const {a,h,bikjang} = BakboPosition.decodeBoard(r.code);
-        check(!BakboPosition.validation(a) && (bikjang===undefined || +bikjang===r.bikjang));
-        check(r.unit===null || (Object.values(a).includes(r.unit) && (h?'prhEACg':'sRmeack').includes(r.unit)));
+        // Only the code-dependent checks can be shared. Settings and hints
+        // belong to the individual record even when two codes are identical.
+        let position=positions?.get(r.code);
+        if (!position) {
+          const {a,h,bikjang}=BakboPosition.decodeBoard(r.code);
+          check(!BakboPosition.validation(a));
+          position={units:Object.values(a),h,bikjang};
+          if (remember && positions.size<fullLimits.rows) positions.set(r.code,position);
+        }
+        const {units,h,bikjang}=position;
+        check(bikjang===undefined || +bikjang===r.bikjang);
+        check(r.unit===null || (units.includes(r.unit) && (h?'prhEACg':'sRmeack').includes(r.unit)));
       }
     }
     return data;
   }
-  function unpack(raw,mode) {
+  function parseChunks(raw,mode) {
     const data = {sequence:raw.sequence};
     for (const p of parts) data[p] = raw[p].flatMap(chunk=>JSON.parse(chunk));
     if (mode==='drafts') data.sequence=data.drafts[0].id;
-    return validate(data);
+    return data;
+  }
+  function unpack(raw,mode) {
+    return validate(parseChunks(raw,mode));
+  }
+  function restoreReader() {
+    // One reader per HTTP request. Bound memory even for a large live database.
+    const positions=new Map();
+    return {
+      inspectUpload:file=>inspectFile(file,positions),
+      snapshot(raw,date=new Date().toISOString()) {
+        check(typeof date==='string' && Number.isFinite(Date.parse(date)) && new Date(date).toISOString()===date);
+        return makeFile(parseChunks(raw,'all'),'all',date,positions);
+      }
+    };
   }
   async function digest(body) {
     const bytes = new TextEncoder().encode(JSON.stringify(body));
@@ -64,19 +90,25 @@
     const hash = await crypto.subtle.digest('SHA-256',bytes);
     return Array.from(new Uint8Array(hash),x=>x.toString(16).padStart(2,'0')).join('');
   }
-  async function pack(data,mode,date=new Date().toISOString()) {
+  function pack(data,mode,date=new Date().toISOString()) {
+    return makeFile(data,mode,date);
+  }
+  async function makeFile(data,mode,date,positions) {
     const body={format:'bakbo-2026',version:1,date,mode,
-      counts:parts.map(p=>data[p].length),data:validate(data)};
+      counts:parts.map(p=>data[p].length),data:validate(data,positions)};
     return {body,sha256:await digest(body)};
   }
-  async function inspect(file) {
+  function inspect(file) {
+    return inspectFile(file);
+  }
+  async function inspectFile(file,positions) {
     exact(file,'body sha256');
     const b=file.body;
     exact(b,'format version date mode counts data');
     check(b.format==='bakbo-2026' && b.version===1 && ['all','series','drafts'].includes(b.mode));
     check(typeof b.date==='string' && Number.isFinite(Date.parse(b.date)) && new Date(b.date).toISOString()===b.date);
     if (file.sha256!==await digest(b)) throw Error('파일이 손상되었거나 변경되었습니다.');
-    validate(b.data);
+    validate(b.data,positions,!!positions);
     check(Array.isArray(b.counts) && b.counts.length===3 && parts.every((p,i)=>
       b.counts[i]===b.data[p].length && (b.mode==='all' || b.counts[i]===(p===b.mode?1:0))));
     return b;
@@ -307,7 +339,7 @@
       }
     }};
   }
-  async function prepareAll(source,getKey,env=globalThis,expected=null) {
+  async function prepareAll(source,getKey,env=globalThis,expected=null,approvedIds=[],deletions={}) {
     if (!env.showDirectoryPicker) throw Error('사전 백업을 재검사할 수 있는 PC 브라우저가 필요합니다.');
     const folder=await env.showDirectoryPicker({id:'bakbo-backups',mode:'readwrite'});
     check(folder);
@@ -331,6 +363,14 @@
       throw Error('비교 후 서버 자료가 바뀌었습니다. 파일을 다시 선택하세요.');
     check(snapshot.mode==='all' && !plan.issues.length &&
       JSON.stringify(compareAll(target.data,snapshot.data))===JSON.stringify(plan));
+    const reviewedIds=plan.changes.series.changed.slice();
+    check(reviewedIds.length===approvedIds.length && reviewedIds.every((id,i)=>id===approvedIds[i]));
+    const approvedDeletions={};
+    for(const kind of ['drafts','masks']) {
+      const count=plan.changes[kind].removed.length;
+      check((deletions[kind]??0)===count);
+      if(count) approvedDeletions[kind]=count;
+    }
     const name='박보장기_전체복구전_'+snapshot.date.replace(/[:.]/g,'-')+'.json';
     check(await save(folder,name,new Blob([JSON.stringify(before)],{type:'application/json'}),before.sha256));
     let used=false;
@@ -339,10 +379,66 @@
           (plan.duplicates.length && acceptDuplicates!==true)) throw Error('전체 복구 승인 내용을 확인하세요.');
       used=true;
       const result=await post('apply',{ticket,date:snapshot.date,savedHash:before.sha256,
-        confirm,acceptReplacement,acceptDuplicates});
+        confirm,acceptReplacement,acceptDuplicates,reviewedIds,deletions:approvedDeletions});
       check(result.sequence===plan.sequence && JSON.stringify(result.counts)===JSON.stringify(target.counts));
       return result;
     }};
+  }
+  // Use the editor's existing renderer on separate canvases. Never modify the live board.
+  function renderDifference(container,old,row) {
+    const before=BakboPosition.decodeBoard(old.code), after=BakboPosition.decodeBoard(row.code);
+    const side=h=>h?'한':'초';
+    const piece=c=>c?side('grhECAp'.includes(c))+' '+nameOf(c):'빈칸';
+    const rating=n=>['미설정','입문','초보','중수','고수','초고수'][n??0];
+    const cells=[], lines=[];
+    const add=(title,a,b)=>{if(a!==b) lines.push([title,a,b]);};
+    for(let i=0;i<90;i++) {
+      if(before.a[i]===after.a[i]) continue;
+      cells.push(i);
+      add((1+Math.floor(i/9))+'행 '+(1+i%9)+'열',piece(before.a[i]),piece(after.a[i]));
+    }
+    if(cells.length) {
+      const pair=document.createElement('div');
+      pair.className='reviewBoards';
+      for(const [title,position] of [['현재 장기판',before],['백업 적용 후',after]]) {
+        const figure=document.createElement('figure'), canvas=document.createElement('canvas');
+        figure.textContent=title;
+        canvas.setAttribute('aria-label',title);
+        const ctx=paintBoard(position.a,canvas);
+        if(!ctx) throw Error('board');
+        for(const i of cells) {
+          ctx.beginPath();
+          ctx.arc(xs[i%9],ys[Math.floor(i/9)],62,0,Math.PI*2);
+          ctx.strokeStyle='#922719';
+          ctx.lineWidth=10;
+          ctx.stroke();
+        }
+        figure.append(canvas);
+        pair.append(figure);
+      }
+      container.append(pair);
+    }
+    add('선수',side(before.h),side(after.h));
+    add('승리 진영',side(before.w),side(after.w));
+    add('난이도',rating(old.rating),rating(row.rating));
+    add('빅장',old.bikjang?'있음':'없음',row.bikjang?'있음':'없음');
+    add('외통 수',old.moves?old.moves+'수':'미설정',row.moves?row.moves+'수':'미설정');
+    add('첫 기물 힌트',old.unit?piece(old.unit):'미설정',row.unit?piece(row.unit):'미설정');
+    if(old.code!==row.code && !cells.length && before.h===after.h && before.w===after.w)
+      add('배치코드',old.code,row.code);
+    add('수정 버전',old.revision,row.revision);
+    add('수정 시각 (UTC)',old.updated,row.updated);
+    const table=document.createElement('table');
+    table.setAttribute('aria-label','정식 문제 변경 항목');
+    for(const [i,line] of [['변경 항목','현재','백업 적용 후'],...lines].entries()) {
+      const tr=table.insertRow();
+      line.forEach((value,j)=>{
+        const cell=document.createElement(i&&j?'td':'th');
+        cell.textContent=value;
+        tr.append(cell);
+      });
+    }
+    container.append(table);
   }
   function mount(getKey,current) {
     const dialog=document.createElement('dialog');
@@ -364,6 +460,19 @@
         <input type="file" accept=".json,application/json" hidden>
       </section>
       <output role="status"></output>
+      <section id="bulkRestore" hidden>
+        <h3>누락된 정식 문제만 대량 복구</h3>
+        <small>기존 자료는 수정·삭제하지 않습니다. 임시저장과 학습 기록은 제외됩니다.</small>
+        <div class="backupStats"><div>복구 대상<b id="bulkTotal"></b></div><div>확인 완료<b id="bulkDone"></b></div><div>남은 문제<b id="bulkLeft"></b></div></div>
+        <strong id="bulkPercent"></strong> <progress id="bulkBar" aria-label="대량 복구 확인 진행률"></progress>
+        <small id="bulkCost"></small>
+        <p>최대 500개까지 승인하고 50개씩 저장합니다. 중단해도 완료된 묶음은 남습니다.</p>
+        <div id="bulkNote" role="status"></div>
+        <details id="bulkRange" hidden><summary id="bulkSummary"></summary><div id="bulkIds"></div></details>
+        <label id="bulkAgree" hidden><input type="checkbox" autocomplete="off" id="bulkCheck"><span id="bulkLabel"></span></label>
+        <button class="backupAction" id="bulkGo" disabled>복구 전 전체 백업 저장</button>
+        <button id="bulkStop" hidden>현재 묶음 처리 후 멈추기</button>
+      </section>
       <section id="restorePanel" hidden>
         <h3>누락 자료 선택</h3>
         <div id="restoreList" role="group" aria-label="누락된 자료"></div>
@@ -383,6 +492,22 @@
           </table>
         </div>
         <div id="fullChanges"></div>
+        <div id="overwriteReview" hidden>
+          <p>기존 유튜브 영상과 내용이 달라질 수 있습니다. 변경된 문제를 각각 확인해 주세요.</p>
+          <small>문제번호 · 고정주소 · 랜덤주소 · 공개 상태 일치</small>
+          <h3 id="overwriteTitle"></h3>
+          <div id="overwriteDiff"></div>
+          <label><input id="overwriteCheck" type="checkbox"><span id="overwriteLabel"></span></label>
+          <div id="overwriteNav"><button id="overwritePrev">이전 문제</button><button id="overwriteNext">다음 문제</button></div>
+          <small id="overwriteCount" role="status"></small>
+        </div>
+        <div id="deleteReview" hidden>
+          <div id="deleteNotice" role="alert"></div>
+          <small>현재 저장된 자료 중 백업 파일에 없는 항목입니다. 시각은 한국 기준입니다.</small>
+          <div id="deleteGroups"></div>
+          <small id="deleteCount" role="status"></small>
+          <button id="keepExisting">삭제 없이 누락 자료만 선택 복구하기</button>
+        </div>
         <small id="fullUsage"></small>
         <p id="fullWarning" role="alert"></p>
         <button id="fullSave" class="backupAction" disabled>복구 전 전체 백업 저장</button>
@@ -410,6 +535,159 @@
     const full=q('#fullRestore'), saveAll=q('#fullSave'), applyAll=q('#fullApply');
     const phrase=q('#fullPhrase'), warning=q('#fullWarning');
     let fullFile=null, baseline=null, comparison=null, job=null;
+    const review=q('#overwriteReview'), consent=q('#overwriteCheck');
+    const reviewed=new Set();
+    let changesToReview=[], reviewIndex=0;
+    function resetReview() {
+      reviewed.clear();
+      changesToReview=[];
+      reviewIndex=0;
+      review.hidden=true;
+      consent.checked=false;
+      q('#overwriteDiff').replaceChildren();
+    }
+    function showReview() {
+      const item=changesToReview[reviewIndex];
+      if(!item) return;
+      const {old,row}=item, title='제'+number(row.id)+'문';
+      const diff=q('#overwriteDiff');
+      diff.replaceChildren();
+      review.hidden=false;
+      q('#overwriteTitle').textContent=title+' · '+(old.archived?'비공개':'공개')+
+        ' ('+(reviewIndex+1)+' / '+changesToReview.length+')';
+      q('#overwriteLabel').textContent=title+' 덮어쓰기를 승인합니다';
+      consent.checked=reviewed.has(row.id);
+      try {
+        renderDifference(diff,old,row);
+        consent.disabled=false;
+      } catch {
+        reviewed.delete(row.id);
+        clearApproval();
+        consent.checked=false;
+        consent.disabled=true;
+        diff.textContent='장기판을 표시할 수 없습니다. 이미지가 준비되면 비교표를 접었다가 다시 열어 주세요.';
+      }
+      syncFull();
+    }
+    consent.onchange=()=>{
+      const item=changesToReview[reviewIndex];
+      if(!item || busy || consent.disabled) return;
+      clearApproval();
+      if(consent.checked) reviewed.add(item.row.id);
+      else reviewed.delete(item.row.id);
+      syncFull();
+    };
+    function moveReview(delta) {
+      if(busy || !changesToReview[reviewIndex+delta]) return;
+      reviewIndex+=delta;
+      showReview();
+      review.scrollIntoView?.({block:'start'});
+    }
+    q('#overwritePrev').onclick=()=>moveReview(-1);
+    q('#overwriteNext').onclick=()=>moveReview(1);
+    function needsReview() {
+      return !comparison || reviewed.size!==comparison.changes.series.changed.length;
+    }
+    const deletion=q('#deleteReview'), removalKinds=['drafts','masks'];
+    const checks=new Map();
+    function resetDeletions() {
+      checks.clear();
+      deletion.hidden=true;
+      q('#deleteGroups').replaceChildren();
+    }
+    function deletionCounts() {
+      const counts={};
+      for(const [kind,box] of checks) {
+        if(box.checked) counts[kind]=comparison.changes[kind].removed.length;
+      }
+      return counts;
+    }
+    function pendingDeletion() {
+      return removalKinds.some(k=>comparison?.changes[k].removed.length && !checks.get(k)?.checked);
+    }
+    function showDeletions() {
+      resetDeletions();
+      const changes=comparison.changes;
+      const total=removalKinds.reduce((n,k)=>n+changes[k].removed.length,0);
+      if(!total) return;
+      deletion.hidden=false;
+      const notice=['전체 복구 시 '+total+'건이 삭제됩니다.'];
+      const clock=new Intl.DateTimeFormat('ko-KR',{timeZone:'Asia/Seoul',dateStyle:'medium',timeStyle:'short'});
+      function time(value) {
+        const d=new Date(value);
+        return Number.isFinite(d.getTime())?clock.format(d):'시각 미확인';
+      }
+      for(const kind of removalKinds) {
+        const ids=new Set(changes[kind].removed);
+        if(!ids.size) continue;
+        const drafts=kind==='drafts', title=drafts?'임시저장':'스캐너 학습 기록';
+        const amount=ids.size+(drafts?'문제':'건');
+        if(ids.size===changes[kind].current)
+          notice.push('기존 '+title+' '+amount+' 모두 삭제');
+        const group=document.createElement('div'), heading=document.createElement('h3');
+        heading.textContent=title+' · '+amount+' 삭제';
+        const entries=document.createElement('div');
+        entries.className='deleteEntries';
+        entries.tabIndex=0;
+        entries.setAttribute('aria-label',title+' 삭제 목록');
+        function entry(main,detail) {
+          const line=document.createElement('p'), sub=document.createElement('small');
+          sub.textContent=detail;
+          line.append(main,sub);
+          entries.append(line);
+        }
+        if(drafts) {
+          for(const r of baseline.drafts) if(ids.has(r.id)) {
+            const level=['미설정','입문','초보','중수','고수','초고수'][r.rating??0];
+            const first=BakboPosition.decodeBoard(r.code).h?'한':'초';
+            entry('임시 '+number(r.id)+'번 · '+level+' · '+first+' 선수',
+              '수정 '+time(r.updated.replace(' ','T')+'Z'));
+          }
+        } else {
+          const batches=new Map();
+          for(const r of baseline.masks) {
+            if(!batches.has(r.batch)) batches.set(r.batch,[]);
+            batches.get(r.batch).push(r);
+          }
+          for(const rows of batches.values()) {
+            const removed=rows.filter(r=>ids.has(r.id));
+            if(!removed.length) continue;
+            const pieces=new Map();
+            for(const r of removed) pieces.set(r.c,(pieces.get(r.c)??0)+1);
+            const names=[...pieces].map(([c,n])=>('grhECAp'.includes(c)?'한 ':'초 ')+nameOf(c)+' '+n+'건');
+            entry('학습 묶음 #'+rows[0].id+' · '+rows.length+'건 중 '+removed.length+'건 삭제',
+              time(removed[0].created)+' · '+names.join(', ')+' · 기록 '+removed.map(r=>number(r.id)).join(', '));
+          }
+        }
+        const label=document.createElement('label'), box=document.createElement('input');
+        box.type='checkbox';
+        box.id='delete-'+kind;
+        box.autocomplete='off';
+        box.onchange=()=>{clearApproval();syncFull();};
+        checks.set(kind,box);
+        label.append(box,title+' '+amount+' 삭제를 승인합니다');
+        group.append(heading,entries,label);
+        q('#deleteGroups').append(group);
+      }
+      q('#deleteNotice').textContent=notice.join('\n');
+      q('#keepExisting').textContent=panel.hidden?'삭제 없이 전체 복구 취소':'삭제 없이 누락 자료만 선택 복구하기';
+    }
+    q('#keepExisting').onclick=()=>{
+      if(busy) return;
+      clearApproval();
+      resetReview();
+      resetDeletions();
+      full.open=false;
+      syncFull();
+      if(panel.hidden) {
+        out.textContent='전체 복구를 취소했습니다. 추가할 누락 자료가 없습니다.';
+        full.querySelector('summary').focus();
+      } else {
+        q('#restoreNote').textContent='기존 자료는 유지됩니다. 추가할 자료를 선택하세요.';
+        list.querySelector('input')?.focus();
+        panel.scrollIntoView?.({block:'start'});
+      }
+    };
     function clearApproval() {
       job=null;
       phrase.value='';
@@ -419,6 +697,8 @@
     }
     function resetFull() {
       clearApproval();
+      resetReview();
+      resetDeletions();
       full.open=false;
       full.hidden=true;
       fullFile=baseline=comparison=null;
@@ -429,11 +709,25 @@
       saveAll.disabled=true;
     }
     function syncFull() {
+      bulkView();
       const selectionNotice='선택 복구 체크를 모두 해제한 후 진행하세요.';
       if (chosen.size && comparison && !comparison.issues.length && window.showDirectoryPicker)
         warning.textContent=selectionNotice;
       else if (warning.textContent===selectionNotice) warning.textContent='';
-      const unavailable=busy || !full.open || !comparison || comparison.issues.length>0 ||
+      if(!review.hidden) {
+        q('#overwritePrev').disabled=busy || !reviewIndex;
+        q('#overwriteNext').disabled=busy || reviewIndex+1>=changesToReview.length;
+        q('#overwriteNav').hidden=changesToReview.length<2;
+        q('#overwriteCount').textContent='승인 '+reviewed.size+' / '+changesToReview.length+
+          (needsReview()?' · 모든 문제를 승인해야 진행할 수 있습니다.':' · 모두 승인했습니다.');
+        consent.disabled=busy || !q('#overwriteDiff table');
+      }
+      if(!deletion.hidden) {
+        for(const box of checks.values()) box.disabled=busy;
+        q('#deleteCount').textContent='삭제 승인 '+Object.keys(deletionCounts()).length+' / '+checks.size+
+          (pendingDeletion()?' · 모두 승인해야 전체 복구를 진행할 수 있습니다.':' · 삭제 대상 확인 완료');
+      }
+      const unavailable=busy || pendingDeletion() || needsReview() || !full.open || !comparison || comparison.issues.length>0 ||
         !window.showDirectoryPicker || chosen.size>0;
       saveAll.disabled=!!unavailable || !!job;
       applyAll.disabled=!!unavailable || !job || phrase.value!=='전체 복구';
@@ -447,6 +741,7 @@
         const c=changes[part], tr=document.createElement('tr');
         for (const value of [labels[i],c.current,c.target,c.added.length,c.changed.length,c.removed.length]) {
           const cell=document.createElement(tr.childElementCount?'td':'th');
+          if(tr.childElementCount===5 && value>0) cell.className='deleteNumber';
           cell.textContent=String(value);
           tr.append(cell);
         }
@@ -465,16 +760,23 @@
     full.ontoggle=()=>{
       if (full.hidden) return;
       if (full.open && !comparison) showComparison();
-      if (!full.open) clearApproval();
+      if (!full.open) {clearApproval();resetReview();resetDeletions();}
+      else if (!comparison.issues.length && comparison.changes.series.changed.length && review.hidden) {
+        const old=new Map(baseline.series.map(row=>[row.id,row]));
+        const rows=new Map(fullFile.body.data.series.map(row=>[row.id,row]));
+        changesToReview=comparison.changes.series.changed.map(id=>({old:old.get(id),row:rows.get(id)}));
+        showReview();
+      }
+      if(full.open && deletion.hidden) showDeletions();
       syncFull();
     };
     phrase.oninput=syncFull;
     saveAll.onclick=()=>run(async()=>{
-      if (!full.open || !comparison || comparison.issues.length || chosen.size || job) return;
+      if (!full.open || !comparison || comparison.issues.length || chosen.size || job || needsReview() || pendingDeletion()) return;
       warning.textContent='현재 자료를 백업하고 저장한 파일을 검사합니다…';
       try {
-        const next=await prepareAll(fullFile,getKey,window,baseline);
-        if (!full.open) {warning.textContent='사전 백업만 저장했습니다.';return;}
+        const next=await prepareAll(fullFile,getKey,window,baseline,comparison.changes.series.changed.filter(id=>reviewed.has(id)),deletionCounts());
+        if (!full.open || needsReview() || pendingDeletion()) {warning.textContent='사전 백업만 저장했습니다.';return;}
         job=next;
         try {localStorage.setItem(stamp,job.date);} catch {}
         warning.textContent='';
@@ -486,7 +788,7 @@
       }
     },true);
     applyAll.onclick=()=>run(async()=>{
-      if (!job || !full.open || chosen.size || phrase.value!=='전체 복구') return;
+      if (!job || needsReview() || pendingDeletion() || !full.open || chosen.size || phrase.value!=='전체 복구') return;
       const {changes,duplicates}=job.plan;
       const summary=parts.map((part,i)=>{
         const c=changes[part];
@@ -509,7 +811,199 @@
         out.textContent='전체 복구 결과를 확인하지 못했습니다. 다시 실행하기 전에 파일과 서버 자료를 비교하세요.';
       }
     },true);
+    const bulk=q('#bulkRestore'), bulkGo=q('#bulkGo'), bulkStop=q('#bulkStop');
+    const bulkCheck=q('#bulkCheck'), bulkNote=q('#bulkNote');
+    let batchJob=null;
+    function bulkCompare(rows,live) {
+      const existing=new Map(live.series.map(r=>[r.id,r]));
+      const keys=new Set(live.series.map(r=>r.public_key).filter(Boolean));
+      const boards=new Set(live.series.map(r=>boardKey(r.code)));
+      const missing=[], duplicates=new Set();
+      for(const r of rows) {
+        const old=existing.get(r.id);
+        if(old) {
+          if(Object.keys(r).some(k=>r[k]!==old[k]))
+            throw Error('제'+number(r.id)+'문의 내용·주소 또는 공개 상태가 다릅니다. 기존 문제는 유지됩니다.');
+          continue;
+        }
+        if(r.public_key && keys.has(r.public_key))
+          throw Error('제'+number(r.id)+'문의 랜덤주소가 다른 문제에 사용 중입니다.');
+        const key=boardKey(r.code);
+        if(boards.has(key)) duplicates.add(r.id);
+        boards.add(key);
+        missing.push(r);
+      }
+      return {missing,duplicates};
+    }
+    function bulkView() {
+      const s=batchJob;
+      if(!s) return;
+      const ready=s.phase==='ready', active=s.phase==='running', done=s.phase==='done';
+      const blocked=s.phase==='blocked', paused=s.phase==='paused';
+      const left=s.missing.length, range=s.missing.slice(0,500);
+      q('#bulkTotal').textContent=s.total.toLocaleString('ko-KR');
+      q('#bulkDone').textContent=(s.total-left).toLocaleString('ko-KR');
+      q('#bulkLeft').textContent=left.toLocaleString('ko-KR');
+      q('#bulkBar').max=Math.max(1,s.total);
+      q('#bulkBar').value=s.total-left;
+      q('#bulkPercent').textContent=(100*(s.total-left)/s.total).toFixed(1)+'%';
+      q('#bulkCost').textContent='남은 예상 쓰기 약 '+(left*4).toLocaleString('ko-KR')+
+        '행 · 인덱스 생성 비용과 오늘의 잔여 한도는 별도 확인';
+      q('#bulkRange').hidden=!ready;
+      if(!ready) q('#bulkIds').textContent='';
+      q('#bulkAgree').hidden=!ready;
+      bulkCheck.disabled=busy || !ready;
+      if(ready) {
+        const hidden=range.filter(r=>r.archived).length;
+        q('#bulkLabel').textContent='다음 '+range.length+'문제 추가 승인 · 공개 '+(range.length-hidden)+' / 비공개 '+hidden;
+        q('#bulkIds').textContent=range.map(r=>number(r.id)).join(', ');
+        q('#bulkSummary').textContent='대상 번호 확인 · '+number(range[0].id)+' ~ '+number(range.at(-1).id);
+      }
+      bulkGo.textContent=ready?'승인한 범위 복구 시작':paused?'서버 자료 재비교 후 이어가기':
+        active?'저장 결과 확인 중':done?'복구 완료':blocked?'충돌로 복구 중단':'복구 전 전체 백업 저장';
+      bulkGo.disabled=busy || done || blocked || active || !window.showDirectoryPicker ||
+        chosen.size>0 || full.open || (ready && !bulkCheck.checked);
+      bulkStop.hidden=!active;
+      bulkStop.disabled=!active || s.stop;
+      bulkStop.textContent=s.stop?'중지 요청됨':'현재 묶음 처리 후 멈추기';
+      bulkNote.textContent=!window.showDirectoryPicker?'폴더 선택을 지원하는 PC 브라우저가 필요합니다.':
+        chosen.size || full.open?'선택 체크를 해제하고 전체 복구 비교표를 접어 주세요.':s.message;
+    }
+    function offerBulk(file,live) {
+      if(file.body.mode!=='all' || file.body.data.series.length<=50) return;
+      const rows=file.body.data.series.slice().sort((a,b)=>a.id-b.id);
+      const existing=new Set(live.series.map(r=>r.id));
+      const missing=rows.filter(r=>!existing.has(r.id));
+      if(!missing.length) return;
+      batchJob={file,rows,missing,total:missing.length,phase:'start',stop:false,
+        message:'현재 자료를 먼저 저장하고 파일을 다시 읽어 검사합니다.'};
+      bulk.hidden=false;
+      bulkCheck.checked=false;
+      bulkView();
+    }
+    async function bulkPost(data) {
+      const key=getKey();
+      if(!key) throw Error('다시 로그인하세요.');
+      const response=await fetch('/api/restore-bulk',{method:'POST',cache:'no-store',redirect:'error',
+        headers:{Authorization:'BakboKey '+encodeURIComponent(key),'Content-Type':'application/json'},
+        body:JSON.stringify(data)});
+      const result=await response.json();
+      if(!response.ok) throw Error(result.error || '서버에서 복구를 승인하지 않았습니다.');
+      return result;
+    }
+    function reconcile(s,live) {
+      let next;
+      try { next=bulkCompare(s.rows,live); }
+      catch(error) {s.phase='blocked';throw error;}
+      const pending=new Set(s.missing.map(r=>r.id));
+      if(next.missing.some(r=>!pending.has(r.id))) {
+        s.phase='blocked';
+        throw Error('이미 확인한 문제가 사라졌습니다. 파일을 다시 열어 비교하세요.');
+      }
+      Object.assign(s,next);
+      if(!s.missing.length) {
+        s.phase='done';
+        s.message='확인 완료 · 백업의 정식 문제 전체가 번호·주소·공개 상태와 내용까지 일치합니다.';
+      }
+    }
+    async function prepareBulk(s) {
+      const folder=s.folder || await window.showDirectoryPicker({id:'bakbo-backups',mode:'readwrite'});
+      const fileHash=s.file.sha256;
+      const {raw,date,empty,snapshot,ticket}=await bulkPost({action:'start',fileHash});
+      check(await digest(raw)===snapshot && typeof ticket==='string');
+      const live=unpack(raw,'all');
+      reconcile(s,live);
+      if(s.phase==='done') return;
+      if(!s.savedHash) {
+        const before=await pack(live,'all',new Date(date).toISOString());
+        const name='박보장기_대량복구전_'+before.body.date.replace(/[:.]/g,'-')+'.json';
+        check(await save(folder,name,new Blob([JSON.stringify(before)],{type:'application/json'}),before.sha256));
+        s.savedHash=before.sha256;
+        s.name=name;
+        s.folder=folder;
+        try {localStorage.setItem(stamp,before.body.date);} catch {}
+      }
+      s.session={date,empty,snapshot,ticket,fileHash,savedHash:s.savedHash};
+      s.phase='ready';
+      s.message='사전 백업 확인 · '+s.name+'\n다음 범위의 문제번호를 확인하세요.';
+    }
+    async function applyBulk(s) {
+      const range=s.missing.slice(0,500);
+      const dup=range.filter(r=>s.duplicates.has(r.id));
+      if(dup.length && !window.confirm('중복 배치 후보 '+dup.map(r=>number(r.id)).join(', ')+'번을 포함할까요?')) return;
+      if(!window.confirm('누락된 정식 문제 '+range.length+'개를 추가할까요?\n최대 50개씩 저장하며 완료된 묶음은 중단해도 유지됩니다.')) return;
+      if(Date.now()-s.session.date>5*60*1000) {
+        s.phase='paused';
+        s.message='승인 시간이 지났습니다. 다시 비교한 뒤 승인하세요.';
+        return;
+      }
+      s.phase='running';
+      s.stop=false;
+      s.message='승인 범위를 확인하고 있습니다.';
+      bulkView();
+      const files=[];
+      for(let i=0;i<range.length;i+=50)
+        files.push(await pack({series:range.slice(i,i+50),drafts:[],masks:[],sequence:0},'all'));
+      const approval={...s.session,manifest:files.map(f=>f.sha256),confirm:'누락 추가',acceptDuplicates:true};
+      const {ticket}=await bulkPost({...approval,action:'approve'});
+      for(let index=0;index<files.length && !s.stop;index++) {
+        const selection=files[index], rows=selection.body.data.series;
+        s.message=number(rows[0].id)+' ~ '+number(rows.at(-1).id)+'번 저장 및 검증 중';
+        bulkView();
+        const {ids}=await bulkPost({...approval,action:'apply',ticket,index,selection});
+        check(Array.isArray(ids) && ids.length===rows.length && rows.every((r,i)=>r.id===ids[i]));
+        s.missing.splice(0,rows.length);
+        bulkView();
+      }
+      if(!s.missing.length) {
+        s.message='전체 정식 문제를 다시 확인하고 있습니다.';
+        bulkView();
+        reconcile(s,unpack(await request('all'),'all'));
+      } else {
+        s.phase=s.stop?'paused':'ready';
+        s.message=s.stop?'중지했습니다. 완료된 묶음은 유지됩니다.':'승인 범위 저장 완료 · 다음 범위를 확인하세요.';
+      }
+    }
+    bulkCheck.onchange=bulkView;
+    bulkStop.onclick=()=>{
+      if(batchJob?.phase==='running') {batchJob.stop=true;bulkView();}
+    };
+    bulkGo.onclick=()=>{
+      const s=batchJob;
+      if(!s || busy || bulkGo.disabled || chosen.size || full.open) return;
+      const applying=s.phase==='ready';
+      if(applying && !bulkCheck.checked) return;
+      bulkCheck.checked=false;
+      return run(async()=>{
+        try {
+          if(applying) await applyBulk(s);
+          else await prepareBulk(s);
+        } catch(error) {
+          if(s.phase!=='blocked') s.phase='paused';
+          s.message=error.name==='AbortError'?'사전 백업 저장을 취소했습니다.':
+            (error.name==='Error'?error.message:'통신 또는 파일 오류가 발생했습니다.')+
+            '\n자동 재시도하지 않습니다. 완료된 묶음은 유지됩니다.';
+        } finally {
+          bulkCheck.checked=false;
+          q('#bulkRange').open=false;
+          if(s.savedHash || s.phase==='blocked' || s.phase==='done') {
+            resetFull();
+            panel.hidden=true;
+            source=prepared=null;
+            candidates=[];
+            list.replaceChildren();
+            out.textContent='정식 문제 대량 복구 · 다른 복구 방식은 파일을 다시 열어 비교하세요.';
+          }
+        }
+      },true);
+    };
     function resetRestore() {
+      batchJob=null;
+      bulk.hidden=true;
+      bulkCheck.checked=false;
+      q('#bulkRange').open=false;
+      q('#bulkIds').textContent='';
+      bulkNote.textContent='';
       resetFull();
       source=prepared=null;
       candidates=[];
@@ -716,6 +1210,7 @@
           const live=unpack(await request('all'),'all');
           result+='\n\n'+preview(b.data,live,b.mode,available);
           if (b.mode==='all') {
+            offerBulk(parsed,live);
             fullFile=parsed;
             baseline=live;
             full.hidden=false;
@@ -740,5 +1235,5 @@
     dialog.onclose=()=>{resetRestore();++token;input.value='';out.textContent='';stats(null);};
     document.getElementById('openBackup').onclick=()=>{dialog.showModal();return switchTab(0);};
   }
-  globalThis.BakboBackup={mount,pack,inspect,preview,unpack,boardKey,maskGroups,prepareRecovery,compareAll,fullLimits,prepareAll};
+  globalThis.BakboBackup={mount,pack,digest,inspect,preview,unpack,restoreReader,boardKey,maskGroups,prepareRecovery,compareAll,fullLimits,prepareAll};
 })();

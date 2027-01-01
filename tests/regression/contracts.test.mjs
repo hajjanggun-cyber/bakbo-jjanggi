@@ -12,23 +12,25 @@ test('D01 신규 저장도 명시적 비공개를 존중', async t => {
 
 test('D01 공개 상태 오류는 기존 revision과 비공개를 유지', async t => {
   const db = local(t);
-  const {id,revision} = await db.hidden();
+  const original = await db.hidden();
+  const {id,revision} = original;
   for (const archived of [null,0,'false']) {
     assert.equal((await db.post({id,revision,code,archived})).status,400);
     assert.equal((await db.read()).status,404);
   }
-  const row = await db.update({id,revision,code},{archived:false});
+  const row = await db.update(original,{archived:false});
   assert.equal(row.revision,revision+1);
 });
 
 test('D03 상충하는 빅장 설정 거부, 기존 문제 변경 없음', async t => {
   const db = local(t);
-  const {id,revision} = await db.create({bikjang:false,rating:4});
+  const original = await db.create({bikjang:false,rating:4});
+  const {id,revision} = original;
   for (const bit of [0,1]) {
     const r = await db.post({id,revision,code:extended(bit),bikjang:!bit,rating:2});
     assert.equal(r.status,400);
   }
-  const row = await db.update({id,revision,code},{code:extended(1),bikjang:true});
+  const row = await db.update(original,{code:extended(1),bikjang:true});
   assert.deepEqual([row.code,row.bikjang,row.rating],[code,1,4]);
 });
 

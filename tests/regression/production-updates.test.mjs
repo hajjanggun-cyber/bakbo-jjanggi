@@ -155,7 +155,7 @@ for (const conflict of [true, false]) {
 test('키 없는 공개 문제에 필요할 때만 랜덤 키 발급, 경쟁 요청 재사용 및 공개·수정 보호',async t=>{
   const db=local(t);
   const a=await db.create({rating:2});
-  const issue=(id,revision)=>db.request('/api/manage?series=2026&link=1',{id,revision});
+  const issue=(id,revision,base=a)=>db.request('/api/manage?series=2026&link=1',{id,revision,base});
   assert.equal((await issue(a.id,a.revision+1)).status,409);
   const first=await (await issue(a.id,a.revision)).json();
   assert.match(first.public_key,/^[a-f0-9]{32}$/);
@@ -166,7 +166,7 @@ test('키 없는 공개 문제에 필요할 때만 랜덤 키 발급, 경쟁 요
   assert.deepEqual({...recorded,public_key:null},a);
   assert.deepEqual(await (await db.read()).json(),await (await db.request('/api/position/key/'+first.public_key)).json());
   const hidden=await db.update(recorded,{archived:true});
-  assert.equal((await issue(hidden.id,hidden.revision)).status,409);
+  assert.equal((await issue(hidden.id,hidden.revision,hidden)).status,409);
   assert.equal((await db.read()).status,404);
   assert.equal((await db.request('/api/position/key/'+first.public_key)).status,404);
 });

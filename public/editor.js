@@ -9,6 +9,12 @@ let editMove, editTap;
     rating = null,
     randomAddress = false,
     linkRequest = null;
+  // Keep the record as loaded, independently of the editable board and hints.
+  const editBase = r => r ? {
+    id:r.id, revision:r.revision, code:r.code, bikjang:r.bikjang ?? 1,
+    rating:r.rating ?? null, moves:r.moves ?? null, unit:r.unit ?? null,
+    archived:r.archived, updated:r.updated
+  } : undefined;
   const code = () => encodeBoard(draft, firstHan, winHan);
   const moves = $("hintMoves"), unit = $("hintUnit");
   const picker = $("hintPickerButton"), options = $("hintOptions");
@@ -462,7 +468,7 @@ let editMove, editTap;
     linkRequest = target;
     updateAddress();
     try {
-      const linked = await api("?link=1", {id:target.id, revision:target.revision});
+      const linked = await api("?link=1", {id:target.id, revision:target.revision, base:editBase(target)});
       // A different problem or save may have been opened while awaiting the reply.
       if (row !== target) return;
       const unchanged = shareable();
@@ -705,7 +711,7 @@ let editMove, editTap;
       row = await api("", {
         expectedId,
         id: target?.id ?? null,
-        revision: target?.revision,
+        revision: target?.revision, base:editBase(target),
         ...(!target ? {randomLink:true} : {}),
         code: code(),
         bikjang: bikjangEnabled,
@@ -740,7 +746,7 @@ let editMove, editTap;
     main.inert = true;
     try {
       temporary = await api("", {
-        id:temporary?.id ?? null, revision:temporary?.revision,
+        id:temporary?.id ?? null, revision:temporary?.revision, base:editBase(temporary),
         code:code(), bikjang:bikjangEnabled, rating, ...hints()
       }, {drafts:true});
       row = null;
@@ -756,7 +762,7 @@ let editMove, editTap;
     if (!temporary || !discard() || !confirm("임시 " + num(temporary.id) + "번을 삭제할까요? 복구할 수 없습니다.")) return;
     main.inert = true;
     try {
-      await api("", {action:"delete", id:temporary.id, revision:temporary.revision}, {drafts:true});
+      await api("", {action:"delete", id:temporary.id, revision:temporary.revision, base:editBase(temporary)}, {drafts:true});
       original = snapshot();
       $("inCode").value = "";
       openRecord(null, true);

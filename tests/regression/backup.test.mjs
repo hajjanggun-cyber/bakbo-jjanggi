@@ -48,11 +48,12 @@ test('백업 원본과 키·비공개·임시 번호·학습 묶음 일치, 손�
   };
   const row=await post('manage?series=2026',{code,id:null,expectedId:1,rating:3,moves:5,unit:'C',randomLink:true});
   await post('manage?series=2026',{code,id:null,expectedId:2,archived:true,randomLink:true});
+  let draft;
   for(let i=0;i<2;i++) {
-    await post('drafts?series=2026',{code,id:null});
+    draft=await post('drafts?series=2026',{code,id:null});
     await post('scanner-masks',{action:'save',rows:[{mask:'0'.repeat(257),c:'r'}]});
   }
-  await post('drafts?series=2026',{id:2,revision:1,action:'delete'});
+  await post('drafts?series=2026',{id:2,revision:1,base:draft,action:'delete'});
   const changes=()=>sql.prepare('SELECT total_changes() n').get().n;
   const before=changes();
   const read=async mode=>unpack(await (await fetch('backup?mode='+mode)).json(),mode.split('&')[0]);

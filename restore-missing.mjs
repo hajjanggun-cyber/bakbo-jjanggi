@@ -1,9 +1,8 @@
 // Only the manager restore handler may submit an approved plan to a transactional adapter.
 import { draftSchema, maskSchema } from './optional-schema.mjs';
-import './public/position.js';
-import './public/backup.js';
+import {forPlan} from './restore-input.mjs';
 
-const {inspect, boardKey, maskGroups}=globalThis.BakboBackup;
+const {boardKey, maskGroups}=globalThis.BakboBackup;
 const targets={
   series:['bakbo_series_2026','id code rating bikjang moves unit archived public_key revision updated'],
   drafts:['bakbo_drafts_v1','id code rating bikjang moves unit archived revision updated'],
@@ -13,7 +12,7 @@ const plans=new WeakMap();
 
 export async function planMissing(source, before, ids, part='series') {
   // Never retain a caller-owned object across asynchronous verification.
-  const [file,snapshot]=await Promise.all([source,before].map(f=>inspect(structuredClone(f))));
+  const [file,snapshot]=await Promise.all([source,before].map(forPlan));
   if (!Object.hasOwn(targets,part) || !['all',part].includes(file.mode) || snapshot.mode!=='all')
     throw Error('복구 항목과 사전 백업을 확인하세요.');
   const columns=targets[part][1].split(' ');

@@ -18,7 +18,7 @@ test('대조 명시적 재공개와 이전 revision 및 중복 expectedId 차단
   const row = await db.hidden();
   await db.update(row,{archived:false});
   assert.equal((await db.read()).status,200);
-  assert.equal((await db.post({id:1,revision:row.revision,code,archived:true})).status,409);
+  assert.equal((await db.post({id:1,revision:row.revision,base:row,code,archived:true})).status,409);
   assert.equal((await db.post({id:null,expectedId:1,code})).status,409);
   assert.equal((await db.read()).status,200);
 });
@@ -101,13 +101,13 @@ test('임시보관은 정식 번호·공개 조회와 분리되고 이전 수정
   assert.equal((await db.read()).status,404);
   assert.equal((await (await db.request('/api/manage?series=2026&latest=1')).json()).id,0);
   await db.create();
-  const update={...fields,id:row.id,revision:row.revision,rating:4};
+  const update={...fields,id:row.id,revision:row.revision,base:row,rating:4};
   assert.equal((await draft(update)).status,200);
   assert.equal((await draft(update)).status,409);
   assert.equal((await draft({...update,action:'delete'})).status,409);
   const [current]=(await (await draft()).json()).rows;
   assert.deepEqual([current.rating,current.bikjang,current.moves,current.unit],[4,0,5,'C']);
-  assert.equal((await draft({action:'delete',id:row.id,revision:current.revision})).status,200);
+  assert.equal((await draft({action:'delete',id:row.id,revision:current.revision,base:current})).status,200);
   assert.equal((await (await draft()).json()).total,0);
   assert.equal((await db.read()).status,200);
   assert.ok((await (await draft({id:null,...fields})).json()).id>row.id);

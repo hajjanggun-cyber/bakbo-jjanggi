@@ -49,3 +49,39 @@
   #fullRestore table {font-size:14px}
   #fullRestore th,#fullRestore td {padding:5px 3px}
 }
+#overwriteReview {border:1px solid #dccaad;border-radius:12px;padding:12px;background:#fff}
+#overwriteReview p {margin:0;border-left:4px solid #963e27;background:#fff0e5;padding:10px;color:#7c301e}
+#overwriteReview h3 {font-size:18px;margin:12px 0 4px}
+#overwriteReview small {color:#165748;font-weight:700}
+#overwriteReview .reviewBoards {display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#overwriteReview figure {margin:0;text-align:center;font-weight:bold;min-width:0}
+#overwriteReview canvas {position:static;display:block;width:100%;height:auto;margin:6px auto}
+#overwriteReview table {table-layout:fixed;white-space:normal;overflow-wrap:anywhere;text-align:center;font-size:15px}
+#overwriteReview td:last-child {color:#92391f;font-weight:700}
+#overwriteReview label {margin-top:10px;display:flex;align-items:center;gap:10px;padding:12px;background:#f6f0e5;font-weight:bold;cursor:pointer;border-radius:8px}
+#overwriteCheck {width:22px;height:22px;accent-color:#165748;flex-shrink:0}
+#overwriteNav:not([hidden]) {display:flex;gap:10px}
+@media(max-width:510px){#overwriteReview .reviewBoards {grid-template-columns:1fr}}
+#deleteReview {margin:14px 0}
+#deleteNotice,#fullRestore .deleteNumber {color:#912e1b;background:#fff0e9;font-weight:bold}
+#deleteNotice {padding:12px;border-left:4px solid #9d321e;font-size:18px;white-space:pre-line}
+#deleteGroups>div {background:white;border:1px solid #dfd2bd;border-radius:12px;overflow:hidden;margin-top:12px}
+#deleteGroups h3 {font-size:17px;margin:0;padding:9px 12px;background:#f5efe3;color:#89311e}
+#deleteGroups .deleteEntries {max-height:min(30dvh,240px);overflow:auto;overflow-wrap:anywhere}
+#deleteGroups p {margin:9px 12px}
+#deleteGroups small {margin:0}
+#deleteGroups label {display:flex;align-items:center;gap:10px;padding:12px;background:#f9f4ec;font-weight:bold;cursor:pointer}
+#deleteGroups input {flex-shrink:0;width:22px;height:22px;accent-color:#165748}
+#backupDialog #keepExisting,#backupDialog #deleteCount {color:#165748;font-weight:bold}
+#bulkRestore {border-bottom:1px solid #dccaad;padding-bottom:14px}
+#bulkRestore h3,#bulkSummary,#bulkNote {color:#165748}
+#backupDialog #bulkRestore .backupStats {grid-template-columns:repeat(3,1fr);margin:12px 0}
+#backupDialog #bulkRestore .backupStats div+div {border-left:1px solid #ded3c2}
+#bulkBar {width:100%;height:18px;accent-color:#165748}
+#bulkRestore p {background:#fff0e7;color:#782d1b;padding:10px;border-left:4px solid #9b4227}
+#bulkNote {white-space:pre-line;overflow-wrap:anywhere;font-weight:bold;margin-bottom:10px}
+#bulkSummary {cursor:pointer;font-weight:bold}
+#bulkIds {max-height:160px;overflow:auto;overflow-wrap:anywhere}
+#bulkAgree:not([hidden]) {display:flex;align-items:center;gap:10px;padding:12px;background:#f5efe3;border-radius:10px;margin:10px 0}
+#bulkCheck {width:22px;height:22px;flex-shrink:0;accent-color:#165748}
+#backupDialog #bulkStop {color:#853828}

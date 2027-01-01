@@ -56,7 +56,11 @@ test('회전·반사·진영 교환과 선수, 단일 요청 및 불완전한 �
   const codes=['HC03g21p85k','HH04k68p86g','HH05g23p85k','CC03k21s85g','CH04g66s84k'];
   const rows=Array.from({length:21},(_,i)=>({id:i+1,code:codes[i]||'CH03g21p85k'}));
   rows[20].code='CC85g21s03k';
-  for(const {id,code} of rows) await db.save({id:null,expectedId:id,code,archived:id===21},201);
+  let first;
+  for(const {id,code} of rows) {
+    const saved=await db.save({id:null,expectedId:id,code,archived:id===21},201);
+    if(id===1) first=saved;
+  }
   assert.equal((await db.request('/api/drafts?series=2026',{id:null,code:'HH03g21p85k'})).status,201);
   assert.equal((await db.request('/api/manage?series=2026&duplicates=1',{board:'bad'})).status,400);
   let calls=0;
@@ -68,7 +72,7 @@ test('회전·반사·진영 교환과 선수, 단일 요청 및 불완전한 �
   };
   assert.deepEqual([...await duplicateIds(target,load)],[1,2,3,4,5,21]);
   assert.equal(calls,1);
-  await db.update({id:1,revision:1,code:rows[0].code},{code:'CH03g21p85k'});
+  await db.update(first,{code:'CH03g21p85k'});
   assert.deepEqual([...await duplicateIds(target,load)],[2,3,4,5,21]);
   assert.equal((await duplicateIds(decodeBoard('HH03g21r85k'),load)).length,0);
   for(const result of [{total:21,rows:[]},{ids:[1,1]},{ids:[0]}])

@@ -44,7 +44,7 @@ export function local(t, observeQuery) {
     return r.json();
   }
   const create = (fields = {}) => save({id:null, expectedId:1, code, ...fields}, 201);
-  const update = (row, fields) => save({id:row.id, revision:row.revision, code:row.code, ...fields}, 200);
+  const update = (row, fields) => save({id:row.id, revision:row.revision, base:row, code:row.code, ...fields}, 200);
   async function hidden() {
     const row = await update(await create({rating:4,bikjang:false}), {archived:true});
     assert.equal(row.archived, 1);
