@@ -41,19 +41,42 @@ async function init(){
   else globalThis.BakboShortHeader(bg,{seal,first,win,title,rating,bikjang:data.bikjang!==false});
   const labels=['카운트다운','힌트 1','힌트 2','마무리 화면','해설','정답'];
   const order=v?[0,1,2,5,3]:[0,1,2,4,5,3];
-  const phrases=['더 많은 박보 문제는?','더 많은 문제를 만나보세요','다음 문제에 도전하세요',
-    '재미있는 박보장기가 가득한 곳','날마다 새로운 장기 문제','장기 실력을 키우고 싶다면?',
-    '또 다른 묘수가 궁금하다면?','구독하고 다음 문제도 만나보세요'];
+  const defaultEnding='더 많은 박보 문제는?';
+  const phrases=[
+    "직접 장기를 놓아보려면?",
+    "내 손으로 직접 풀어보세요",
+    "다른 수도 놓아보세요",
+    "직접 한 수 놓아보세요",
+    "생각한 수를 놓아보세요",
+    "직접 풀어보고 싶다면?",
+    "직접 장기를 두고 싶다면?",
+    "또 다른 묘수가 궁금하다면?",
+    "다른 묘수도 궁금하신가요?",
+    "숨겨진 묘수를 만나보세요",
+    "다음 묘수가 궁금하다면?",
+    "기막힌 묘수가 더 있습니다",
+    "더 멋진 묘수를 만나보세요",
+    "또 다른 묘수를 찾아보세요",
+    "더 많은 박보 문제는?",
+    "더 많은 박보가 궁금하다면?",
+    "새로운 박보를 만나보세요",
+    "더 많은 박보에 도전하세요",
+    "재미있는 박보가 가득한 곳",
+    "다음 박보도 풀어보세요"
+  ];
   const phrase=$('endingPhrase'), custom=$('endingCustom'), storageKey='bakbo:ending:'+(v?'short':'long');
-  phrases.forEach((value,i)=>phrase.add(new Option(value,String(i))));
+  phrases.forEach(value=>phrase.add(new Option(value,value)));
+  phrase.value=defaultEnding;
   phrase.add(new Option('직접 입력','custom'));
   let saved;
   try{saved=JSON.parse(localStorage.getItem(storageKey));}catch{}
-  if(saved && [...phrase.options].some(o=>o.value===saved.choice))phrase.value=saved.choice;
+  // Previously saved numeric choices used a different order.
+  if(saved?.choice==='6')phrase.value='또 다른 묘수가 궁금하다면?';
+  else if(saved && [...phrase.options].some(o=>o.value===saved.choice))phrase.value=saved.choice;
   if(typeof saved?.custom==='string')custom.value=saved.custom.slice(0,60);
   custom.hidden=phrase.value!=='custom';
   function endingPhrase(){
-    return phrase.value==='custom' ? custom.value.replace(/\s+/g,' ').trim() || phrases[0] : phrases[Number(phrase.value)];
+    return phrase.value==='custom' ? custom.value.replace(/\s+/g,' ').trim() || defaultEnding : phrase.value;
   }
   function updateEnding(){
     custom.hidden=phrase.value!=='custom';
@@ -61,32 +84,15 @@ async function init(){
     select(3);
   }
   phrase.onchange=updateEnding;custom.oninput=updateEnding;
-  $('endingReset').onclick=()=>{phrase.value='0';custom.value='';updateEnding();};
+  $('endingReset').onclick=()=>{phrase.value=defaultEnding;custom.value='';updateEnding();};
   function endingText(x,offset=0){
     const value=endingPhrase(), width=v?510:425, size=39;
     ctx.save();ctx.font='700 '+size+'px Bakbo';
     const measured=ctx.measureText(value).width;
-    if(measured<=width){
-      ctx.restore();
-      if(v)return [{value,y:short.bottom+76,size}];
-      text(ctx,value,x,469+offset,size,milk,width);return;
-    }
-    // Split close to the middle, preferring a nearby space. Fit both lines
-    // without changing the board, separator or channel name.
-    const chars=Array.from(value);
-    let mid=Math.ceil(chars.length/2),split=mid;
-    for(let d=0;d<=Math.min(8,mid-1);d++){
-      if(chars[mid-d]===' '){split=mid-d;break;}
-      if(chars[mid+d]===' '){split=mid+d;break;}
-    }
-    const lines=[chars.slice(0,split).join('').trim(),chars.slice(split).join('').trim()];
-    const longest=Math.max(...lines.map(s=>ctx.measureText(s).width));
-    const fitted=Math.min(v?32:size,Math.floor(size*width/Math.max(1,longest)));
     ctx.restore();
-    const center=v?short.bottom+72:469+offset,step=Math.min(v?36:43,fitted+5);
-    const rows=lines.map((value,i)=>({value,y:center+(i-.5)*step,size:fitted}));
-    if(v)return rows;
-    rows.forEach(row=>text(ctx,row.value,x,row.y,row.size,milk,width));
+    const fitted=Math.min(size,Math.floor(size*width/Math.max(1,measured)));
+    if(v)return [{value,y:short.bottom+76,size:fitted}];
+    text(ctx,value,x,469+offset,fitted,milk,width);
   }
   const enabled=[true,!!moves,!!piece,true,true,true];
   function panel(x,y,w,h,r){

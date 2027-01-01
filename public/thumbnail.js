@@ -20,7 +20,6 @@ import {recallZipFolder,rememberZipFolder,chooseZipFolder,problemFolder,savedFol
       rating: [292, 276, 48, 42], headline: [globalThis.BakboShort.center, 431, 775, 188, 97],
     },
   };
-  const cuts = ["당신의", "첫 수,", "외통이", "숨겨진", "이 수가", "어떤 말을", "외통까지"];
   const defaultHook = "당신의 첫 수는?";
   const shortHooks = [
     ["고수라면", "풀어봐!"],
@@ -82,7 +81,7 @@ import {recallZipFolder,rememberZipFolder,chooseZipFolder,problemFolder,savedFol
     ["어떤 말을", "둘까요?"],
   ];
   const accents = new Map(shortHooks.map(([lead, end]) => [lead + " " + end, lead]));
-  const customIndex = () => data.vertical ? 0 : cuts.length;
+  const customIndex = () => 0;
 
   function shortHeadline() {
     const [x, y, width, , maximum] = layout.headline;
@@ -163,9 +162,9 @@ import {recallZipFolder,rememberZipFolder,chooseZipFolder,problemFolder,savedFol
   function headline() {
     const [x, y, width, height, maximum] = layout.headline;
     if (data.vertical) return shortHeadline();
-    const split = cuts[preset.selectedIndex];
+    const split = preset.selectedIndex ? accents.get(preset.value) : null;
     const text = split ? preset.value : custom.value.trim().normalize("NFC");
-    const lines = split ? [split, text.slice(split.length).trim()] : text.split("\n");
+    const lines = split ? [split, text.slice(split.length).trim()] : text === defaultHook ? ["당신의", "첫 수는?"] : text.split("\n");
     const slot = height / lines.length;
     lines.forEach((line, i) => {
       if (!line.trim()) return;
@@ -338,15 +337,15 @@ import {recallZipFolder,rememberZipFolder,chooseZipFolder,problemFolder,savedFol
       return message("매니저에서 문제와 난이도를 선택한 뒤 썸네일을 열어 주세요.");
     }
     layout = data.vertical ? layouts.short : layouts.long;
+    preset.replaceChildren(preset.lastElementChild);
+    for (const phrase of accents.keys()) {
+      const option = document.createElement("option");
+      option.textContent = phrase;
+      preset.append(option);
+    }
+    preset.selectedIndex = 0;
+    custom.value = defaultHook;
     if (data.vertical) {
-      preset.replaceChildren(preset.lastElementChild);
-      for (const phrase of accents.keys()) {
-        const option = document.createElement("option");
-        option.textContent = phrase;
-        preset.append(option);
-      }
-      preset.selectedIndex = 0;
-      custom.value = defaultHook;
       custom.rows = 1;
       custom.placeholder = "한 줄 문구를 입력하세요.";
     }
@@ -379,7 +378,7 @@ import {recallZipFolder,rememberZipFolder,chooseZipFolder,problemFolder,savedFol
     };
     el("reset").onclick = () => {
       preset.selectedIndex = 0;
-      custom.value = data.vertical ? defaultHook : "";
+      custom.value = defaultHook;
       render();
     };
     for (const ext of ["jpg", "png"]) el(ext).onclick = () => download(ext);

@@ -240,22 +240,39 @@ def verify(page, name):
             assert '초' not in tab.evaluate('window.drawn')
             assert short_regions()==clock_regions
     assert tab.locator('#endingPhrase option').all_text_contents() == [
-        '더 많은 박보 문제는?', '더 많은 문제를 만나보세요', '다음 문제에 도전하세요',
-        '재미있는 박보장기가 가득한 곳', '날마다 새로운 장기 문제',
-        '장기 실력을 키우고 싶다면?', '또 다른 묘수가 궁금하다면?',
-        '구독하고 다음 문제도 만나보세요', '직접 입력']
+        "직접 장기를 놓아보려면?",
+        "내 손으로 직접 풀어보세요",
+        "다른 수도 놓아보세요",
+        "직접 한 수 놓아보세요",
+        "생각한 수를 놓아보세요",
+        "직접 풀어보고 싶다면?",
+        "직접 장기를 두고 싶다면?",
+        "또 다른 묘수가 궁금하다면?",
+        "다른 묘수도 궁금하신가요?",
+        "숨겨진 묘수를 만나보세요",
+        "다음 묘수가 궁금하다면?",
+        "기막힌 묘수가 더 있습니다",
+        "더 멋진 묘수를 만나보세요",
+        "또 다른 묘수를 찾아보세요",
+        "더 많은 박보 문제는?",
+        "더 많은 박보가 궁금하다면?",
+        "새로운 박보를 만나보세요",
+        "더 많은 박보에 도전하세요",
+        "재미있는 박보가 가득한 곳",
+        "다음 박보도 풀어보세요", '직접 입력']
     tab.click('#endingReset')
-    assert tab.input_value('#endingPhrase') == '0'
+    assert tab.input_value('#endingPhrase') == '더 많은 박보 문제는?'
     if name=='long':
         # C panel fill and lower outer border, aligned with the bottom-row Cho king (y=1022).
         pixel=lambda x,y: tab.locator('#preview').evaluate('(c,p)=>Array.from(c.getContext("2d").getImageData(p[0],p[1],1,1).data)',[x,y])[:3]
         assert pixel(40,869)==[73,110,100]
         assert pixel(247,1020)==[241,223,163]
         assert pixel(247,1023)==[130,158,150]
-    tab.select_option('#endingPhrase', '6')
+    tab.select_option('#endingPhrase', '또 다른 묘수가 궁금하다면?')
     assert '또다른묘수가궁금하다면?' in ''.join(tab.evaluate('window.drawn')).replace(' ','')
     tab.select_option('#endingPhrase', 'custom')
     tab.fill('#endingCustom', '장기문제'*15)
+    assert '장기문제'*15 in tab.evaluate('window.drawn')
     assert tab.locator('#preview').evaluate('(c)=>c.width') in (1920,1080)
     tab.fill('#endingCustom', '오늘도 함께 도전하세요!')
     assert '오늘도함께도전하세요!' in ''.join(tab.evaluate('window.drawn')).replace(' ','')
@@ -265,7 +282,7 @@ def verify(page, name):
     assert tab.input_value('#endingCustom') == '오늘도 함께 도전하세요!'
     tab.locator('.item').nth(ending_index).locator('button').first.click()
     ending=tab.locator('#preview').evaluate('(c)=>c.toDataURL()')
-    tab.select_option('#endingPhrase','0')
+    tab.select_option('#endingPhrase','더 많은 박보 문제는?')
     assert tab.locator('#preview').evaluate('(c)=>c.toDataURL()') != ending
     tab.select_option('#endingPhrase','custom')
     assert tab.locator('#preview').evaluate('(c)=>c.toDataURL()') == ending
