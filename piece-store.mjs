@@ -1,10 +1,11 @@
+import { maskSchema } from './optional-schema.mjs';
 // Authenticated manager only. One row per confirmed mask per save, for batch undo.
 export async function pieceStore(req, db, json) {
   const table = "scanner_masks_v1";
   const valid = s => typeof s === "string" && /^[01][a-f0-9]{256}$/.test(s);
   const piece = c => typeof c === "string" && /^[grhECApkRmecas]$/.test(c);
   if (!["GET","POST"].includes(req.method)) return json({},405);
-  await db.prepare("CREATE TABLE IF NOT EXISTS scanner_masks_v1(id INTEGER PRIMARY KEY, batch TEXT NOT NULL, mask TEXT NOT NULL, c TEXT NOT NULL, created INTEGER NOT NULL, UNIQUE(batch,mask))").run();
+  await db.prepare(maskSchema).run();
   if (req.method === "POST") {
     if (!req.headers.get("Content-Type")?.startsWith("application/json")) return json({},415);
     const raw = await req.text();

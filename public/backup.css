@@ -32,3 +32,20 @@
 #restorePages:not([hidden]) {display:flex;gap:12px;align-items:center;justify-content:center}
 #backupDialog #restorePages button {width:auto;font-size:15px}
 #restoreNote:not(:empty) {white-space:pre-line;overflow-wrap:anywhere;color:#165748;margin:10px 0}
+#fullRestore {border-top:1px solid #dccaad;padding-top:14px;margin-top:18px}
+#fullRestore summary {cursor:pointer;color:#843926;font-size:18px;font-weight:700;padding:6px 0}
+#fullRestore .fullTable {overflow-x:auto}
+#fullRestore table {width:100%;text-align:right;border-collapse:collapse;white-space:nowrap;font-variant-numeric:tabular-nums}
+#fullRestore th,#fullRestore td {padding:6px;border-bottom:1px solid #e1d8c6}
+#fullRestore th:first-child {text-align:left}
+#fullChanges,#fullReceipt,#fullWarning {white-space:pre-line;overflow-wrap:anywhere;margin:12px 0}
+#fullChanges {max-height:180px;overflow:auto}
+#fullWarning,#fullChanges {color:#853828}
+#fullReceipt {color:#165748}
+#fullRestore button,#fullPhrase {width:100%;margin-top:10px;font-size:17px}
+#fullPhrase {padding:10px;border:1px solid #a28c68;border-radius:8px}
+#backupDialog #fullApply {background:#8a3428;color:white}
+@media(max-width:500px){
+  #fullRestore table {font-size:14px}
+  #fullRestore th,#fullRestore td {padding:5px 3px}
+}

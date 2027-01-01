@@ -1,10 +1,10 @@
 // Read-only. Optional tables may not have been created on a new installation.
-const tables = {
+export const tables = {
   series: 'bakbo_series_2026',
   drafts: 'bakbo_drafts_v1',
   masks: 'scanner_masks_v1',
 };
-const fields = {
+export const fields = {
   series: 'id code rating bikjang moves unit archived public_key revision updated',
   drafts: 'id code rating bikjang moves unit archived revision updated',
   masks: 'id batch mask c created',

@@ -191,7 +191,7 @@ async function restoreUI(t) {
   const tabs=dialog.querySelectorAll('.backupTabs button');
   await tabs[2].onclick();
   async function load(rows) {
-    const payload=JSON.stringify(await file(rows));
+    const payload=JSON.stringify(Array.isArray(rows)?await file(rows):rows);
     Object.defineProperty(input,'files',{configurable:true,value:[{name:'mock.json',size:payload.length,text:()=>payload}]});
     await input.onchange();
   }
@@ -270,4 +270,95 @@ test('복구 A안 · 폴더 지원이 없거나 저장 취소 시 쓰기 금지,
   assert.equal(boxes().length,0);
   assert.equal(action.disabled,true);
   assert.deepEqual(actions,[]);
+});
+
+const draft=id=>{
+  const {public_key,...data}=row(id,{archived:1});
+  return data;
+};
+const mask=(id,batch,shape=id,c='r')=>({id,batch,c,mask:shape.toString(16).padStart(257,'0'),created:1700000000000});
+const archive=(drafts=[],masks=[],series=[],mode='all')=>
+  globalThis.BakboBackup.pack({series,drafts,masks,sequence:Math.max(0,...drafts.map(r=>r.id))},mode);
+function manage(fixture,path,body) {
+  return worker.fetch(new Request(origin+'/api/'+path,{
+    method:body?'POST':'GET',headers:{Origin:origin,Authorization:'BakboKey '+fixture.key,'Content-Type':'application/json'},
+    body:JSON.stringify(body)
+  }),{DB:fixture.db,ADMIN_KEY:fixture.key});
+}
+const records=(fixture,table)=>fixture.sql.prepare('SELECT * FROM '+table+' ORDER BY id').all().map(r=>({...r}));
+test('임시 선택 복구 · 정식 동일 번호 유지, 임시 전용 파일과 다음 자동 번호 및 비공개 확인',async t=>{
+  const {fixture,w,load,boxes,action,dialog}=await restoreUI(t);
+  w.confirm=()=>true;
+  const original=fixture.read(), book=await archive([draft(1),draft(9)],[],[row(9)]);
+  await load(book);
+  assert.deepEqual(boxes().map(b=>b.value),['9','drafts-1','drafts-9']);
+  boxes()[1].click();
+  assert.equal(boxes()[0].disabled,true);
+  await action.onclick();
+  assert.equal(fixture.sql.prepare("SELECT name FROM sqlite_schema WHERE name='bakbo_drafts_v1'").get(),undefined);
+  await action.onclick();
+  assert.match(dialog.querySelector('output').textContent,/복구 완료 · 임시저장/);
+  await load(await archive([draft(9)],[],[],'drafts'));
+  boxes()[0].click();
+  await action.onclick();
+  await action.onclick();
+  assert.deepEqual(records(fixture,'bakbo_drafts_v1'),[draft(1),draft(9)]);
+  assert.deepEqual(fixture.read(),original);
+  assert.equal((await fixture.view(9)).status,404);
+  const next=await manage(fixture,'drafts?series=2026',{id:null,code});
+  assert.equal((await next.json()).id,10);
+  await load(book);
+  assert.deepEqual(boxes().map(b=>b.value),['9']);
+});
+test('학습 묶음 선택 복구 · 동일 마스크 횟수, 저장 시각, 원래 순서, 마지막 묶음 취소',async t=>{
+  const {fixture,w,load,boxes,action,dialog}=await restoreUI(t);
+  w.confirm=()=>true;
+  const a=randomUUID(),b=randomUUID(),rows=[mask(3,a),mask(4,a),mask(6,b,3)];
+  const book=await archive([],rows);
+  await load(book);
+  assert.equal(boxes().length,2);
+  for (const box of boxes()) box.click();
+  await action.onclick();
+  assert.match(dialog.querySelector('#restoreNote').textContent,/누락 3건/);
+  await action.onclick();
+  assert.deepEqual(records(fixture,'scanner_masks_v1'),rows);
+  const latest=await (await manage(fixture,'scanner-masks')).json();
+  assert.deepEqual([latest[0].batch,latest[0].n],[b,2]);
+  await load(book);
+  assert.equal(boxes().length,0);
+  await manage(fixture,'scanner-masks',{action:'undo',batch:b});
+  assert.deepEqual(records(fixture,'scanner_masks_v1'),rows.slice(0,2));
+  await load(book);
+  assert.equal(boxes().length,1);
+});
+test('학습 일부만 누락되면 누락분만 복원, 정답·묶음·번호 충돌은 덮어쓰기 금지',async t=>{
+  const {fixture,w,load,boxes,action}=await restoreUI(t);
+  w.confirm=()=>true;
+  const batch=randomUUID(), a=mask(5,batch), b=mask(6,batch);
+  await load(await archive([],[a]));
+  boxes()[0].click();
+  await action.onclick();
+  await action.onclick();
+  const blocked=[mask(9,randomUUID(),5,'p'),mask(7,batch,5),mask(5,randomUUID(),10)];
+  for(const r of blocked) {
+    const selection=await archive([],[r]);
+    await load(selection);
+    assert.equal(boxes().length,0);
+    assert.equal((await api(fixture)({action:'prepare',selection})).status,409);
+  }
+  await load(await archive([],[a,b]));
+  boxes()[0].click();
+  await action.onclick();
+  await action.onclick();
+  assert.deepEqual(records(fixture,'scanner_masks_v1'),[a,b]);
+});
+test('학습 기록 50건 상한은 묶음을 자르지 않으며 자료 혼합 요청은 차단',async t=>{
+  const {fixture,load,boxes,action}=await restoreUI(t);
+  const a=randomUUID(),b=randomUUID(),rows=Array.from({length:51},(_,i)=>mask(i+1,i<32?a:b));
+  await load(await archive([],rows));
+  boxes()[1].click();
+  assert.ok(boxes()[0].disabled);
+  assert.match(action.textContent,/32건/);
+  for(const selection of [await archive([],rows),await archive([draft(1)],[rows[0]])])
+    assert.equal((await api(fixture)({action:'prepare',selection})).status,400);
 });

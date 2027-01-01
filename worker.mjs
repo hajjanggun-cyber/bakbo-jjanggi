@@ -1,3 +1,4 @@
+import { draftSchema, duplicateIndexKey } from './optional-schema.mjs';
 import { restore } from "./restore-api.mjs";
 import { backup } from "./backup.mjs";
 import { pieceStore } from "./piece-store.mjs";
@@ -47,10 +48,6 @@ async function learningSession(req, key, origin) {
   const match = cookie?.slice(cookieName.length+1).match(/^(\d{13})\.([A-Za-z0-9+/]{43}=)$/);
   return !!match && Number(match[1]) > Date.now() && learningSignature(key, match[1], match[2]);
 }
-const draftSchema = `CREATE TABLE IF NOT EXISTS bakbo_drafts_v1 (
-  id INTEGER PRIMARY KEY AUTOINCREMENT, code TEXT NOT NULL, bikjang INTEGER NOT NULL,
-  rating INTEGER, moves INTEGER, unit TEXT, archived INTEGER NOT NULL DEFAULT 1,
-  revision INTEGER NOT NULL DEFAULT 1, updated TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)`;
 async function writeDraft(db, data, position) {
   const fresh = data.id === null && !data.action;
   if (!fresh && (!Number.isSafeInteger(data.id) || data.id < 1 ||
@@ -76,14 +73,6 @@ async function writeDraft(db, data, position) {
 // The original bakbo_positions and bakbo_links remain untouched for recovery.
 const schema =
   "CREATE TABLE IF NOT EXISTS bakbo_series_2026 (id INTEGER PRIMARY KEY, code TEXT NOT NULL, rating INTEGER CHECK(rating BETWEEN 1 AND 5), bikjang INTEGER NOT NULL DEFAULT 1, revision INTEGER NOT NULL DEFAULT 1, archived INTEGER NOT NULL DEFAULT 0, updated TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)";
-// Stored codes normally list squares in ascending order. Put older unordered
-// records and extended headers in one fallback bucket without rewriting rows.
-const unordered = Array.from({length:31}, (_,i)=>{
-  const start = 3 + 3*i;
-  return `(length(code)>=${start+5} AND substr(code,${start},2)>=substr(code,${start+3},2))`;
-});
-const duplicateIndexKey = `CASE WHEN length(code)%3<>2 OR ${unordered.join(" OR ")} THEN '' ELSE code END`;
-
 function orderedCode({a,h}) {
   return (h ? "H" : "C") + Object.entries(a).map(([i,c])=>i.padStart(2,"0")+c).join("");
 }
@@ -231,7 +220,7 @@ export default {
             })
           : json({ error: "공개되지 않은 문제입니다." }, 404);
       }
-      if (path === "/api/restore-missing") {
+      if (path === "/api/restore-missing" || path === "/api/restore-all") {
         if (!(await authorized(req, env.ADMIN_KEY))) return json({},401);
         return await restore(req,env,json);
       }
