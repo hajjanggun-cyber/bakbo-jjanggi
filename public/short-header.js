@@ -43,7 +43,10 @@ globalThis.BakboShortHeader = function(c,{seal,first,win,title,rating,bikjang=tr
     }
     c.stroke();
   }
+  c.save();
+  c.imageSmoothingQuality="high";
   c.drawImage(seal,182,86,88,88);
+  c.restore();
   label('박보장기',400,130,57,226);
   label(title,643,130,48,224,gold);
 

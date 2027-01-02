@@ -1,4 +1,4 @@
-import './short-header.js?v=shortSafe1';
+import './short-header.js?v=sealC1';
 import './short-layout.js?v=longC1';
 import './long-header.js?v=longC1';
 import './phase-badge.js?v=shortSafe1';
@@ -17,7 +17,7 @@ async function init(){
   const {vertical:v,firstHan,winHan,moves,name,title,rating,level}=data;
   const king=han=>image('/assets/'+(han?'han':'cho')+'-king.png');
   const [board,seal,first,win,piece,fonts]=await Promise.all([
-    image(data.board),image(v?'/assets/title-piece.png':'/assets/title-long-c.png'),king(firstHan),king(winHan),
+    image(data.board),image('/assets/title-long-c.png'),king(firstHan),king(winHan),
     data.art?image(data.art):null,document.fonts.load('700 50px Bakbo','한글')
   ]);
   if(!fonts.length)throw Error('한글 글꼴을 불러오지 못했습니다.');

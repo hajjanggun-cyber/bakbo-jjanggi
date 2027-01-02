@@ -198,14 +198,14 @@ test('숏폼 제목판 A안 금색 전통 격자 문양은 네 모서리에서�
       assert.ok(normalized.some(([,u])=>u===30)&&normalized.some(([,u,v])=>v===30));
       if(i===0)first=normalized;else assert.deepEqual(normalized,first);
     }
-    assert.match(read('shortform.html'),/short-header\.js\?v=shortSafe1/);
-    assert.match(read('media.js'),/short-header\.js\?v=shortSafe1/);
+    assert.match(read('shortform.html'),/short-header\.js\?v=sealC1/);
+    assert.match(read('media.js'),/short-header\.js\?v=sealC1/);
     // The entry and its board scaling dependencies must share the current cache revision.
     const editor = new JSDOM(read('media.html'));
     try {
       const entries = editor.window.document.querySelectorAll('script[type="module"][src^="/media.js"]');
       assert.equal(entries.length,1);
-      assert.equal(entries[0].getAttribute('src'),'/media.js?v=longC1');
+      assert.equal(entries[0].getAttribute('src'),'/media.js?v=sealC1');
     } finally { editor.window.close(); }
     assert.match(read('media.js'),/short-layout\.js\?v=longC1'/);
     assert.match(read('media.js'),/clock\.js\?v=longC1'/);

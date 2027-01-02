@@ -44,6 +44,7 @@ def verify_short_layout(page):
             tab.wait_for_function("document.querySelector('#unit').value==='r'")
             assert tab.evaluate("boardCrop") == [70,478,790,874]
             recording = header(tab, selector)
+            assert tab.locator("#titlePiece").evaluate("img=>[img.naturalWidth,img.naturalHeight]")==[512,512]
             assert tab.title()=='숏폼촬영'
             assert tab.locator('link[rel=icon]').get_attribute('href')=='/favicon-studio.svg'
             tab.wait_for_selector('#live')
