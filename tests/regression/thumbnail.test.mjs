@@ -60,7 +60,7 @@ test('대조 썸네일 새 창에 현재 문제 배치와 수동 난이도를 �
       get(vertical?'shortCover':'longCover').click();
       assert.equal(key,'bakbo:cover');
       assert.equal(destination,'/thumbnail?v=coverC1');
-      assert.deepEqual(received,{vertical,title:'새 문제',firstHan:true,rating:i+1,level,board:'data:image/png;base64,fixture'});
+      assert.deepEqual(received,{...(vertical?{regions:JSON.parse(run('JSON.stringify(pieceRegions(window.painted))'))}:{}),vertical,title:'새 문제',firstHan:true,rating:i+1,level,board:'data:image/png;base64,fixture'});
       assert.equal(run('encodeBoard(window.painted,firstHan,winHan)'),code);
     }
   }

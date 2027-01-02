@@ -1,4 +1,4 @@
-import './short-layout.js?v=boardScale1';
+import './short-layout.js?v=sharpC1';
 import {recallZipFolder,rememberZipFolder,chooseZipFolder,problemFolder,savedFolderPath,showSavedStatus,showPlainStatus,saveFileToFolder,thumbnailFilename} from './zip-folder.js?v=11';
 "use strict";
 (() => {
@@ -258,7 +258,7 @@ import {recallZipFolder,rememberZipFolder,chooseZipFolder,problemFolder,savedFol
       ctx.fillRect(710, 170, 484, 2);
     }
     if (data.vertical) {
-      scaledBoard ??= globalThis.BakboScaleShortBoard(board);
+      scaledBoard ??= globalThis.BakboScaleShortBoard(board,data.regions);
       ctx.drawImage(scaledBoard, x, y);
     } else {
       ctx.drawImage(board, x, y, w, Math.round(w * board.height / board.width));

@@ -36,6 +36,7 @@ test('숏폼 B안 기본 수동 조작부와 별도 출제·내보내기 경로�
   assert.equal(w.document.querySelector('link[rel=icon]')?.getAttribute('href'),long.window.document.querySelector('link[rel=icon]').getAttribute('href'));
   assert.equal(w.document.title,'숏폼촬영');
   w.HTMLCanvasElement.prototype.getContext=()=>new Proxy({
+    getImageData:()=>({data:new Uint8ClampedArray(790*874*4)}),
     fillText(...a){calls.push(a[0])},measureText:s=>({width:s.length*20})
   },{get:(o,k)=>o[k]??(()=>{})});
   w.HTMLImageElement.prototype.decode=async()=>{};
@@ -199,14 +200,35 @@ test('숏폼 제목판 A안 금색 전통 격자 문양은 네 모서리에서�
     }
     assert.match(read('shortform.html'),/short-header\.js\?v=shortSafe1/);
     assert.match(read('media.js'),/short-header\.js\?v=shortSafe1/);
-    // The entry module changed with the 20 ending phrases. Its layout imports retain their own versions.
+    // The entry and its board scaling dependencies must share the current cache revision.
     const editor = new JSDOM(read('media.html'));
     try {
       const entries = editor.window.document.querySelectorAll('script[type="module"][src^="/media.js"]');
       assert.equal(entries.length,1);
-      assert.equal(entries[0].getAttribute('src'),'/media.js?v=phrases1');
+      assert.equal(entries[0].getAttribute('src'),'/media.js?v=sharpC1');
     } finally { editor.window.close(); }
-    assert.match(read('media.js'),/short-layout\.js\?v=boardScale1'/);
-    assert.match(read('media.js'),/clock\.js\?v=boardScale1'/);
+    assert.match(read('media.js'),/short-layout\.js\?v=sharpC1'/);
+    assert.match(read('media.js'),/clock\.js\?v=sharpC1'/);
   }finally{dom.window.close()}
+});
+
+test('숏폼 C안은 장기알 안쪽만 보정하고 채널 변화량을 10 이하로 제한한다',t=>{
+  const {window:w}=new JSDOM('',{runScripts:'outside-only'});
+  t.after(()=>w.close());
+  w.eval(read('short-layout.js'));
+  const data=new Uint8ClampedArray(790*874*4).fill(180);
+  const at=x=>(100*790+x)*4;
+  for(const x of [100,119,150]) data[at(x)]=40;
+  const original=data.slice();
+  const ctx={drawImage(){},getImageData:()=>({data}),putImageData(){}};
+  w.HTMLCanvasElement.prototype.getContext=()=>ctx;
+  w.BakboScaleShortBoard({width:1580,height:1748},[[201,201,80]]);
+  assert.equal(ctx.imageSmoothingQuality,'high');
+  assert.ok(data[at(100)]<40);
+  for(let p=0;p<data.length;p++) {
+    if(data[p]===original[p])continue;
+    const pixel=p>>2;
+    assert.ok(Math.hypot(pixel%790-100,Math.floor(pixel/790)-100)<18.4);
+    assert.ok(p%4!==3 && Math.abs(data[p]-original[p])<=10);
+  }
 });

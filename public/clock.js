@@ -1,4 +1,4 @@
-import './short-layout.js?v=boardScale1';
+import './short-layout.js?v=sharpC1';
 // E안: the short countdown and its search notice share one plaque.
 function shortNotice(ctx,answer){
   const [x,y,w,h]=[72,1240,786,190], r=15;

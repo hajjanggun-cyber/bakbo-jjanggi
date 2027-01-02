@@ -2,7 +2,7 @@ const $ = (id) => document.getElementById(id),
   board = $("board");
 const source = new Image();
 source.onload = () => draw();
-const {step, margin, W, H, xs, ys, pieces, paint: paintBoard} = BakboBoard(source);
+const {step, margin, W, H, xs, ys, pieces, pieceRegions, paint: paintBoard} = BakboBoard(source);
 board.style.aspectRatio = W + " / " + H;
 draft = { ...given.a };
 let states = [{ a: draft }],
@@ -40,6 +40,7 @@ function paint(a, canvas) {
         ctx.lineWidth = 2;
         ctx.stroke();
       }
+  board.onShortBoardPaint?.(canvas, pieceRegions(a));
   board.onLongBoardPaint?.(canvas);
 }
 const red = (c) => "rphgEAC".includes(c),

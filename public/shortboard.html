@@ -14,7 +14,7 @@
 <body data-play data-call-gain="0.05" data-effect-gain="0.05">
 <main id="stage"></main>
 <script src="controls.js?v=voiceLevel1"></script>
-<script src="/board-render.js?v=20261228board1"></script>
+<script src="/board-render.js?v=sharpC1"></script>
 <script src="position.js?v=20261227batch1"></script>
 <script src="setup.js?v=20261221a"></script>
 <script>
@@ -26,7 +26,16 @@
   winHan = given.w;
   hanTop = topHan(given.a);
 </script>
-<script src="game.js?v=voiceLevel1"></script>
+<script src="short-layout.js?v=sharpC1"></script>
+<script>
+  document.getElementById("board").onShortBoardPaint = (canvas, regions) => {
+    const scaled = BakboScaleShortBoard(canvas, regions);
+    canvas.width = scaled.width;
+    canvas.height = scaled.height;
+    canvas.getContext("2d").drawImage(scaled, 0, 0);
+  };
+</script>
+<script src="game.js?v=sharpC1"></script>
 <script>
   // The controls belong to this isolated board. Only the shortform parent uses this bridge.
   window.setAudio = (enabled, gender) => {

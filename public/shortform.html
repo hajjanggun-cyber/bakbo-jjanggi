@@ -145,14 +145,14 @@ summary span{float:right}
 </aside></main>
 <script id="initial" type="application/json">{"num":"002","code":"HH03k04c09p10p11p12c67g76C85C","moves":7,"unit":"p","rating":null,"t1":25,"t2":30,"t3":35}</script>
 <script id="positionScript" src="position.js?v=20261227batch1"></script>
-<script id="boardScript" src="board-render.js?v=20261228board1"></script>
+<script id="boardScript" src="board-render.js?v=sharpC1"></script>
 <script id="headerScript" src="short-header.js?v=shortSafe1"></script>
-<script id="layoutScript" src="short-layout.js?v=boardScale1"></script>
+<script id="layoutScript" src="short-layout.js?v=sharpC1"></script>
 <script id="phaseScript" src="phase-badge.js?v=shortSafe1"></script>
 <script>
 const $=id=>document.getElementById(id), screenCanvas=$('frame'),ctx=screenCanvas.getContext('2d');
 const source=new Image(), board=document.createElement('canvas');
-const {paint, drawPiece} = BakboBoard(source);
+const {paint, drawPiece, pieceRegions} = BakboBoard(source);
 let scaledBoard;
 // Keep the pointer outside the observed stage and out of hit testing.
 function attachRecordingPointer(doc){
@@ -184,7 +184,7 @@ function attachRecordingPointer(doc){
 }
 function paintInitialBoard(a){
  paint(a,board);
- scaledBoard=globalThis.BakboScaleShortBoard(board);
+ scaledBoard=globalThis.BakboScaleShortBoard(board, pieceRegions(a));
 }
 const gold='#ffe58e',cream='#fffdf2';
 const units={p:'병',C:'포',r:'차',h:'마',E:'상',A:'사',g:'궁',s:'졸',c:'포',R:'차',m:'마',e:'상',a:'사',k:'궁'};
@@ -383,7 +383,7 @@ function solveMode(on){
    frame.hidden=false;applyAudio();update();
  };
  const hash=new URLSearchParams({draft:$('code').value,bikjang:position.bikjang===false?'0':'1'});
- frame.src='shortboard.html?v=voiceLevel1#'+hash;
+ frame.src='shortboard.html?v=sharpC1#'+hash;
  previous.replaceWith(frame);
 }
 $('quiz').onclick=()=>{if(!manualOnly&&solving)solveMode(false)};

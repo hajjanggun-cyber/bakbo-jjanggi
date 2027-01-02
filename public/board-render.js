@@ -124,5 +124,9 @@ function BakboBoard(source) {
     }
     return ctx;
   }
-  return {step, margin, W, H, xs, ys, pieces, drawPiece, paint};
+  function pieceRegions(a) {
+    return Object.entries(a).map(([key, code]) =>
+      [xs[key % 9], ys[Math.floor(key / 9)], pieces[code][2]]);
+  }
+  return {step, margin, W, H, xs, ys, pieces, drawPiece, paint, pieceRegions};
 }
