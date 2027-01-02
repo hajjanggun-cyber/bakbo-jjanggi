@@ -205,10 +205,10 @@ test('숏폼 제목판 A안 금색 전통 격자 문양은 네 모서리에서�
     try {
       const entries = editor.window.document.querySelectorAll('script[type="module"][src^="/media.js"]');
       assert.equal(entries.length,1);
-      assert.equal(entries[0].getAttribute('src'),'/media.js?v=sharpC1');
+      assert.equal(entries[0].getAttribute('src'),'/media.js?v=longC1');
     } finally { editor.window.close(); }
-    assert.match(read('media.js'),/short-layout\.js\?v=sharpC1'/);
-    assert.match(read('media.js'),/clock\.js\?v=sharpC1'/);
+    assert.match(read('media.js'),/short-layout\.js\?v=longC1'/);
+    assert.match(read('media.js'),/clock\.js\?v=longC1'/);
   }finally{dom.window.close()}
 });
 

@@ -41,7 +41,7 @@ function paint(a, canvas) {
         ctx.stroke();
       }
   board.onShortBoardPaint?.(canvas, pieceRegions(a));
-  board.onLongBoardPaint?.(canvas);
+  board.onLongBoardPaint?.(canvas, pieceRegions(a));
 }
 const red = (c) => "rphgEAC".includes(c),
   X = (i) => i % 9,

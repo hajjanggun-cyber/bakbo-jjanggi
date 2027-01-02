@@ -178,11 +178,24 @@ def verify_short_layout(page):
     assert not errors, f'short board vs media (bounds, channel differences): {errors}'
 
 
+def long_artwork(tab, selector):
+    # Compare the approved title seal and full board at recording resolution.
+    return tab.locator(selector).evaluate("""canvas =>
+      [[48,50,78,78],[496,27,928,1026]].map(([x,y,w,h])=>{
+        const out=document.createElement('canvas');
+        out.width=w;out.height=h;
+        out.getContext('2d').drawImage(canvas,-x,-y);
+        return out.toDataURL();
+      })""")
+
+
 def verify(page, name):
     with page.expect_popup() as popup:
         page.click('#' + name + 'Media')
     tab = popup.value
     tab.wait_for_selector('#zip')
+    if name == 'long':
+        artwork = long_artwork(tab, '#preview')
     assert tab.title()=='10초다운'
     assert tab.input_value('#duration')==('10' if name=='long' else '5')
     assert tab.locator('#seek').get_attribute('max')==('300' if name=='long' else '150')
@@ -326,6 +339,9 @@ def verify(page, name):
         page.click('#' + name + 'Link')
     tab = popup.value
     if name == 'long':
+        tab.wait_for_selector('#frame.header-raster.board-raster')
+        assert tab.locator('#headline img').evaluate('img=>img.naturalWidth') == 512
+        assert long_artwork(tab, '#longHeaderCanvas') == artwork
         tab.wait_for_selector('#dock small')
         assert '5번째 수' in tab.inner_text('#dock small') and '차' in tab.inner_text('#dock small')
         assert tab.title()=='롱폼촬영'

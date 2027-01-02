@@ -295,7 +295,7 @@ let editMove, editTap;
       tab.sessionStorage.setItem(media?"bakbo:media":"bakbo:cover", JSON.stringify({
         vertical, title: row ? "제" + num(row.id) + "문" : temporary ? "임시 " + num(temporary.id) : "새 문제",
         firstHan, rating, level: levels[rating], board: canvas.toDataURL(),
-        ...(vertical ? {regions:pieceRegions(draft)} : {}),
+        ...((vertical || media) ? {regions:pieceRegions(draft)} : {}),
         ...(media ? {...hints(),winHan,bikjang:bikjangEnabled,art:pieceArt(unit.value),name:unit.value?nameOf(unit.value):""} : {}),
       }));
       tab.location.replace(media?"/media?v=intro1":"/thumbnail?v=coverC1");

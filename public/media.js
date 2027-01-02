@@ -1,8 +1,8 @@
 import './short-header.js?v=shortSafe1';
-import './short-layout.js?v=sharpC1';
-import './long-header.js?v=longAlign1';
+import './short-layout.js?v=longC1';
+import './long-header.js?v=longC1';
 import './phase-badge.js?v=shortSafe1';
-import {clock,shortAnswer} from './clock.js?v=sharpC1';
+import {clock,shortAnswer} from './clock.js?v=longC1';
 const short=globalThis.BakboShort;
 import {recallZipFolder,rememberZipFolder,chooseZipFolder,problemFolder,savedFolderPath,showSavedStatus,showPlainStatus,saveFileToFolder,mediaFilename} from './zip-folder.js?v=10';
 const $=id=>document.getElementById(id);
@@ -17,7 +17,7 @@ async function init(){
   const {vertical:v,firstHan,winHan,moves,name,title,rating,level}=data;
   const king=han=>image('/assets/'+(han?'han':'cho')+'-king.png');
   const [board,seal,first,win,piece,fonts]=await Promise.all([
-    image(data.board),image('/assets/title-piece.png'),king(firstHan),king(winHan),
+    image(data.board),image(v?'/assets/title-piece.png':'/assets/title-long-c.png'),king(firstHan),king(winHan),
     data.art?image(data.art):null,document.fonts.load('700 50px Bakbo','한글')
   ]);
   if(!fonts.length)throw Error('한글 글꼴을 불러오지 못했습니다.');
@@ -31,7 +31,7 @@ async function init(){
     c.fillStyle=color;c.fillText(str,x,y,max);c.restore();
   }
   bg.fillStyle='#829e96';bg.fillRect(0,0,W,H);
-  if(!v)globalThis.BakboLongBoard(bg,board);
+  if(!v)globalThis.BakboLongBoard(bg,board,data.regions);
   else{
     bg.save();bg.shadowColor='#132e2877';bg.shadowBlur=9;bg.shadowOffsetY=6;
     bg.imageSmoothingQuality="high";
@@ -262,7 +262,7 @@ async function init(){
       const c=source.getContext('2d');c.drawImage(base,0,0);countdownNotice(c);
     }
     const bitmap=await createImageBitmap(source);
-    const worker=new Worker('/encode.js?v=sharpC1');
+    const worker=new Worker('/encode.js?v=longC1');
     try{
       cache=await new Promise((resolve,reject)=>{
         worker.onmessage=({data:d})=>{

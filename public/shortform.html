@@ -147,7 +147,7 @@ summary span{float:right}
 <script id="positionScript" src="position.js?v=20261227batch1"></script>
 <script id="boardScript" src="board-render.js?v=sharpC1"></script>
 <script id="headerScript" src="short-header.js?v=shortSafe1"></script>
-<script id="layoutScript" src="short-layout.js?v=sharpC1"></script>
+<script id="layoutScript" src="short-layout.js?v=longC1"></script>
 <script id="phaseScript" src="phase-badge.js?v=shortSafe1"></script>
 <script>
 const $=id=>document.getElementById(id), screenCanvas=$('frame'),ctx=screenCanvas.getContext('2d');
@@ -383,7 +383,7 @@ function solveMode(on){
    frame.hidden=false;applyAudio();update();
  };
  const hash=new URLSearchParams({draft:$('code').value,bikjang:position.bikjang===false?'0':'1'});
- frame.src='shortboard.html?v=sharpC1#'+hash;
+ frame.src='shortboard.html?v=longC1#'+hash;
  previous.replaceWith(frame);
 }
 $('quiz').onclick=()=>{if(!manualOnly&&solving)solveMode(false)};

@@ -77,7 +77,8 @@ body.obsLong{align-items:start}
 <body data-play data-call-gain="0.05" data-effect-gain="0.05">
 <div id="loading" role="status">장기판을 불러오는 중입니다…</div>
 <main id="stage" hidden></main>
-<script src="/long-header.js?v=longAlign1"></script>
+<script src="/short-layout.js?v=longC1"></script>
+<script src="/long-header.js?v=longC1"></script>
 <script src="/phase-badge.js?v=20261227phase1"></script>
 <script src="/controls.js?v=voiceLevel1"></script>
 <script src="/board-render.js?v=sharpC1"></script>
@@ -88,7 +89,7 @@ body.obsLong{align-items:start}
   const get=id=>document.getElementById(id);
   const frame=document.createElement("section");
   frame.id="frame";
-  frame.innerHTML=`<canvas id="longHeaderCanvas" width="1920" height="1080" aria-hidden="true"></canvas><div id="identity"><div id="headline"><img class="seal" src="assets/title-piece.png" alt="將">박보장기 <b id="episode"></b></div>
+  frame.innerHTML=`<canvas id="longHeaderCanvas" width="1920" height="1080" aria-hidden="true"></canvas><div id="identity"><div id="headline"><img class="seal" src="assets/title-long-c.png" alt="將">박보장기 <b id="episode"></b></div>
     <div id="stars" role="img" aria-label="난이도"></div></div>
     <div id="phaseBadge" hidden></div><div id="bikjangStatus"></div><div id="objective"><img id="firstBadge" class="seal" alt="">선수<span>/</span><img id="winBadge" class="seal" alt="">승리</div>`;
   const dock=document.createElement("div");
@@ -97,8 +98,8 @@ body.obsLong{align-items:start}
   get("stage").append(frame,dock);
   frame.append(get("board"));
   const raster=get("longHeaderCanvas").getContext("2d");
-  get("board").onLongBoardPaint=canvas=>{
-    BakboLongBoard(raster,canvas);
+  get("board").onLongBoardPaint=(canvas,regions)=>{
+    BakboLongBoard(raster,canvas,regions);
     frame.classList.add("board-raster");
   };
   for(const id of ["first","prev","next","pass","count","turn","voicePicker","testSound"])dock.append(get(id));
@@ -234,7 +235,7 @@ body.obsLong{align-items:start}
     return;
   }
   const bootScript=document.createElement("script");
-  bootScript.src="/boot.js?v=sharpC1";
+  bootScript.src="/boot.js?v=longC1";
   document.body.append(bootScript);
 })();
 </script>

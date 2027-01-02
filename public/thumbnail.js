@@ -1,4 +1,4 @@
-import './short-layout.js?v=sharpC1';
+import './short-layout.js?v=longC1';
 import {recallZipFolder,rememberZipFolder,chooseZipFolder,problemFolder,savedFolderPath,showSavedStatus,showPlainStatus,saveFileToFolder,thumbnailFilename} from './zip-folder.js?v=11';
 "use strict";
 (() => {

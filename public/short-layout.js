@@ -10,8 +10,8 @@ globalThis.BakboShort = (() => {
 
 // Scale at the origin once so placement cannot affect interpolation rounding.
 // Keep self-contained for the standalone OBS export.
-globalThis.BakboScaleShortBoard = function(source, regions = []) {
-  const [, , width, height] = globalThis.BakboShort.board;
+globalThis.BakboScaleShortBoard = function(source, regions = [], target = globalThis.BakboShort.board) {
+  const [, , width, height] = target;
   const scaled = document.createElement('canvas');
   scaled.width = width;
   scaled.height = height;

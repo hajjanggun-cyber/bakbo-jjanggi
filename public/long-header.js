@@ -1,12 +1,14 @@
 // 1920×1080 title/side artwork shared by recorded footage and editing
 // materials. Fixed coordinates prevent a title or star shifting at a cut.
 // Same 1920×1080 raster and shadow for live play and exported materials.
-globalThis.BakboLongBoard = function(c,board){
+globalThis.BakboLongBoard = function(c,board,regions){
   c.save();
   c.beginPath();c.rect(486,0,948,1080);c.clip();
   c.fillStyle='#829e96';c.fillRect(486,0,948,1080);
   c.shadowColor='#132e2877';c.shadowBlur=9;c.shadowOffsetY=6;
-  c.drawImage(board,496,27,928,1026);
+  const rect = [496,27,928,1026];
+  const scaled = globalThis.BakboScaleShortBoard(board, regions, rect);
+  c.drawImage(scaled,...rect);
   c.restore();
 };
 globalThis.BakboLongHeader = function(c,{seal,first,win,title,rating,bikjang=true}){
@@ -59,7 +61,8 @@ globalThis.BakboLongHeader = function(c,{seal,first,win,title,rating,bikjang=tru
     c.lineTo(x+sx*18,y+sy*18);c.lineTo(x+sx*18,y+sy*6);c.stroke();
   }
   c.restore();
-  c.drawImage(seal,48,50,78,78);
+  c.save();c.imageSmoothingQuality="high";
+  c.drawImage(seal,48,50,78,78);c.restore();
   text('박보장기',224,89,45,milk,170);
   text(title,399,89,41,gold,153);
   c.drawImage(first,1462,50,78,78);text('선수',1596,89,45);
